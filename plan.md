@@ -34,7 +34,9 @@
       disk limits, interruption and clock handling. (Linux keyring.)
 - [x] H: process/network/GPU/location collectors, screenshot checks, bundled
       packaging, migration `0004`. (Linux.)
-- [ ] Live Supabase acceptance (includes all Phase 1 debt).
+- [x] Live Supabase: migrations applied; upload, retrieval, replay, refresh,
+      revocation and cross-tenant checks passed (2026-11-30).
+- [ ] Live browser sign-in (GitHub provider disabled).
 - [ ] Windows runtime verification.
 - [ ] macOS runtime verification, including screen-recording permission.
 - [ ] Linux: real login/reboot autostart, real suspend, Wayland, GPU, GeoClue.

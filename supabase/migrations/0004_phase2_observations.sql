@@ -1,5 +1,5 @@
 -- Phase 2: optional-collector readings, plus tighter ownership checks.
--- NOT YET APPLIED. Apply AFTER 0001-0003, in order, via an authorized run.
+-- APPLIED 2026-11-30. Do not edit; add a new migration instead.
 
 create table if not exists observations (
   id uuid primary key, -- client-generated stable ID

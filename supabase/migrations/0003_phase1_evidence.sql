@@ -1,5 +1,5 @@
 -- Phase 1 Milestone C: telemetry/screenshot RLS + screenshot bindings + private bucket.
--- NOT YET APPLIED. Apply AFTER 0001 and 0002, in order, via an authorized run.
+-- APPLIED 2026-11-30. Do not edit; add a new migration instead.
 -- telemetry_samples rows hang off work_sessions (bindings via session join).
 -- screenshots carry denormalized bindings for direct ownership checks.
 -- Object paths are <auth.uid()>/<sessionId>/<shotId>.jpg; the folder alone is

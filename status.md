@@ -1,12 +1,14 @@
 # status.md — Phase 2: IMPLEMENTATION COMPLETE ON LINUX — LIVE AND CROSS-PLATFORM VERIFICATION PENDING (2026-11-30)
 
-Phase 2 is NOT fully verified. No remote writes were made.
+Phase 2 is NOT fully verified. Supabase migrations were applied and live data
+checks passed on 2026-11-30 (authorized); browser sign-in and Windows/macOS
+remain unverified.
 
 ## Completion
 | Milestone | Implemented | Verified here | Pending |
 |---|---|---|---|
 | E independent agent | yes | tests + Linux demo, transient systemd unit | installed autostart across logout/reboot; macOS/Windows |
-| F auto sync | yes | tests + demo, MOCK server | live server |
+| F auto sync | yes | tests, mock demo, live project | real mid-upload network loss |
 | G recovery, protection | yes | tests + real GNOME Keyring (isolated session) | Keychain, DPAPI, KWallet, power loss, real suspend/disk-full |
 | H collectors, packaging | yes (gaps below) | tests + packaged Linux x86_64 | other OS/arch, NVIDIA/AMD, GeoClue, Wayland |
 
@@ -22,19 +24,44 @@ Phase 2 is NOT fully verified. No remote writes were made.
 Command: `JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 mvn -B test`
 (Maven 3.10.0, JDK 21.0.11-ea) → 132 run, 0 failures, 0 errors, 0 skipped.
 
-## Live verification debt (inherited from Phase 1, still open)
-Checked read-only on 2026-11-30: project has no tables, migrations or Auth
-users; GitHub provider disabled; email enabled. Setup steps: README §7.
-After authorized setup:
-- [ ] Real browser login (`xyz login`); identity and membership in `status`.
-- [ ] Session and event upload; rows match local times.
-- [ ] Telemetry upload (units, nulls).
-- [ ] Screenshot upload; `xyz fetch-shot <id>` sha256 verified.
-- [ ] Observation upload (new in Phase 2, needs `0004`).
-- [ ] Retry without duplication (disconnect mid-upload; counts unchanged).
-- [ ] Second user in another tenant: reads empty, writes and object access denied.
-- [ ] Token refresh after expiry; sign-in-required state after revoking sessions.
-- [ ] Review Supabase security advisors after migrating.
+## Live verification (2026-11-30, authorized remote writes)
+Applied: `0001`–`0004` as migrations `20261130115433_phase1_min_tables`,
+`…115448_phase1_rls`, `…115503_phase1_evidence`, `…115516_phase2_observations`
+(same statements as the repo files; some comments omitted). Repo filenames do
+not carry these versions: reconcile before using `supabase db push`.
+
+Fixtures (SYNTHETIC, still in the project): users `xyz-live-a@example.com` and
+`xyz-live-b@example.com` in two tenants, inserted by SQL with random passwords
+since discarded; workspaces `TEST-WS`, `TEST-WS-B`; 2 sessions, 4 storage
+objects, 2 devices (one with this test machine's hostname and OS version).
+
+Sign-in used the EMAIL password grant from a test harness, handed to the agent
+over its normal local channel. The app itself offers only browser OAuth.
+
+- [x] Membership lookup and workspace binding with a real token.
+- [x] Real token refresh (agent given an expired token; server rotated it).
+- [x] Packaged agent session: 5 events and times match local to the millisecond.
+- [x] 19/19 telemetry rows; none during the break.
+- [x] 3/3 screenshots (synthetic display): row and object sizes and sha256 match;
+      `xyz fetch-shot` verified; local evidence removed after confirmation.
+- [x] Observation upload (GPU "unsupported" from the agent; nested synthetic
+      data from the harness).
+- [x] Unreachable server keeps records; replay of an identical pending session
+      leaves counts at 1 session, 2 events, 1 sample, 1 screenshot, 1 object,
+      1 observation. (Unreachability was simulated with a dead address.)
+- [x] Isolation, 46 checks: other tenant and anonymous read nothing from all 10
+      tables; forged event/telemetry/observation/screenshot/session writes and
+      object read/write/list denied; no public URL; owner cannot delete.
+- [x] Server sign-out → refresh rejected → AUTH_REQUIRED, session kept pending.
+- [ ] Real browser login (GitHub provider still disabled).
+- [ ] A real network interruption during an upload.
+- [ ] Isolation between two employees of the SAME tenant/workspace.
+- Security advisor: only "leaked password protection disabled" (WARN).
+- Performance advisor: 12 unindexed foreign keys (INFO); 18 policies call
+  `auth.uid()` per row instead of `(select auth.uid())` (WARN).
+- Found: `authenticated` holds TRUNCATE on all 10 tables (not reachable through
+  the REST API, but not least-privilege). DELETE is not granted; anonymous reads
+  are refused. Fix in a later migration (not written or applied).
 
 ## Platform checks still to run (each on a real machine)
 1. `mvn test`, `java scripts/Package.java`; start the packaged agent.

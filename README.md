@@ -4,8 +4,9 @@ A Java employee application: a background agent that records work sessions and
 evidence inside the employee's own desktop session, with a CLI and a JavaFX
 window as its clients, and automatic upload to Supabase.
 
-**Status:** implemented and verified on Linux/X11 against a mock server.
-Live Supabase, Windows and macOS verification are pending (see `status.md`).
+**Status:** verified on Linux/X11, including live uploads and tenant isolation
+against the Supabase project. Browser sign-in, Windows and macOS verification
+are pending (see `status.md`).
 
 ## 1. Requirements
 
@@ -154,24 +155,25 @@ package's permanent location. If the Linux desktop ignores XDG autostart, use
 the command `agent install` prints. Supervision restarts the process; it never
 resumes an unacknowledged session.
 
-## 7. Supabase setup (human actions; nothing here is automated)
+## 7. Supabase setup
 
-Observed on the project on 2026-11-30 (read-only): no tables, no migrations, no
-users; only the email provider enabled, GitHub disabled.
+State on 2026-11-30: migrations `0001`–`0004` **applied**; private `evidence`
+bucket present; synthetic test users and rows present (see `status.md`); GitHub
+provider **disabled**.
+
+Remaining human actions for browser sign-in:
 
 1. Auth → Providers: enable **GitHub** with your OAuth app (its callback is
    `https://<project-ref>.supabase.co/auth/v1/callback`).
 2. Auth → URL Configuration: add redirect `http://127.0.0.1:43721/callback`.
-3. Review, then apply `supabase/migrations/0001` → `0002` → `0003` → `0004`.
-4. Sign the test user in once; copy their Auth user UUID.
-5. Insert one tenant, one workspace (`code='TEST-WS'`), one employee
-   (`auth_user_id` = the UUID) and one `workspace_members` row.
-6. Create a second test user the same way in a **different** tenant.
-7. On the test machine create `~/.xyz-agent/xyz.properties` from
-   `config/xyz.sample.properties` with the project URL and the **publishable**
-   key. Never use a secret or service-role key.
+3. Sign in once with `xyz login`; copy the new Auth user UUID.
+4. Insert an `employees` row (`auth_user_id` = that UUID) in a tenant and a
+   `workspace_members` row for the workspace; sign in again.
+5. Create `~/.xyz-agent/xyz.properties` from `config/xyz.sample.properties` with
+   the project URL and the **publishable** key. Never a secret or service-role key.
 
-Then run the acceptance checks in `status.md`.
+For a new project, apply the migrations in numeric order first. Never apply
+`0001`–`0003` without `0004`.
 
 ## 8. Troubleshooting
 
@@ -183,7 +185,7 @@ Then run the acceptance checks in `status.md`.
 | `... secret-tool ... not available` | install `libsecret-tools` |
 | `sync: AUTH_REQUIRED` | `xyz login` |
 | `sync: BLOCKED` | check membership and server policies |
-| `partial` that never completes | is migration `0004` applied? |
+| `partial` that never completes | are all migrations applied? |
 | `collection paused until acknowledged` | `xyz recover`, or clock out |
 | `session.json unreadable` | `xyz recover` moves it to `quarantine/` |
 | screenshots `unsupported` | use an Xorg session with a display |

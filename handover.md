@@ -1,7 +1,7 @@
 # handover.md — Phase 2 → Phase 3
 
-State: IMPLEMENTATION COMPLETE ON LINUX; LIVE AND CROSS-PLATFORM VERIFICATION
-PENDING. Read `status.md` first. Branch `main`, local commits only, nothing
+State: IMPLEMENTATION COMPLETE ON LINUX; live data and isolation checks
+PASSED; browser sign-in and Windows/macOS verification PENDING. Read `status.md` first. Branch `main`, local commits only, nothing
 pushed: `c76dbd6` Phase 1 baseline, `54211c9` E, `86f18c0` F, `b67fbd6` G,
 `84a2848` H, then this documentation commit. `.mcp.json` is intentionally
 untracked.
@@ -27,7 +27,7 @@ untracked.
 - No plaintext fallback for tokens or evidence; never auto-replace a lost key.
 - Mock results are not live verification. No remote writes without approval.
 
-## Server contract for Phase 3 (as written; NOT deployed)
+## Server contract for Phase 3 (deployed 2026-11-30)
 Tables: `tenants`, `workspaces`, `employees`, `workspace_members`, `devices`,
 `work_sessions`, `session_events`, `telemetry_samples`, `screenshots`,
 `observations`; private bucket `evidence`, paths `<authUid>/<sessionId>/<shot>.jpg`.
@@ -51,7 +51,9 @@ Tables: `tenants`, `workspaces`, `employees`, `workspace_members`, `devices`,
   screenshots) need decisions before real people are monitored.
 
 ## Next steps, in order
-1. Authorize Supabase setup (README §7); run the live checklist in `status.md`.
+1. Enable GitHub sign-in (README §7) and verify browser login. Add a migration
+   revoking TRUNCATE, indexing foreign keys and wrapping `auth.uid()`. Decide
+   whether to remove the synthetic fixtures.
 2. Run the platform checklist on Windows and macOS.
 3. Phase 3: employee and manager websites against the verified schema.
 

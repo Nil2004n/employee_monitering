@@ -1,5 +1,5 @@
 -- Phase 1 Milestone B: RLS + grants for the authenticated-REST upload path.
--- NOT YET APPLIED. Apply AFTER 0001, in order, via an authorized migration run.
+-- APPLIED 2026-11-30. Do not edit; add a new migration instead.
 -- Model: every row is owned via employees.auth_user_id = auth.uid().
 -- Clients use idempotent upserts on stable client-generated IDs (on_conflict=id),
 -- so retries never duplicate sessions or events. Completed local sessions are

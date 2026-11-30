@@ -1,4 +1,4 @@
--- Phase 1 minimum schema scaffold (Milestone A: NOT yet applied).
+-- Phase 1 minimum schema scaffold (APPLIED to the project 2026-11-30).
 -- Apply in Milestone B after the test tenant is provisioned manually.
 -- Conventions: UUID PKs, timestamptz, explicit units in comments.
 
