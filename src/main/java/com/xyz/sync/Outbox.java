@@ -263,8 +263,7 @@ public final class Outbox {
     }
 
     private static String q(String v) {
-        return v == null ? "null"
-                : "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+        return com.xyz.util.JsonOut.quote(v);
     }
 
     private static String raw(String json, String key) {

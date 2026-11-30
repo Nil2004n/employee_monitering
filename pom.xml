@@ -5,9 +5,9 @@
 
   <groupId>com.xyz</groupId>
   <artifactId>xyz-agent</artifactId>
-  <version>0.1.0-phase1</version>
+  <version>0.2.0-phase2</version>
   <packaging>jar</packaging>
-  <name>xyz employee agent (Phase 1)</name>
+  <name>xyz employee agent (Phase 2)</name>
   <description>Minimal working Java employee application: shared agent logic, JavaFX UI, CLI, local session persistence.</description>
 
   <properties>

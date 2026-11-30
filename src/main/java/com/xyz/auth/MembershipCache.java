@@ -1,6 +1,7 @@
 package com.xyz.auth;
 
 import com.xyz.agent.SessionStore;
+import com.xyz.util.JsonIn;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -52,35 +53,17 @@ public final class MembershipCache {
             if (!Files.isRegularFile(file)) {
                 return List.of();
             }
-            String json = Files.readString(file, StandardCharsets.UTF_8);
-            if (!json.contains(q(userId))) {
+            JsonIn r = JsonIn.parse(Files.readString(file, StandardCharsets.UTF_8));
+            if (userId == null || !userId.equals(r.str("userId"))
+                    || !(r.get("memberships") instanceof List<?> list)) {
                 return List.of(); // Another user's cache; never mix identities.
             }
             List<Membership> out = new ArrayList<>();
-            String marker = "\"memberships\":[";
-            int arr = json.indexOf(marker);
-            if (arr < 0) {
-                return out;
-            }
-            String inner = json.substring(arr + marker.length(), json.lastIndexOf(']'));
-            int depth = 0, start = -1;
-            for (int j = 0; j < inner.length(); j++) {
-                char c = inner.charAt(j);
-                if (c == '{') {
-                    if (depth == 0) {
-                        start = j;
-                    }
-                    depth++;
-                } else if (c == '}') {
-                    depth--;
-                    if (depth == 0 && start >= 0) {
-                        String o = inner.substring(start, j + 1);
-                        out.add(new Membership(raw(o, "employeeId"), raw(o, "tenantId"),
-                                raw(o, "workspaceId"), raw(o, "workspaceCode"),
-                                raw(o, "workspaceName"), raw(o, "email")));
-                        start = -1;
-                    }
-                }
+            for (Object item : list) {
+                JsonIn m = JsonIn.of(item);
+                out.add(new Membership(m.str("employeeId"), m.str("tenantId"),
+                        m.str("workspaceId"), m.str("workspaceCode"),
+                        m.str("workspaceName"), m.str("email")));
             }
             return out;
         } catch (Exception e) {
@@ -93,24 +76,6 @@ public final class MembershipCache {
     }
 
     private static String q(String v) {
-        return v == null ? "null"
-                : "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
-    }
-
-    private static String raw(String json, String key) {
-        String k = "\"" + key + "\":";
-        int i = json.indexOf(k);
-        if (i < 0) {
-            return null;
-        }
-        int s = i + k.length();
-        while (s < json.length() && Character.isWhitespace(json.charAt(s))) {
-            s++;
-        }
-        if (s < json.length() && json.charAt(s) == '"') {
-            int e = json.indexOf('"', s + 1);
-            return e < 0 ? null : json.substring(s + 1, e);
-        }
-        return null;
+        return com.xyz.util.JsonOut.quote(v);
     }
 }

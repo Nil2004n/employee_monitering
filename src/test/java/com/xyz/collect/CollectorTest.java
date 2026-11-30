@@ -351,4 +351,45 @@ class CollectorTest {
         assertThrows(IllegalArgumentException.class, () -> new RobotScreenshots(0f));
         assertThrows(IllegalArgumentException.class, () -> new RobotScreenshots(1.5f));
     }
+
+    // ---- Phase 2: breaks and clock-out during an in-flight reading ----
+
+    private void inFlight(Path dir, boolean clockOut) throws Exception {
+        SessionStore store = new SessionStore(dir);
+        AgentService agent = new AgentService(store);
+        ScriptShots shots = new ScriptShots() {
+            @Override
+            public synchronized Capture capture(Display display) {
+                Capture result = super.capture(display);
+                try {
+                    if (clockOut) {
+                        agent.clockOut();
+                    } else {
+                        agent.startBreak("mid-capture");
+                        agent.resume(); // RUNNING again, but a different interval
+                    }
+                } catch (Exception e) {
+                    throw new AssertionError(e);
+                }
+                return result;
+            }
+        };
+        Rig r = rig(store, bound(), new ScriptSensor(), shots, 1, 1 << 30);
+        String sid = activeSession(store);
+        r.tick(1_000L);
+        r.tick(5_000L); // capture due: the session changes while it is taken
+        assertEquals(1, shots.captures);
+        assertTrue(r.evidence.allShots(sid).isEmpty(), "in-flight capture discarded");
+        r.engine.stop();
+    }
+
+    @Test
+    void captureFinishingAfterClockOutIsDiscarded(@TempDir Path dir) throws Exception {
+        inFlight(dir, true);
+    }
+
+    @Test
+    void captureSpanningABreakIsDiscarded(@TempDir Path dir) throws Exception {
+        inFlight(dir, false);
+    }
 }

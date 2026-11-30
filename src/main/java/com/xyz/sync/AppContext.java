@@ -45,6 +45,11 @@ public final class AppContext {
         return new AppContext(new SessionStore(), config);
     }
 
+    /** Explicit store/config: used by the agent's tests and embedding callers. */
+    public static AppContext open(SessionStore store, SupabaseConfig config) throws IOException {
+        return new AppContext(store, config);
+    }
+
     /** Test seam: explicit store/config in one package-visible step. */
     static AppContext openForTest(SessionStore store, SupabaseConfig config) throws IOException {
         return new AppContext(store, config);

@@ -1,5 +1,7 @@
 package com.xyz.collect;
 
+import com.xyz.util.JsonIn;
+
 import java.util.Objects;
 
 /**
@@ -55,58 +57,23 @@ public final class TelemetrySample {
                 + ",\"error\":" + q(error) + "}";
     }
 
+    /** Throws {@link IllegalArgumentException} on a damaged line. */
     public static TelemetrySample fromJsonLine(String json) {
-        String id = req(json, "id");
-        String sid = req(json, "sessionId");
-        String at = req(json, "at");
-        if (id == null || sid == null || at == null) {
-            throw new IllegalArgumentException("bad telemetry line");
+        try {
+            JsonIn r = JsonIn.parse(json);
+            return new TelemetrySample(r.required("id"), r.required("sessionId"),
+                    r.requiredLong("at"), r.optDouble("cpuLoad01"), r.optLong("memTotalBytes"),
+                    r.optLong("memAvailBytes"), r.optLong("memUsedBytes"), r.str("error"));
+        } catch (java.io.IOException e) {
+            throw new IllegalArgumentException("bad telemetry line: " + e.getMessage(), e);
         }
-        return new TelemetrySample(id, sid, Long.parseLong(at),
-                dbl(req(json, "cpuLoad01")), lng(req(json, "memTotalBytes")),
-                lng(req(json, "memAvailBytes")), lng(req(json, "memUsedBytes")),
-                req(json, "error"));
     }
 
     private static String q(String v) {
-        return v == null ? "null"
-                : "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+        return com.xyz.util.JsonOut.quote(v);
     }
 
     private static String n(Number v) {
         return v == null ? "null" : v.toString();
-    }
-
-    private static String req(String json, String key) {
-        String k = "\"" + key + "\":";
-        int i = json.indexOf(k);
-        if (i < 0) {
-            return null;
-        }
-        int s = i + k.length();
-        while (s < json.length() && Character.isWhitespace(json.charAt(s))) {
-            s++;
-        }
-        if (s >= json.length()) {
-            return null;
-        }
-        if (json.charAt(s) == '"') {
-            int e = json.indexOf('"', s + 1);
-            return e < 0 ? null : json.substring(s + 1, e);
-        }
-        int e = s;
-        while (e < json.length() && ",}".indexOf(json.charAt(e)) < 0) {
-            e++;
-        }
-        String tok = json.substring(s, e).trim();
-        return "null".equals(tok) ? null : tok;
-    }
-
-    private static Double dbl(String v) {
-        return v == null ? null : Double.valueOf(v);
-    }
-
-    private static Long lng(String v) {
-        return v == null ? null : Long.valueOf(v);
     }
 }

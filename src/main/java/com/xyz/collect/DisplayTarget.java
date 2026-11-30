@@ -26,7 +26,9 @@ public final class DisplayTarget {
         this.index = read(file, def);
     }
 
+    /** Re-read each time so a running collector sees a changed selection. */
     public int get() {
+        index = read(file, index);
         return index;
     }
 

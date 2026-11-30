@@ -1,3 +1,33 @@
+# status.md — Phase 2 (in progress)
+
+## Milestone E — independent agent: implemented, demonstrated on Linux (2026-11-30)
+Behaviour:
+- `xyz agent run|start|stop|status`: one long-running agent per profile
+  (`daemon.lock`) owning the only collector (`collector.lock`).
+- CLI and UI are clients over a Unix domain socket (0600, owner-only profile,
+  peer-user check); no network listener. UI starts the agent if needed;
+  closing it changes nothing.
+- Without an agent: `clock-in`/`resume`/`recover` refuse; `clock-out`,
+  `break`, `status`, `upload` work locally.
+- Restart with an open session: collection paused until `xyz recover` / UI
+  button, including while on break; stale acknowledgements are discarded.
+- Samples/captures that finish after a break or clock-out are discarded.
+- `xyz agent install|uninstall`: systemd user unit + XDG autostart (Linux),
+  LaunchAgent (macOS), Startup-folder script (Windows).
+Fixed Phase 1 defects:
+- A `]`/`}` in a break reason made `session.json` unreadable (reproduced live);
+  control characters broke JSONL lines and server JSON.
+- In-flight captures could be stored after break/clock-out.
+- The UI display selection never reached a running collector.
+Verification: `mvn -B test` → 93 run, 0 failures (JDK 21.0.11, Kali, X11).
+Demo (packaged dist, Xvfb :91, synthetic profile, MOCK server): UI open/close
+with samples continuing; second agent and `xyz collect` refused (exit 3);
+`kill -9` → restart → no samples until recover; transient systemd user unit
+restarted the killed agent into the paused state; clock-out + upload.
+Not verified: installed autostart across a real logout/reboot; macOS/Windows.
+
+---
+
 # status.md — Phase 1 CLOSED 2026-11-30: IMPLEMENTATION COMPLETE — LIVE INTEGRATION VERIFICATION PENDING
 
 No live Supabase writes were made; no live success is claimed. Mocked tests

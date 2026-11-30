@@ -3,11 +3,10 @@ package com.xyz.collect;
 import com.xyz.agent.Session;
 import com.xyz.agent.SessionStore;
 import com.xyz.sync.Outbox;
+import com.xyz.util.ProcessLock;
 
 import java.io.IOException;
-import java.io.RandomAccessFile;
-import java.nio.channels.FileChannel;
-import java.nio.channels.FileLock;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -41,6 +40,10 @@ public final class CollectorEngine {
     public record Options(int sampleSec, int shotSec, IntSupplier displayIndex,
                           float quality, long maxStoreBytes) {}
 
+    static final String RECOVERY_MESSAGE =
+            "recovered session: collection paused until acknowledged "
+                    + "(xyz recover); the interruption gap is not recorded as coverage";
+
     private final SessionStore store;
     private final BindingSource bindings;
     private final Sensor sensor;
@@ -50,12 +53,11 @@ public final class CollectorEngine {
     private final java.util.function.Supplier<String> userId; // storage folder owner
 
     private ScheduledExecutorService executor;
-    private RandomAccessFile lockRaf;
-    private FileChannel lockChannel;
-    private FileLock lock;
+    private ProcessLock lock;
     private volatile boolean stopped = true;
     private volatile long generation = 0;
     private volatile String preExistingSessionId; // active session found at start(): needs ack
+    private volatile boolean startStateUnknown; // session unreadable at start(): check later
     private volatile long lastShotAt = 0;
     private volatile boolean wasRunning = false;
     private volatile boolean pausedForRecovery = false;
@@ -78,45 +80,51 @@ public final class CollectorEngine {
         if (!stopped) {
             return;
         }
-        Path lockFile = store.dir().resolve("collector.lock");
         EvidenceStore.ensureDir(store.dir());
-        if (!Files.exists(lockFile)) {
-            Files.createFile(lockFile);
-        }
-        EvidenceStore.restrict(lockFile);
-        try {
-            lockRaf = new java.io.RandomAccessFile(lockFile.toFile(), "rw");
-            lockChannel = lockRaf.getChannel();
-            lock = lockChannel.tryLock();
-        } catch (java.nio.channels.OverlappingFileLockException e) {
-            // Same JVM already holds it (tests, or two engines in one process):
-            // same exclusivity as cross-process.
-            closeLock();
-            throw CollectorBusyException.alreadyRunning(store.dir());
-        } catch (IOException e) {
-            closeLock();
-            throw e;
-        }
+        lock = ProcessLock.tryAcquire(store.dir().resolve("collector.lock"));
         if (lock == null) {
-            closeLock();
             throw CollectorBusyException.alreadyRunning(store.dir());
         }
         stopped = false;
         generation++;
-        preExistingSessionId = currentActiveSessionId();
+        preExistingSessionId = null;
+        startStateUnknown = false;
         pausedForRecovery = false;
         lastShotAt = 0;
         wasRunning = false;
-    }
-
-    /** Best-effort id of the session already open when this run claimed leadership. */
-    private String currentActiveSessionId() {
+        lastError = null;
         try {
             Session s = new com.xyz.agent.AgentService(store).status();
-            return s.isActive() ? s.sessionId() : null;
-        } catch (Exception e) {
-            return null;
+            if (s.isActive()) {
+                holdForRecovery(s);
+            }
+        } catch (IOException e) {
+            startStateUnknown = true; // first readable session is treated as unresolved
         }
+    }
+
+    /**
+     * A session that was already open when this run started is unresolved:
+     * write a fresh (unacknowledged) notice so only an acknowledgement given
+     * to this run can resume collection.
+     */
+    private void holdForRecovery(Session s) {
+        preExistingSessionId = s.sessionId();
+        pausedForRecovery = true;
+        com.xyz.sync.Recovery.clear(store.dir());
+        com.xyz.sync.Recovery.noteIfAbsent(store.dir(), s);
+        lastError = RECOVERY_MESSAGE;
+        writeHeartbeat(0L, s, false);
+    }
+
+    /** True while an unresolved session is waiting for the employee. */
+    public boolean awaitingRecovery() {
+        return !stopped && pausedForRecovery;
+    }
+
+    /** Last collection problem, or null. */
+    public String lastError() {
+        return lastError;
     }
 
     /** Starts leadership plus the background scheduler (production entry point). */
@@ -182,6 +190,18 @@ public final class CollectorEngine {
             writeHeartbeat(now, null, false);
             return;
         }
+        if (startStateUnknown) {
+            startStateUnknown = false;
+            if (session.isActive()) {
+                holdForRecovery(session);
+            }
+        }
+        if (preExistingSessionId != null && (!session.isActive()
+                || !session.sessionId().equals(preExistingSessionId))) {
+            preExistingSessionId = null; // closed or replaced: nothing left to recover
+            pausedForRecovery = false;
+            lastError = null;
+        }
         Outbox.Binding binding = safeBinding(session);
         boolean collectable = session.state() == com.xyz.agent.SessionState.RUNNING
                 && binding != null && binding.bound();
@@ -195,25 +215,18 @@ public final class CollectorEngine {
                 notice = com.xyz.sync.Recovery.pending(store.dir());
             }
             if (notice != null && session.sessionId().equals(notice.sessionId())
-                    && notice.acknowledged() && pausedForRecovery) {
-                // Acknowledged while this run was paused: consume and resume.
+                    && notice.acknowledged()) {
+                // Acknowledged during this run: consume and resume.
                 com.xyz.sync.Recovery.clear(store.dir());
                 preExistingSessionId = null;
                 pausedForRecovery = false;
-            } else if (notice != null && session.sessionId().equals(notice.sessionId())) {
-                if (notice.acknowledged()) {
-                    // Stale ack from another run: re-mark pending, stay paused.
-                    com.xyz.sync.Recovery.clear(store.dir());
-                    com.xyz.sync.Recovery.noteIfAbsent(store.dir(), session);
-                }
+                lastError = null;
+            } else {
                 wasRunning = false;
                 pausedForRecovery = true;
-                lastError = "recovered session: collection paused until acknowledged "
-                        + "(xyz recover); the interruption gap is not recorded as coverage";
+                lastError = RECOVERY_MESSAGE;
                 writeHeartbeat(now, session, false);
                 return;
-            } else {
-                preExistingSessionId = null;
             }
         }
         if (!collectable) {
@@ -228,7 +241,7 @@ public final class CollectorEngine {
             lastShotAt = now; // entering RUNNING: first capture after a full interval
             wasRunning = true;
         }
-        sample(session, now, binding);
+        sample(session, now, gen);
         maybeCapture(session, now, gen, binding);
         writeHeartbeat(now, session, false);
     }
@@ -242,7 +255,7 @@ public final class CollectorEngine {
         }
     }
 
-    private void sample(Session session, long now, Outbox.Binding binding) {
+    private void sample(Session session, long now, long gen) {
         Sensor.Reading reading;
         try {
             reading = sensor.read();
@@ -258,7 +271,10 @@ public final class CollectorEngine {
                 session.sessionId(), now, reading.cpuLoad01(),
                 reading.memTotalBytes(), reading.memAvailBytes(), used, reading.error());
         try {
-            evidence.appendSample(sample);
+            if (!commitWhileRunning(session, gen, () -> evidence.appendSample(sample))) {
+                lastError = "sample discarded: session changed or collector stopped";
+                return;
+            }
             if (reading.error() != null
                     && (reading.cpuLoad01() != null || reading.memTotalBytes() != null)) {
                 lastError = "partial reading: " + reading.error();
@@ -326,41 +342,55 @@ public final class CollectorEngine {
                 return;
             }
             String path = uid + "/" + session.sessionId() + "/" + capture.id() + ".jpg";
-            evidence.storeCapture(session.sessionId(), capture, path);
+            ScreenshotProvider.Capture done = capture;
+            if (!commitWhileRunning(session, gen,
+                    () -> evidence.storeCapture(session.sessionId(), done, path))) {
+                lastError = "capture discarded: session changed during capture";
+            }
         } catch (IOException e) {
             lastError = "cannot store capture: " + e.getMessage();
+        }
+    }
+
+    private interface Write {
+        void run() throws IOException;
+    }
+
+    /**
+     * Stores evidence only if the session is still the same uninterrupted
+     * RUNNING interval it was when the reading began. The check and the write
+     * share the session lock, so a break or clock-out is ordered strictly
+     * before or after them, never in between.
+     */
+    private boolean commitWhileRunning(Session before, long gen, Write write)
+            throws IOException {
+        try {
+            return store.withLock(() -> {
+                try {
+                    Session now = new com.xyz.agent.AgentService(store).status();
+                    if (stopped || gen != generation
+                            || now.state() != com.xyz.agent.SessionState.RUNNING
+                            || !now.sessionId().equals(before.sessionId())
+                            || now.events().size() != before.events().size()) {
+                        return false;
+                    }
+                    write.run();
+                    return true;
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+            });
+        } catch (UncheckedIOException e) {
+            throw e.getCause();
         }
     }
 
     // ---- leadership + heartbeat ----
 
     private void closeLock() {
-        try {
-            if (lock != null) {
-                lock.release();
-            }
-        } catch (IOException ignored) {
-            // Best effort.
-        } finally {
+        if (lock != null) {
+            lock.close();
             lock = null;
-        }
-        try {
-            if (lockChannel != null) {
-                lockChannel.close();
-            }
-        } catch (IOException ignored) {
-            // Best effort.
-        } finally {
-            lockChannel = null;
-        }
-        try {
-            if (lockRaf != null) {
-                lockRaf.close();
-            }
-        } catch (IOException ignored) {
-            // Best effort.
-        } finally {
-            lockRaf = null;
         }
     }
 
@@ -391,7 +421,8 @@ public final class CollectorEngine {
             boolean running = json.contains("\"running\":true");
             long pid = Long.parseLong(req(json, "pid"));
             boolean alive = ProcessHandle.of(pid).map(ProcessHandle::isAlive).orElse(false);
-            return java.util.Optional.of(new Heartbeat(running && alive, pid,
+            boolean locked = ProcessLock.isHeld(homeDir.resolve("collector.lock"));
+            return java.util.Optional.of(new Heartbeat(running && alive && locked, pid,
                     lng(req(json, "lastTick")), req(json, "sessionId"), req(json, "lastError")));
         } catch (Exception e) {
             return java.util.Optional.empty();
@@ -402,8 +433,7 @@ public final class CollectorEngine {
                             String sessionId, String lastError) {}
 
     private static String q(String v) {
-        return v == null ? "null"
-                : "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+        return com.xyz.util.JsonOut.quote(v);
     }
 
     private static String req(String json, String key) {

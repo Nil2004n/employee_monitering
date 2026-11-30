@@ -1,5 +1,7 @@
 package com.xyz.collect;
 
+import com.xyz.util.JsonIn;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
@@ -74,13 +76,18 @@ public final class EvidenceStore {
                     + ",\"uploadState\":" + q(uploadState) + ",\"lastError\":" + q(lastError) + "}";
         }
 
+        /** Throws {@link IllegalArgumentException} on a damaged line. */
         public static Shot fromJsonLine(String json) {
-            return new Shot(req(json, "id"), req(json, "sessionId"),
-                    Long.parseLong(req(json, "at")), req(json, "displayId"),
-                    Integer.parseInt(req(json, "widthPx")), Integer.parseInt(req(json, "heightPx")),
-                    req(json, "mimeType"), Long.parseLong(req(json, "bytes")),
-                    req(json, "sha256"), req(json, "objectPath"),
-                    req(json, "uploadState"), req(json, "lastError"));
+            try {
+                JsonIn r = JsonIn.parse(json);
+                return new Shot(r.required("id"), r.required("sessionId"), r.requiredLong("at"),
+                        r.str("displayId"), (int) r.requiredLong("widthPx"),
+                        (int) r.requiredLong("heightPx"), r.required("mimeType"),
+                        r.requiredLong("bytes"), r.required("sha256"), r.required("objectPath"),
+                        r.required("uploadState"), r.str("lastError"));
+            } catch (IOException e) {
+                throw new IllegalArgumentException("bad screenshot line: " + e.getMessage(), e);
+            }
         }
 
         public Shot withState(String state, String error) {
@@ -89,30 +96,7 @@ public final class EvidenceStore {
         }
 
         private static String q(String v) {
-            return v == null ? "null"
-                    : "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
-        }
-
-        private static String req(String json, String key) {
-            String k = "\"" + key + "\":";
-            int i = json.indexOf(k);
-            if (i < 0) {
-                return null;
-            }
-            int s = i + k.length();
-            while (s < json.length() && Character.isWhitespace(json.charAt(s))) {
-                s++;
-            }
-            if (s < json.length() && json.charAt(s) == '"') {
-                int e = json.indexOf('"', s + 1);
-                return e < 0 ? null : json.substring(s + 1, e);
-            }
-            int e = s;
-            while (e < json.length() && ",}".indexOf(json.charAt(e)) < 0) {
-                e++;
-            }
-            String tok = json.substring(s, e).trim();
-            return "null".equals(tok) ? null : tok;
+            return com.xyz.util.JsonOut.quote(v);
         }
     }
 
@@ -184,10 +168,11 @@ public final class EvidenceStore {
             if (line.isBlank()) {
                 continue;
             }
-            String id = Shot.req(line, "id");
+            JsonIn r = JsonIn.parse(line);
+            String id = r.str("id");
             if (shotId.equals(id)) {
-                return new IndexEntry(id, Shot.req(line, "sessionId"),
-                        Shot.req(line, "objectPath"), Shot.req(line, "sha256"));
+                return new IndexEntry(id, r.required("sessionId"),
+                        r.required("objectPath"), r.required("sha256"));
             }
         }
         return null;
@@ -317,7 +302,6 @@ public final class EvidenceStore {
     }
 
     private static String q(String v) {
-        return v == null ? "null"
-                : "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+        return com.xyz.util.JsonOut.quote(v);
     }
 }

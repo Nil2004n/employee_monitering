@@ -1,16 +1,19 @@
 package com.xyz.agent;
 
+import com.xyz.util.JsonIn;
+import com.xyz.util.JsonOut;
+import com.xyz.util.ProcessLock;
+
 import java.io.IOException;
-import java.io.RandomAccessFile;
-import java.nio.channels.FileChannel;
-import java.nio.channels.FileLock;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.PosixFilePermission;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -25,6 +28,8 @@ import java.util.function.Supplier;
  * same session without a daemon or socket.
  */
 public final class SessionStore {
+    private static final long LOCK_TIMEOUT_MILLIS = 15_000;
+
     private final Path dir;
     private final Path sessionFile;
     private final Path lockFile;
@@ -76,16 +81,10 @@ public final class SessionStore {
         }
     }
 
-    /** Runs {@code work} while holding the store lock. */
+    /** Runs {@code work} while holding the store lock (across threads and processes). */
     public <T> T withLock(Supplier<T> work) throws IOException {
         ensureDir();
-        if (!Files.exists(lockFile)) {
-            Files.createFile(lockFile);
-        }
-        restrictFile(lockFile);
-        try (RandomAccessFile raf = new RandomAccessFile(lockFile.toFile(), "rw");
-             FileChannel ch = raf.getChannel();
-             FileLock lock = ch.lock()) {
+        try (ProcessLock lock = ProcessLock.acquire(lockFile, LOCK_TIMEOUT_MILLIS)) {
             return work.get();
         }
     }
@@ -133,22 +132,26 @@ public final class SessionStore {
 
     public static Session fromJson(String json) throws IOException {
         try {
-            String id = str(json, "sessionId");
-            String ws = str(json, "workspaceCode");
-            String emp = optStr(json, "employeeId");
-            SessionState st = SessionState.valueOf(str(json, "state"));
-            long in = num(json, "clockInEpochMilli");
-            Long out = optNum(json, "clockOutEpochMilli");
-            String br = optStr(json, "breakReason");
-            Long bs = optNum(json, "breakStartEpochMilli");
-            // Unknown keys are ignored (forward-compatible).
-            if (id == null || ws == null) {
-                throw new IOException("corrupt session.json: missing id/workspace");
+            JsonIn r = JsonIn.parse(json);
+            List<SessionEvent> events = new ArrayList<>();
+            // A missing array means an older build wrote the file.
+            if (r.get("events") != null) {
+                if (!(r.get("events") instanceof List<?> list)) {
+                    throw new IOException("events is not an array");
+                }
+                for (Object item : list) {
+                    JsonIn e = JsonIn.of(item);
+                    events.add(new SessionEvent(e.required("id"), e.required("type"),
+                            e.requiredLong("at"), e.str("reason")));
+                }
             }
-            return new Session(id, ws, emp, in, out, st, br, bs, eventsJson(json));
-        } catch (IOException e) {
-            throw e;
-        } catch (Exception e) {
+            // Unknown keys are ignored (forward-compatible).
+            return new Session(r.required("sessionId"), r.required("workspaceCode"),
+                    r.str("employeeId"), r.requiredLong("clockInEpochMilli"),
+                    r.optLong("clockOutEpochMilli"),
+                    SessionState.valueOf(r.required("state")), r.str("breakReason"),
+                    r.optLong("breakStartEpochMilli"), events);
+        } catch (IOException | IllegalArgumentException e) {
             throw new IOException("corrupt session.json: " + e.getMessage(), e);
         }
     }
@@ -169,122 +172,11 @@ public final class SessionStore {
         return sb.append(']').toString();
     }
 
-    /** Reads the events array; missing array means an older build wrote the file. */
-    static java.util.List<SessionEvent> eventsJson(String json) throws IOException {
-        String k = "\"events\":";
-        int i = json.indexOf(k);
-        if (i < 0) {
-            return java.util.List.of();
-        }
-        int s = json.indexOf('[', i + k.length());
-        int e = s < 0 ? -1 : json.indexOf(']', s);
-        if (s < 0 || e < 0) {
-            throw new IOException("corrupt session.json events");
-        }
-        String inner = json.substring(s + 1, e).trim();
-        java.util.List<SessionEvent> out = new java.util.ArrayList<>();
-        if (inner.isEmpty()) {
-            return out;
-        }
-        // Split top-level {...} objects (no nesting inside events).
-        int depth = 0, start = -1;
-        for (int j = 0; j < inner.length(); j++) {
-            char c = inner.charAt(j);
-            if (c == '{') {
-                if (depth == 0) {
-                    start = j;
-                }
-                depth++;
-            } else if (c == '}') {
-                depth--;
-                if (depth == 0 && start >= 0) {
-                    String obj = inner.substring(start, j + 1);
-                    String id = raw(obj, "id");
-                    String type = raw(obj, "type");
-                    String at = raw(obj, "at");
-                    if (id == null || type == null || at == null) {
-                        throw new IOException("corrupt session.json event");
-                    }
-                    out.add(new SessionEvent(id, type, Long.parseLong(at), raw(obj, "reason")));
-                    start = -1;
-                }
-            }
-        }
-        if (depth != 0) {
-            throw new IOException("corrupt session.json events");
-        }
-        return out;
+    private static String q(String v) {
+        return JsonOut.quote(v);
     }
 
-    private static String q(String v) {
-        if (v == null) {
-            return "null";
-        }
-        return "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
-    }
     private static String n(Long v) {
         return v == null ? "null" : Long.toString(v);
-    }
-
-    private static String raw(String json, String key) {
-        String k = "\"" + key + "\":";
-        int i = json.indexOf(k);
-        if (i < 0) {
-            return null;
-        }
-        int s = i + k.length();
-        while (s < json.length() && Character.isWhitespace(json.charAt(s))) {
-            s++;
-        }
-        if (s >= json.length()) {
-            return null;
-        }
-        char c = json.charAt(s);
-        if (c == '"') {
-            StringBuilder sb = new StringBuilder();
-            for (int j = s + 1; j < json.length(); j++) {
-                char ch = json.charAt(j);
-                if (ch == '\\' && j + 1 < json.length()) {
-                    sb.append(json.charAt(j + 1));
-                    j++;
-                } else if (ch == '"') {
-                    return sb.toString();
-                } else {
-                    sb.append(ch);
-                }
-            }
-            return null;
-        }
-        int e = s;
-        while (e < json.length() && ",}".indexOf(json.charAt(e)) < 0) {
-            e++;
-        }
-        String tok = json.substring(s, e).trim();
-        return "null".equals(tok) ? null : tok;
-    }
-
-    private static String str(String json, String key) throws IOException {
-        String v = raw(json, key);
-        if (v == null) {
-            throw new IOException("missing key: " + key);
-        }
-        return v;
-    }
-
-    private static String optStr(String json, String key) {
-        return raw(json, key);
-    }
-
-    private static long num(String json, String key) throws IOException {
-        String v = raw(json, key);
-        if (v == null) {
-            throw new IOException("missing key: " + key);
-        }
-        return Long.parseLong(v);
-    }
-
-    private static Long optNum(String json, String key) {
-        String v = raw(json, key);
-        return v == null ? null : Long.valueOf(v);
     }
 }

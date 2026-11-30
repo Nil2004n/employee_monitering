@@ -11,7 +11,6 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Map;
 
 /**
  * Minimal Supabase client over {@link HttpClient} (no extra dependencies).
@@ -377,10 +376,7 @@ public final class SupabaseClient {
     }
 
     static String jq(String v) {
-        if (v == null) {
-            return "null";
-        }
-        return "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+        return com.xyz.util.JsonOut.quote(v);
     }
 
     private static String form(String v) {

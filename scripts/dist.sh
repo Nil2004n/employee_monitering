@@ -16,11 +16,12 @@ ART="target/xyz-agent-${VERSION}.jar"
 DIST="dist/xyz-agent-${VERSION}-linux-x86_64"
 rm -rf "$DIST"
 mkdir -p "$DIST/bin" "$DIST/lib" "$DIST/conf"
+mkdir -p "$DIST/lib/javafx"
 cp "$ART" "$DIST/lib/xyz-agent.jar"
-M2="$HOME/.m2/repository/org/openjfx"
-cp "$M2/javafx-base/$FXV/javafx-base-${FXV}-linux.jar" "$DIST/lib/"
-cp "$M2/javafx-graphics/$FXV/javafx-graphics-${FXV}-linux.jar" "$DIST/lib/"
-cp "$M2/javafx-controls/$FXV/javafx-controls-${FXV}-linux.jar" "$DIST/lib/"
+"$MVN" -q dependency:copy-dependencies -DincludeScope=runtime \
+  -DoutputDirectory="$PWD/$DIST/lib"
+mv "$DIST"/lib/javafx-*-linux.jar "$DIST/lib/javafx/"
+rm -f "$DIST"/lib/javafx-*.jar # empty platform-neutral stubs
 cp config/xyz.sample.properties "$DIST/conf/"
 
 cat > "$DIST/bin/xyz" <<'EOF'
@@ -37,7 +38,7 @@ if [ -z "$MAJOR" ] || [ "$MAJOR" -lt 21 ]; then
   echo "error: xyz needs Java 21+ (found: $("$JAVA" -version 2>&1 | head -1))" >&2
   exit 1
 fi
-exec "$JAVA" ${JAVA_OPTS:-} -jar "$APP_HOME/lib/xyz-agent.jar" "$@"
+exec "$JAVA" ${JAVA_OPTS:-} -cp "$APP_HOME/lib/*" com.xyz.cli.Main "$@"
 EOF
 
 cat > "$DIST/bin/xyz-ui" <<EOF
@@ -54,8 +55,8 @@ if [ -z "\$MAJOR" ] || [ "\$MAJOR" -lt 21 ]; then
   echo "error: xyz needs Java 21+ (found: \$("\$JAVA" -version 2>&1 | head -1))" >&2
   exit 1
 fi
-MP="\$APP_HOME/lib/javafx-base-${FXV}-linux.jar:\$APP_HOME/lib/javafx-graphics-${FXV}-linux.jar:\$APP_HOME/lib/javafx-controls-${FXV}-linux.jar"
-exec "\$JAVA" \${JAVA_OPTS:-} --enable-native-access=javafx.graphics --module-path "\$MP" --add-modules javafx.controls,javafx.graphics,javafx.base -cp "\$APP_HOME/lib/xyz-agent.jar" com.xyz.ui.MainApp "\$@"
+MP="\$APP_HOME/lib/javafx/javafx-base-${FXV}-linux.jar:\$APP_HOME/lib/javafx/javafx-graphics-${FXV}-linux.jar:\$APP_HOME/lib/javafx/javafx-controls-${FXV}-linux.jar"
+exec "\$JAVA" \${JAVA_OPTS:-} --enable-native-access=javafx.graphics --module-path "\$MP" --add-modules javafx.controls,javafx.graphics,javafx.base -cp "\$APP_HOME/lib/*" com.xyz.ui.MainApp "\$@"
 EOF
 chmod +x "$DIST/bin/xyz" "$DIST/bin/xyz-ui"
 

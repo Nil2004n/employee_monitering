@@ -4,36 +4,32 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Phase 2 contract: closing a window never stops the agent's collection. */
 class CloseMessagesTest {
 
     @Test
     void noDialogWithoutActiveSession() {
-        assertNull(CloseMessages.message(false, "x, RUNNING", true, null));
-        assertNull(CloseMessages.message(false, "x, RUNNING", false, 123L));
-        assertNull(CloseMessages.message(false, "x, RUNNING", false, null));
+        assertNull(CloseMessages.message(false, "x, RUNNING", true, false));
+        assertNull(CloseMessages.message(false, "x, RUNNING", false, false));
     }
 
     @Test
-    void ownCollectorExplainsStopAndOpenSession() {
-        String msg = CloseMessages.message(true, "abc, RUNNING", true, null);
-        assertNotNull(msg);
-        assertTrue(msg.contains("stops"));
-        assertTrue(msg.contains("OPEN"));
-        assertTrue(msg.contains("xyz collect"));
-    }
-
-    @Test
-    void separateCollectorKeepsRecording() {
-        String msg = CloseMessages.message(true, "abc, ON_BREAK", false, 4242L);
-        assertNotNull(msg);
-        assertTrue(msg.contains("4242"));
+    void agentKeepsRecordingAfterClose() {
+        String msg = CloseMessages.message(true, "abc, RUNNING", true, false);
+        assertTrue(msg.contains("keeps running"));
         assertTrue(msg.contains("does not clock you out"));
     }
 
     @Test
-    void noCollectorWarnsAboutGap() {
-        String msg = CloseMessages.message(true, "abc, RUNNING", false, null);
-        assertNotNull(msg);
+    void pendingRecoveryStaysPaused() {
+        String msg = CloseMessages.message(true, "abc, RUNNING", true, true);
+        assertTrue(msg.contains("PAUSED"));
+        assertTrue(msg.contains("xyz recover"));
+    }
+
+    @Test
+    void missingAgentWarnsAboutGap() {
+        String msg = CloseMessages.message(true, "abc, RUNNING", false, false);
         assertTrue(msg.contains("WARNING"));
         assertTrue(msg.contains("nothing is collecting"));
     }

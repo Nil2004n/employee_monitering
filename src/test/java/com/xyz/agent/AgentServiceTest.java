@@ -99,4 +99,29 @@ class AgentServiceTest {
         AgentService a = new AgentService(new SessionStore(dir));
         assertThrows(AgentException.class, () -> a.clockIn("  ", null));
     }
+
+    /** Regression: brackets, braces, quotes and newlines once corrupted session.json. */
+    @org.junit.jupiter.api.Test
+    void freeTextBreakReasonSurvivesPersistence(@org.junit.jupiter.api.io.TempDir
+            java.nio.file.Path dir) throws Exception {
+        AgentService agent = new AgentService(new SessionStore(dir));
+        agent.clockIn("TEST-WS", null);
+        String reason = "lunch [short] } { \"quoted\" \\ tab\there\nsecond line";
+        agent.startBreak(reason);
+        Session reloaded = new AgentService(new SessionStore(dir)).status();
+        assertEquals(reason, reloaded.breakReason());
+        assertEquals(reason, reloaded.events().get(1).reason());
+        agent.resume();
+        assertEquals(3, new AgentService(new SessionStore(dir)).status().events().size());
+    }
+
+    @org.junit.jupiter.api.Test
+    void telemetryErrorTextCannotBreakTheLineFormat() {
+        com.xyz.collect.TelemetrySample sample = new com.xyz.collect.TelemetrySample(
+                "id", "sid", 1L, null, null, null, null, "bad \"thing\"\n} [x]");
+        String line = sample.toJsonLine();
+        assertFalse(line.contains("\n"));
+        assertEquals(sample.error(),
+                com.xyz.collect.TelemetrySample.fromJsonLine(line).error());
+    }
 }
