@@ -1,4 +1,4 @@
--- PROPOSED, NOT APPLIED. Requires approval before any remote run.
+-- APPLIED 2026-11-30 as version 20261130121006. Do not edit; add a new migration.
 -- Removes TRUNCATE (which ignores row-level security) from the untrusted
 -- client roles on application tables only, and from the default privileges of
 -- future tables that role "postgres" creates in "public".

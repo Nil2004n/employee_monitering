@@ -10,19 +10,21 @@ trap '"$PGBIN/pg_ctl" -D "$WORK/data" -m immediate stop >/dev/null 2>&1; rm -rf 
 "$PGBIN/initdb" -D "$WORK/data" -U postgres -A trust >/dev/null
 "$PGBIN/pg_ctl" -D "$WORK/data" -o "-k $WORK -c listen_addresses=''" -l "$WORK/log" start >/dev/null
 q() { psql -X -q -h "$WORK" -U postgres "$@"; }
-for db in current proposed; do
+for db in current latest; do
   # roles are cluster-wide: create them once
   q -d postgres -c "create database $db"
   if [ "$db" = current ]; then q -d $db -v ON_ERROR_STOP=1 -f tests/local_stub.sql
   else sed '/^create role /d' tests/local_stub.sql | q -d $db -v ON_ERROR_STOP=1; fi
-  for m in migrations/*.sql; do q -d $db -v ON_ERROR_STOP=1 -f "$m"; done
+  for m in migrations/*.sql; do
+    case "$m" in *revoke_client_truncate.sql) [ "$db" = current ] && continue ;; esac
+    q -d $db -v ON_ERROR_STOP=1 -f "$m"
+  done
 done
 echo "== schema fingerprint of a local build (compare with the project)"
-q -d current -f tests/schema_fingerprint.sql
-q -d proposed -v ON_ERROR_STOP=1 -f proposed/0005_revoke_client_truncate.sql
-echo "== TRUNCATE before 0005"; q -d current -v expect=allowed -f tests/truncate_privilege.sql 2>&1
-echo "== TRUNCATE after 0005";  q -d proposed -v expect=denied -f tests/truncate_privilege.sql 2>&1
-for db in current proposed; do
+q -d latest -f tests/schema_fingerprint.sql
+echo "== TRUNCATE without the revoke migration"; q -d current -v expect=allowed -f tests/truncate_privilege.sql 2>&1
+echo "== TRUNCATE with all migrations";  q -d latest -v expect=denied -f tests/truncate_privilege.sql 2>&1
+for db in current latest; do
   echo "== same-workspace isolation and upload retries: $db"
   q -d $db -f tests/same_workspace_isolation.sql -o /dev/null >"$WORK/$db.out" 2>&1 || { cat "$WORK/$db.out"; exit 1; }
   sed 's/^.*NOTICE:  //' "$WORK/$db.out"

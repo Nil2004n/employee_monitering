@@ -20,11 +20,10 @@ Before Phase 3 manager features:
    before any viewer trusts it.
 
 Before using the Supabase CLI against the project:
-7. Rename migration files to the remote versions (`status.md`); no `db push`
-   until `migration list` matches.
+7. Rename migration files `0001`–`0004` to the remote versions (`status.md`);
+   no `db push` until `migration list` matches.
 
 ## Awaiting approval (prepared, not performed)
-- Apply `supabase/proposed/0005_revoke_client_truncate.sql`.
 - The file rename in item 7.
 - One remote fixture for live same-workspace isolation.
 - Deleting the synthetic data (`supabase/FIXTURES.md`); currently kept.
@@ -84,7 +83,9 @@ Tables: `tenants`, `workspaces`, `employees`, `workspace_members`, `devices`,
   short-lived access.
 
 ## Next steps
-1. Approve and apply `0005`, then re-run the live upload and isolation checks.
-2. Reconcile filenames.
-3. Enable GitHub; verify the browser flow with the real application.
-4. Run the live same-workspace check and the Windows/macOS checklists.
+1. Reconcile migration filenames.
+2. Enable GitHub; verify the browser flow with the real application.
+3. Run the live same-workspace check and the Windows/macOS checklists.
+
+`0005` (client TRUNCATE revoke) was applied and the live upload and
+cross-tenant checks passed again afterwards.

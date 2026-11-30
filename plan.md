@@ -38,12 +38,13 @@
 - [x] Closeout: schema/history compared; same-workspace isolation (local);
       TRUNCATE fix prepared; fixtures inventoried.
 
+- [x] `0005` applied; live upload and cross-tenant checks re-passed.
+
 Blockers (pending)
 - [ ] Browser sign-in (GitHub provider disabled).
 - [ ] Live same-workspace isolation (needs approval).
 - [ ] Windows and macOS runtime.
-- [ ] Apply `0005` (needs approval).
-- [ ] Migration filename reconciliation (needs approval).
+- [ ] Migration filename reconciliation for `0001`–`0004` (needs approval).
 
 Deferred: performance advisor items, extra privilege revokes, Wayland, further
 collectors, real login/reboot and suspend checks, signing (Phase 8).

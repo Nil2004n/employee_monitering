@@ -14,8 +14,7 @@ or that no remote writes were made.
 | Live isolation between two employees of one workspace | approval to create one more remote fixture (passes locally) |
 | Windows runtime | a Windows machine |
 | macOS runtime, incl. screen-recording permission | a Mac |
-| Migration `0005` (TRUNCATE) | approval; not applied |
-| Migration filename reconciliation | approval; not performed |
+| Migration filename reconciliation (`0001`–`0004`) | approval; not performed |
 
 ## Remote changes made on 2026-11-30
 Authorization: the owner's instruction "apply migrations 0001-0004 to Supabase
@@ -40,7 +39,35 @@ before authorization, only reads and two deliberately invalid token-exchange
 requests were sent. The closeout itself made **no remote writes**. Exact IDs
 and paths: `supabase/FIXTURES.md`. Nothing has been deleted.
 
-## Live checks performed
+## Migration `0005` and re-run (2026-11-30, after the closeout)
+Authorization: the owner's instruction "apply 0005 and re-run the live upload
+and isolation checks".
+
+Remote changes: migration `20261130121006_revoke_client_truncate` applied
+(file: `supabase/migrations/20261130121006_revoke_client_truncate.sql`); new
+random passwords set by SQL on the two synthetic users (since deleted locally);
+sign-ins and one token refresh; 2 more sessions with 7 events, 20 telemetry
+rows, 4 screenshots and objects, 2 observations; 1 more synthetic device.
+
+Verified after applying:
+- [x] `anon`/`authenticated` TRUNCATE grants 20 → 0; `service_role` keeps 10;
+      hash of all other grants unchanged; `postgres` default privileges no
+      longer give clients TRUNCATE; `supabase_admin` defaults untouched.
+- [x] Schema fingerprint equals a local build on all seven aspects; remote
+      statement hash of `0005` equals the repository file.
+- [x] Packaged agent upload: 5 events match local to the millisecond, 19/19
+      telemetry (none during the break), 3/3 screenshots with matching sha256
+      and size, authorized retrieval, token refresh, local evidence removed.
+- [x] Offline then replay: no duplicates (6/6 checks).
+- [x] Cross-tenant and anonymous isolation: 46/46; earlier sessions intact.
+- [x] Local: `run_local.sh` passes with all migrations (69 PASS, 7 EDIT,
+      3 LIMIT).
+- Not re-run: server sign-out/revocation, browser login, same-workspace live
+  check. TRUNCATE refusal was checked remotely by privilege lookup only, not by
+  attempting it.
+- Security advisor unchanged (leaked-password protection only).
+
+## Live checks performed (first run)
 Sign-in used the EMAIL password grant from a test harness, handed to the agent
 over its normal local channel. The app itself offers only browser OAuth.
 
@@ -71,41 +98,28 @@ discarded), one `employees` row in tenant A, one `workspace_members` row for
 and objects; every attempt should be refused. A broken policy would let an
 attempt alter A's synthetic rows. C also performs one positive upload of its own.
 
-## Schema and migration history (read-only comparison at closeout)
-- Statement hashes (comments and whitespace removed) of all four repository
-  files equal the hashes of the statements in the remote history.
-- Deployed schema equals a local build of the repository migrations on all
-  seven aspects of `supabase/tests/schema_fingerprint.sql`: columns (68),
-  constraints (27), indexes (12), RLS flags (10), `public`+`storage` policies
-  (28), client grants (81), bucket (1). Local server PostgreSQL 18, project 17.
-- Only inconsistency: repo versions are `0001`–`0004`, remote versions are
-  timestamps. The CLI would treat all four as unapplied and the remote ones as
-  unknown. **Do not run `db push`.**
-- Proposed reconciliation (local only, no history rewrite, no reset):
-  `git mv` each file to the recorded version:
-  `0001_phase1_min_tables.sql` → `20261130115433_phase1_min_tables.sql`,
-  `0002_phase1_rls.sql` → `20261130115448_phase1_rls.sql`,
-  `0003_phase1_evidence.sql` → `20261130115503_phase1_evidence.sql`,
-  `0004_phase2_observations.sql` → `20261130115516_phase2_observations.sql`;
-  then, with the CLI installed and linked, `supabase migration list` must show
-  four matched rows. Remote history needs no change.
+## Migration history
+Statements and deployed schema match the repository. One inconsistency remains:
+`0001`–`0004` have repository versions `0001`–`0004` but remote versions are
+timestamps (`0005` already matches). **Do not run `db push`.** Proposed, local
+only, awaiting approval:
+`0001_phase1_min_tables.sql` → `20261130115433_phase1_min_tables.sql`,
+`0002_phase1_rls.sql` → `20261130115448_phase1_rls.sql`,
+`0003_phase1_evidence.sql` → `20261130115503_phase1_evidence.sql`,
+`0004_phase2_observations.sql` → `20261130115516_phase2_observations.sql`;
+then `supabase migration list` must show five matched rows.
 
-## Privileges (correction and proposal)
-`anon` **and** `authenticated` hold TRUNCATE on all 10 tables (an earlier report
-named only `authenticated`). Source: default privileges of role `postgres` in
-`public`; no PUBLIC grant and no inherited role membership. TRUNCATE ignores
-row-level security; the REST API does not offer it. They also hold REFERENCES,
-TRIGGER and MAINTAIN (deferred). `service_role` holds no SELECT/INSERT/UPDATE/
-DELETE on these tables. Proposed fix, unapplied:
-`supabase/proposed/0005_revoke_client_truncate.sql`.
+## Privileges
+TRUNCATE removed from client roles by `0005`. Still held by them and deferred:
+REFERENCES, TRIGGER, MAINTAIN. `service_role` holds no SELECT/INSERT/UPDATE/
+DELETE on the application tables.
 
-## Local tests at closeout
-- `mvn -B clean test` (JDK 21, Kali) → 132 run, 0 failures; Linux package rebuilt.
-  No application source, build or migration statement changed in the closeout.
-- `sh supabase/tests/run_local.sh` → passed. TRUNCATE: 11/11 tables (10 plus
-  one created afterwards) before `0005`, 0/11 after, `service_role` unchanged.
-  Same-workspace suite, both with and without `0005`: 69 PASS, 7 EDIT, 3 LIMIT.
-  Local stubs stand in for Supabase's auth, storage and API layers.
+## Local tests
+- `mvn -B clean test` at closeout → 132 run, 0 failures (no application code
+  changed since).
+- `sh supabase/tests/run_local.sh` → TRUNCATE 11/11 tables without `0005`,
+  0/11 with it; same-workspace suite 69 PASS, 7 EDIT, 3 LIMIT either way. Local
+  stubs stand in for Supabase's auth, storage and API layers.
 
 ## Employee editability (current, allowed behaviour)
 An employee can, with their own token: rewrite their session times, rewrite or

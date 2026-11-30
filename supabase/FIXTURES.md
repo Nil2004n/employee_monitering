@@ -1,6 +1,6 @@
 # Synthetic test data in the Supabase project (kept, not deleted)
 
-Inventory taken read-only on 2026-11-30. All identities are synthetic
+Inventory taken read-only on 2026-11-30, extended after the post-`0005` re-run. All identities are synthetic
 (`example.com`). No passwords, tokens or keys are recorded anywhere in the
 repository; the passwords were deleted locally after the checks.
 "A" and "B" are the employees of two different tenants.
@@ -15,7 +15,7 @@ repository; the passwords were deleted locally after the checks.
 | `employees` | `a0000000-0000-4000-8000-000000000004` | `b0000000-0000-4000-8000-000000000004` |
 | `workspace_members` (workspace, employee) | `…a…0003`, `…a…0004` | `…b…0003`, `…b…0004` |
 | `devices` | `af292e3b-0206-4099-9489-8b825cd62170` (real test machine's host name and OS string) | `8e60f0d0-a1ff-4dea-b20e-1794675563c5` (synthetic) |
-| `auth.sessions` at inventory time | 0 (signed out) | 1 |
+| `auth.sessions` after the re-run | 3 | 2 |
 
 ## Records (all belong to A)
 | | Session `b00c7914-cafc-45c1-9e22-95275e6b8fe8` (packaged agent) | Session `a15e7a83-6a46-42a9-9336-96f83e0e18f1` (replay test) |
@@ -37,7 +37,30 @@ Telemetry of `b00c7914…`:
 `d96b4eb9-6852-477f-9ff6-e82a511be9b6` `3ad1d5c5-48df-4f18-84a7-e39a1baba649`
 `40b34f19-ee39-429e-88c8-ff1118f9364f`
 
-## Storage objects (bucket `evidence`, private)
+## Added by the post-`0005` re-run
+Both test passwords were replaced for this run and deleted locally afterwards.
+One further synthetic device for B: `d51be807-17d0-429c-a6dd-e659bd39fcb2`.
+
+Session `49cf6343-709c-4a4f-9954-9a05e7990ec1` (packaged agent, A):
+- events `c9c8d9c0-ae5e-450d-867e-1dc940438b64` `e913c970-7bb6-4847-80d8-c1c7dce58c1b`
+  `aeb8f774-952f-4da1-9d19-1fd1bf3a7a69` `a812bd5a-d240-4d51-be8e-558e75eaefef`
+  `a3deb5df-2f5a-4452-aad3-56161eee25c5`
+- observation `cceaa060-baca-41fc-be07-f9c10766c635`
+- screenshot → object id: `1dd5a824-73a0-4016-ac9f-da2f4dedceda` → `100f0618-ad3f-4a1f-bb21-a2bf8d4243c3`;
+  `b368f361-665e-47e6-9331-662b2de7dcb7` → `439452da-6743-4691-973e-fcbce54e7eb2`;
+  `46472a9d-7d38-4eaa-827c-c4866f9a189c` → `7b07ef7b-3769-49b1-89ba-34897a1505fa`
+  (object path `<A auth uid>/<session>/<screenshot>.jpg`)
+- telemetry (19): `0a94d765-e307-4e47-9ecf-89bbc86b3f0c` `96b16d59-952e-4650-a7bf-0b683a21cbc9` `f65b8b52-639c-4159-94f0-8009ce1ffabc` `31cbe8fb-1bdb-442e-8d36-50806ce3271e` `7d5cc377-9965-4fbb-a317-d43361a5fbd1` `d930b908-0569-49f1-9bf8-39caeaf1c88d` `3ed0b394-6667-416c-b514-274d4b8db65f` `0b521155-8727-4b0f-929b-93887a72ef2e` `9d0764f2-47eb-4fe3-8587-f66e6c776af6` `c2d56076-77d4-46b9-bc57-bb0d140a4a51` `55682e1b-e38d-42a4-bcac-f574b4b3870e` `a358d8cf-aaa5-44ae-bef0-144cf0ce4ee1` `ec727854-2367-4687-b463-c1ac1e0e74c5` `2eb9c45f-cb8a-4ef6-87f5-4818d5b42124` `aeb1b3d9-02db-4583-a175-3eba31326454` `b163c8de-dd9b-4b6b-8855-f4229f0ffdd9` `73b48250-6372-4abb-95ce-0977f7753c53` `ed419821-c132-47e4-9892-ec9bc2c0302d` `2deb8aee-7832-4941-be80-ea423cf2acd4`
+
+Session `4689a30b-41ee-434c-8516-69057f261863` (replay test, A):
+- events `d6709338-5288-4183-bc7c-20813033ef4e` `8579aa11-7f62-4ebf-b07a-0a7540f9d8c8`
+- telemetry `a07a499d-9804-4a55-9f9f-0f416e3f59c1`; observation `04c8edb8-f318-4b0e-ba97-72b577bcbc30`
+- screenshot `0a76718d-5100-4441-89f0-92ea14a36e6b` → object id `a7dfbdaf-3226-4e8f-a512-7498b844ae19`
+
+Totals now: 2 users, 3 devices, 4 sessions, 14 events, 40 telemetry rows,
+8 screenshots, 4 observations, 8 Storage objects.
+
+## Storage objects of the first run (bucket `evidence`, private)
 Prefix `a0000000-0000-4000-8000-000000000001/`:
 
 | Object path after the prefix | `storage.objects.id` |

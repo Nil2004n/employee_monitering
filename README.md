@@ -157,7 +157,7 @@ resumes an unacknowledged session.
 
 ## 7. Supabase setup
 
-State on 2026-11-30: migrations `0001`–`0004` **applied**; private `evidence`
+State on 2026-11-30: all five migrations **applied**; private `evidence`
 bucket; synthetic test data kept (`supabase/FIXTURES.md`); GitHub provider
 **disabled**. Do not run `supabase db push`: repository filenames do not yet
 match the recorded migration versions (`status.md`).
@@ -189,7 +189,7 @@ match the recorded migration versions (`status.md`).
    it uploads without signing in again.
 
 For a new project, apply the migrations in numeric order first. Never apply
-`0001`–`0003` without `0004`. Local database tests:
+`0001`–`0003` without the rest. Local database tests:
 `sh supabase/tests/run_local.sh`.
 
 ## 8. Troubleshooting

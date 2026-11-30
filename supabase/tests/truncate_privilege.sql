@@ -1,4 +1,4 @@
--- Run with -v expect=allowed (before 0005) or -v expect=denied (after).
+-- Run with -v expect=allowed (without the revoke migration) or -v expect=denied (with it).
 \set ON_ERROR_STOP 1
 \set QUIET 1
 create temp table result(role text, tbl text, can boolean);
