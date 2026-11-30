@@ -281,4 +281,26 @@ class SyncWorkerTest {
             assertTrue(new EvidenceStore(dir).hasSession(sid));
         }
     }
+
+    @Test
+    void observationsUploadAndAMissingTableKeepsTheSessionPartial() throws Exception {
+        AppContext ctx = context(fake.baseUrl());
+        signIn(ctx, 3_600_000);
+        String sid = ctx.agent().clockIn("TEST-WS", "emp-1").sessionId();
+        ctx.evidence().appendObservation(com.xyz.collect.Observation.fromJsonLine(
+                "{\"id\":\"o1\",\"sessionId\":\"" + sid + "\",\"at\":1,\"kind\":\"network\","
+                        + "\"status\":\"OK\",\"data\":{\"interfaces\":[]}}"));
+        ctx.agent().clockOut();
+        fake.failPaths.add("/rest/v1/observations");
+        SyncWorker w = worker(ctx, 0.5);
+        w.runDue();
+        assertTrue(ctx.outbox().isPartial(sid));
+        assertEquals(1, ctx.evidence().pendingObservations(sid).size(), "kept until confirmed");
+        fake.failPaths.clear();
+        advance(Duration.ofMinutes(5));
+        w.runDue();
+        assertTrue(ctx.outbox().isUploaded(sid));
+        assertEquals(1, fake.observations.size());
+        assertTrue(fake.observations.get("o1").contains("interfaces"));
+    }
 }

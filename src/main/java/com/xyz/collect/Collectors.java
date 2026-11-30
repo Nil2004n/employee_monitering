@@ -2,9 +2,18 @@ package com.xyz.collect;
 
 import com.xyz.auth.AuthState;
 import com.xyz.auth.SupabaseConfig;
+import com.xyz.collect.probe.GpuProbe;
+import com.xyz.collect.probe.LocationProbe;
+import com.xyz.collect.probe.NetworkProbe;
+import com.xyz.collect.probe.Platform;
+import com.xyz.collect.probe.Probe;
+import com.xyz.collect.probe.ProcessProbe;
 import com.xyz.sync.AppContext;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
 
 /**
  * Standard engine assembly shared by the UI and {@code xyz collect}:
@@ -33,12 +42,33 @@ public final class Collectors {
                 sampleSec, shotSec,
                 () -> displayOverride != null ? displayOverride : target.get(),
                 quality, maxBytes);
-        return new CollectorEngine(ctx.store(), ctx::collectionBinding, new JdkSensor(),
+        CollectorEngine engine = new CollectorEngine(ctx.store(), ctx::collectionBinding,
+                new JdkSensor(),
                 new RobotScreenshots(quality), ctx.evidence(), options,
                 () -> {
                     AuthState login = ctx.auth().cached();
                     return login == null ? null : login.userId();
                 });
+        engine.probes(probes(Platform.current(), config == null
+                ? Set.of("processes", "network", "gpu") : config.collectors()), null);
+        return engine;
+    }
+
+    static List<Probe> probes(Platform platform, Set<String> enabled) {
+        List<Probe> out = new ArrayList<>();
+        if (enabled.contains("processes")) {
+            out.add(new ProcessProbe(platform, 60));
+        }
+        if (enabled.contains("network")) {
+            out.add(new NetworkProbe(platform, 30));
+        }
+        if (enabled.contains("gpu")) {
+            out.add(new GpuProbe(platform, 30));
+        }
+        if (enabled.contains("location")) {
+            out.add(new LocationProbe(platform, 900));
+        }
+        return out;
     }
 
     public static DisplayTarget displayTarget(AppContext ctx) throws IOException {

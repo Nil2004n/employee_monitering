@@ -326,6 +326,8 @@ public final class AgentDaemon implements AutoCloseable {
         agent.put("startedAt", startedAt);
         data.put("agent", agent);
         data.put("sync", sync.status());
+        data.put("collectors", engine.probeStates());
+        data.put("displayIndex", com.xyz.collect.Collectors.displayTarget(ctx).get());
         return data;
     }
 

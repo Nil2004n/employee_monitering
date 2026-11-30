@@ -33,14 +33,16 @@ public final class SupabaseConfig {
     private final float shotQuality;
     private final long maxStoreBytes;
     private final int offlineMaxDays;
+    private final java.util.Set<String> collectors;
     private final Path source;
 
     private SupabaseConfig(String url, String anonKey, String provider,
                            int redirectPort, boolean persistTokens,
                            int sampleSec, int shotSec, int displayIndex,
                            float shotQuality, long maxStoreBytes, int offlineMaxDays,
-                           Path source) {
+                           java.util.Set<String> collectors, Path source) {
         this.offlineMaxDays = offlineMaxDays;
+        this.collectors = collectors;
         this.url = url;
         this.anonKey = anonKey;
         this.provider = provider;
@@ -142,9 +144,21 @@ public final class SupabaseConfig {
         }
         long maxMb = intProp(props, p, "collect.max-store-mb", 256, 16, 8192);
         int offlineDays = intProp(props, p, "auth.offline-max-days", 7, 1, 30);
+        java.util.Set<String> collectors = new java.util.LinkedHashSet<>();
+        for (String[] c : new String[][] {{"processes", "true"}, {"network", "true"},
+                {"gpu", "true"}, {"location", "false"}}) {
+            String raw = trim(props.getProperty("collect." + c[0]));
+            String v = raw == null ? c[1] : raw.toLowerCase();
+            if (!v.equals("true") && !v.equals("false")) {
+                throw new ConfigException("collect." + c[0] + " must be true or false in " + p + ".");
+            }
+            if (v.equals("true")) {
+                collectors.add(c[0]);
+            }
+        }
         return new SupabaseConfig(url, key, provider, port, persist,
                 sampleSec, shotSec, display, quality, maxMb * 1024L * 1024L,
-                offlineDays, p);
+                offlineDays, java.util.Set.copyOf(collectors), p);
     }
 
     private static int intProp(java.util.Properties props, Path p, String key,
@@ -197,5 +211,7 @@ public final class SupabaseConfig {
     public long maxStoreBytes() { return maxStoreBytes; }
     /** How long cached memberships authorize work without contacting the server. */
     public int offlineMaxDays() { return offlineMaxDays; }
+    /** Enabled optional collectors (location is off unless requested). */
+    public java.util.Set<String> collectors() { return collectors; }
     public Path source() { return source; }
 }

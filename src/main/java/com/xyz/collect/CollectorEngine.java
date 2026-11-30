@@ -63,6 +63,10 @@ public final class CollectorEngine {
     private volatile boolean wasRunning = false;
     private volatile boolean pausedForRecovery = false;
     private volatile String lastError;
+    private java.util.List<com.xyz.collect.probe.Probe> probeList = java.util.List.of();
+    private java.util.concurrent.Executor probeExecutor; // null = own single thread
+    private java.util.concurrent.ExecutorService ownProbeThread;
+    private volatile ProbeRunner probeRunner;
     private volatile Long interruptedSince; // last tick known before an interruption
     private long minFreeBytes = DEFAULT_MIN_FREE_BYTES;
     private java.util.concurrent.Callable<Long> freeSpace;
@@ -90,6 +94,18 @@ public final class CollectorEngine {
         this.freeSpace = free;
     }
 
+    /** Test and assembly seam: optional collectors, run one batch at a time. */
+    public synchronized void probes(java.util.List<com.xyz.collect.probe.Probe> probes,
+                                    java.util.concurrent.Executor executor) {
+        probeList = java.util.List.copyOf(probes);
+        probeExecutor = executor;
+    }
+
+    /** Latest status per optional collector. */
+    public synchronized java.util.Map<String, String> probeStates() {
+        return probeRunner == null ? java.util.Map.of() : probeRunner.states();
+    }
+
     /** Claims collector leadership without scheduling. Tests drive {@link #tickOnce}. */
     public synchronized void start() throws IOException, CollectorBusyException {
         if (!stopped) {
@@ -111,6 +127,16 @@ public final class CollectorEngine {
         lastError = null;
         interruptedSince = readHeartbeat(store.dir())
                 .map(Heartbeat::lastTickEpochMilli).orElse(null);
+        java.util.concurrent.Executor runOn = probeExecutor;
+        if (runOn == null) {
+            ownProbeThread = Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "xyz-probe");
+                t.setDaemon(true);
+                return t;
+            });
+            runOn = ownProbeThread;
+        }
+        probeRunner = new ProbeRunner(probeList, runOn);
         try {
             Session s = new com.xyz.agent.AgentService(store).status();
             if (s.isActive()) {
@@ -188,6 +214,10 @@ public final class CollectorEngine {
                 executor.shutdownNow();
                 executor = null;
             }
+        }
+        if (ownProbeThread != null) {
+            ownProbeThread.shutdownNow(); // an unfinished reading is discarded
+            ownProbeThread = null;
         }
         writeHeartbeat(lastTickAt, null, true);
         closeLock();
@@ -282,6 +312,11 @@ public final class CollectorEngine {
         } else {
             sample(session, now, gen);
             maybeCapture(session, now, gen, binding);
+            Session interval = session;
+            probeRunner.runDue(session.sessionId(), now, observation -> {
+                commitWhileRunning(interval, gen,
+                        () -> evidence.appendObservation(observation));
+            });
         }
         writeHeartbeat(now, session, false);
     }

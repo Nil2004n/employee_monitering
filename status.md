@@ -80,6 +80,30 @@ upload + checksum retrieval (MOCK server), locked keyring (commands stay under
 Not verified: macOS Keychain, Windows DPAPI, KWallet, real power loss, real
 disk-full, real suspend/resume.
 
+## Milestone H — collectors and platforms: implemented; Linux/X11 verified only
+- Optional collectors, one at a time off the sampling thread, RUNNING-only:
+  processes (own user, name/pid/CPU %/RSS; no arguments), network interface
+  byte counters (+ Linux TCP connection counts per own process, no addresses),
+  GPU (NVIDIA / Linux amdgpu), location (opt-in; Windows service or Linux
+  GeoClue demo client; macOS unsupported). Each reports OK / UNSUPPORTED /
+  DENIED / FAILED with source and units. Not collected: payloads, keystrokes,
+  clipboard, passwords, repository contents.
+- Upload to a new `observations` table (migration `0004`, NOT applied). Until
+  it exists, sessions with observations stay "partial" and are kept.
+- Screenshots: Wayland reports unsupported; single-colour frames are rejected.
+- Fixed: Linux memory use counted reclaimable cache as used (MemFree instead
+  of MemAvailable).
+- Packaging: `java scripts/Package.java` builds a jpackage app image with a
+  bundled runtime on Linux, macOS or Windows (JavaFX classifier by OS profile).
+- `0004` also narrows 0002/0003: sessions must match the caller's workspace and
+  tenant; screenshots must belong to the caller's own session.
+Verification: `mvn -B test` → 132 run, 0 failures. Packaged Linux x86_64 demo
+(bundled runtime, no JAVA_HOME, Xvfb, real keyring, MOCK server). Migrations
+0001-0004 applied to a LOCAL PostgreSQL 18 with stub auth/storage schemas:
+cross-user reads empty, forged writes denied; without 0004 the cross-tenant
+session and cross-session screenshot inserts succeeded. This is not proof
+about the deployed project. systemd unit passes `systemd-analyze verify`.
+
 ---
 
 # status.md — Phase 1 CLOSED 2026-11-30: IMPLEMENTATION COMPLETE — LIVE INTEGRATION VERIFICATION PENDING

@@ -146,7 +146,41 @@ public final class EvidenceStore {
     /** Records of this session that cannot be read (kept, never uploaded). */
     public synchronized int damagedRecords(String sessionId) throws IOException {
         List<Shot> shots = new ArrayList<>();
-        return readSamples(sessionId, new ArrayList<>()) + readShots(sessionId, shots);
+        return readSamples(sessionId, new ArrayList<>()) + readShots(sessionId, shots)
+                + readObservations(sessionId, new ArrayList<>());
+    }
+
+    // ---- optional collectors ----
+
+    public synchronized void appendObservation(Observation o) throws IOException {
+        Path dir = telemetryDir.resolve(o.sessionId());
+        String line = encode(o.toJsonLine(), "observations/" + o.sessionId());
+        ensureDir(dir);
+        Durable.appendLine(dir.resolve("observations.jsonl"), line);
+    }
+
+    public synchronized List<Observation> pendingObservations(String sessionId)
+            throws IOException {
+        List<Observation> out = new ArrayList<>();
+        readObservations(sessionId, out);
+        return out;
+    }
+
+    private int readObservations(String sessionId, List<Observation> out) throws IOException {
+        int damaged = 0;
+        for (String line : lines(telemetryDir.resolve(sessionId).resolve("observations.jsonl"))) {
+            String json = decode(line, "observations/" + sessionId);
+            try {
+                if (json == null) {
+                    damaged++;
+                } else {
+                    out.add(Observation.fromJsonLine(json));
+                }
+            } catch (IOException e) {
+                damaged++;
+            }
+        }
+        return damaged;
     }
 
     // ---- screenshots ----
@@ -347,6 +381,9 @@ public final class EvidenceStore {
         Path keep = quarantineDir.resolve(sessionId);
         if (badSamples > 0) {
             preserve(telemetryDir.resolve(sessionId).resolve("samples.jsonl"), keep);
+        }
+        if (readObservations(sessionId, new ArrayList<>()) > 0) {
+            preserve(telemetryDir.resolve(sessionId).resolve("observations.jsonl"), keep);
         }
         if (badShots > 0) {
             preserve(shotsDir.resolve(sessionId).resolve("shots.jsonl"), keep);

@@ -11,6 +11,7 @@ import com.xyz.auth.Membership;
 import com.xyz.auth.SupabaseClient;
 import com.xyz.auth.SupabaseConfig;
 import com.xyz.collect.EvidenceStore;
+import com.xyz.collect.Observation;
 import com.xyz.collect.TelemetrySample;
 
 import java.io.IOException;
@@ -188,6 +189,7 @@ public final class Uploader {
                 try {
                     int samples = uploadTelemetry(client, who.login(), sid);
                     int shots = uploadShots(client, who.login(), r.membership(), r.deviceId(), sid);
+                    uploadObservations(client, who.login(), sid);
                     int damaged = evidence.damagedRecords(sid);
                     evidence.deleteSession(sid);
                     outbox.markUploaded(sid);
@@ -285,6 +287,22 @@ public final class Uploader {
             client.upsertTelemetry(login.accessToken(), rows);
         }
         return samples.size();
+    }
+
+    /** Sent last: if migration 0004 is missing, everything else is already stored. */
+    private void uploadObservations(SupabaseClient client, AuthState login, String sessionId)
+            throws AuthException, IOException {
+        List<Observation> all = evidence.pendingObservations(sessionId);
+        final int chunk = 100;
+        for (int i = 0; i < all.size(); i += chunk) {
+            List<SupabaseClient.ObservationRow> rows = new ArrayList<>();
+            for (Observation o : all.subList(i, Math.min(i + chunk, all.size()))) {
+                rows.add(new SupabaseClient.ObservationRow(o.id(), o.sessionId(),
+                        iso(o.atEpochMilli()), o.kind(), o.status(), o.source(), o.data(),
+                        o.detail()));
+            }
+            client.upsertObservations(login.accessToken(), rows);
+        }
     }
 
     /**

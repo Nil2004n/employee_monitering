@@ -191,8 +191,10 @@ class AgentDaemonTest {
             assertEquals(3, client.call("resume").code());
             assertEquals(2, client.call("nonsense").code());
             Path socket = AgentSocket.path(home);
-            assertEquals("rw-------", java.nio.file.attribute.PosixFilePermissions
-                    .toString(Files.getPosixFilePermissions(socket)));
+            if (socket.getFileSystem().supportedFileAttributeViews().contains("posix")) {
+                assertEquals("rw-------", java.nio.file.attribute.PosixFilePermissions
+                        .toString(Files.getPosixFilePermissions(socket)));
+            }
             assertTrue(client.call("shutdown").ok());
             d.awaitShutdown();
         } finally {

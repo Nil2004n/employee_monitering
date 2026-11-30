@@ -62,6 +62,7 @@ public final class MainApp extends Application {
     private Label warnLabel;
     private Button recoverBtn;
     private TextField displayField;
+    private boolean displayLoaded;
     private Label collectionLabel;
     private Label screenshotLabel;
     private Label connectionLabel;
@@ -288,6 +289,10 @@ public final class MainApp extends Application {
         boolean onBreak = "ON_BREAK".equals(s.get("state"));
         boolean needsAck = up && Boolean.TRUE.equals(s.get("recoveryNeeded"));
 
+        if (!displayLoaded && s.get("displayIndex") instanceof Number selected) {
+            displayLoaded = true; // once, so typing is never overwritten
+            displayField.setText(String.valueOf(selected.intValue()));
+        }
         agentLabel.setText(up ? "Agent: running" : "Agent: not running (values may be stale)");
         show(startAgentBtn, !up);
         identityLabel.setText(Boolean.TRUE.equals(s.get("signedIn"))
@@ -316,8 +321,12 @@ public final class MainApp extends Application {
         collectionLabel.setText(running && !needsAck && up
                 ? "sampling · last " + text(s, "lastSample") + " · " + note
                 : "paused · " + note);
+        StringBuilder others = new StringBuilder();
+        if (s.get("collectors") instanceof Map<?, ?> m) {
+            m.forEach((kind, state) -> others.append('\n').append(kind).append(": ").append(state));
+        }
         screenshotLabel.setText("Screenshots: " + text(s, "screenshotProvider")
-                + " · last " + text(s, "lastCapture"));
+                + " · last " + text(s, "lastCapture") + others);
         pendingLabel.setText(s.get("evidenceError") != null
                 ? "Local evidence unreadable: " + s.get("evidenceError")
                 : "Pending uploads: " + text(s, "pendingSessions") + " sessions · "

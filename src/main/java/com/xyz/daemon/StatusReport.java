@@ -257,6 +257,9 @@ public final class StatusReport {
             line(out, "collector", "not running"
                     + (Boolean.TRUE.equals(m.get("active")) ? " (this interval is not recorded)" : ""));
         }
+        if (m.get("collectors") instanceof Map<?, ?> collectors) {
+            collectors.forEach((kind, state) -> line(out, kind.toString(), state));
+        }
         if (m.get("evidenceError") != null) {
             line(out, "evidence", "unreadable: " + m.get("evidenceError"));
         } else {

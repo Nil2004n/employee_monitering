@@ -44,6 +44,11 @@ public final class RobotScreenshots implements ScreenshotProvider {
             return new Probe(Outcome.UNSUPPORTED, List.of(),
                     "headless JVM (no display); screenshots unavailable");
         }
+        String unsupported = sessionProblem(System.getenv(),
+                System.getProperty("os.name", ""));
+        if (unsupported != null) {
+            return new Probe(Outcome.UNSUPPORTED, List.of(), unsupported);
+        }
         try {
             return new Probe(Outcome.OK, displays(), null);
         } catch (SecurityException e) {
@@ -53,6 +58,32 @@ public final class RobotScreenshots implements ScreenshotProvider {
             return new Probe(Outcome.FAILED, List.of(),
                     "display enumeration failed: " + e.getMessage());
         }
+    }
+
+    /** Why this desktop session cannot be captured faithfully, or null. */
+    static String sessionProblem(java.util.Map<String, String> env, String osName) {
+        if (osName.toLowerCase().startsWith("linux")
+                && ("wayland".equalsIgnoreCase(env.get("XDG_SESSION_TYPE"))
+                || env.get("WAYLAND_DISPLAY") != null)) {
+            return "Wayland session: capture is not supported (X11 capture would miss "
+                    + "the real desktop); use an Xorg session";
+        }
+        return null;
+    }
+
+    /** True when every sampled pixel is identical: not evidence of a desktop. */
+    static boolean isBlank(BufferedImage img) {
+        int first = img.getRGB(0, 0);
+        int stepX = Math.max(1, img.getWidth() / 97);
+        int stepY = Math.max(1, img.getHeight() / 97);
+        for (int y = 0; y < img.getHeight(); y += stepY) {
+            for (int x = 0; x < img.getWidth(); x += stepX) {
+                if (img.getRGB(x, y) != first) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     @Override
@@ -68,6 +99,13 @@ public final class RobotScreenshots implements ScreenshotProvider {
                 return new Capture(UUID.randomUUID().toString(), System.currentTimeMillis(),
                         display.id(), 0, 0, MIME_JPEG, null, null,
                         Outcome.UNSUPPORTED, "headless JVM");
+            }
+            String unsupported = sessionProblem(System.getenv(),
+                    System.getProperty("os.name", ""));
+            if (unsupported != null) {
+                return new Capture(UUID.randomUUID().toString(), System.currentTimeMillis(),
+                        display.id(), 0, 0, MIME_JPEG, null, null,
+                        Outcome.UNSUPPORTED, unsupported);
             }
             GraphicsDevice[] devices;
             try {
@@ -95,6 +133,10 @@ public final class RobotScreenshots implements ScreenshotProvider {
                 return denied(display, "screenshot permission denied: " + e.getMessage());
             } catch (Exception e) {
                 return failed(display, "capture failed: " + e.getMessage());
+            }
+            if (isBlank(img)) {
+                return failed(display, "capture is a single colour (screen locked or off, "
+                        + "or screen-recording permission missing)");
             }
             byte[] jpeg;
             try {

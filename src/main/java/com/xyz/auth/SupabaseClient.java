@@ -211,6 +211,33 @@ public final class SupabaseClient {
     public record TelemetryRow(String id, String sessionId, String atIso,
                                Double cpuPct, Long memUsedBytes, Long memTotalBytes) {}
 
+    /** Optional-collector readings (stable client IDs; needs migration 0004). */
+    public void upsertObservations(String accessToken, List<ObservationRow> rows)
+            throws AuthException, IOException {
+        if (rows.isEmpty()) {
+            return;
+        }
+        List<Map<String, Object>> body = new ArrayList<>();
+        for (ObservationRow r : rows) {
+            Map<String, Object> m = new java.util.LinkedHashMap<>();
+            m.put("id", r.id());
+            m.put("session_id", r.sessionId());
+            m.put("at", r.atIso());
+            m.put("kind", r.kind());
+            m.put("status", r.status());
+            m.put("source", r.source());
+            m.put("data", r.data());
+            m.put("detail", r.detail());
+            body.add(m);
+        }
+        upsert("/rest/v1/observations?on_conflict=id", com.xyz.util.JsonOut.write(body),
+                accessToken);
+    }
+
+    public record ObservationRow(String id, String sessionId, String atIso, String kind,
+                                 String status, String source, Map<String, Object> data,
+                                 String detail) {}
+
     /** Screenshot metadata upsert (stable client IDs). */
     public void upsertScreenshots(String accessToken, List<ShotRow> rows)
             throws AuthException, IOException {

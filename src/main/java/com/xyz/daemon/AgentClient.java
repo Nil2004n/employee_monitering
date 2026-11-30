@@ -9,7 +9,6 @@ import java.io.IOException;
 import java.net.StandardProtocolFamily;
 import java.net.UnixDomainSocketAddress;
 import java.nio.channels.SocketChannel;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.LinkedHashMap;
@@ -69,17 +68,14 @@ public final class AgentClient {
 
     public Reply call(String command, Map<String, ?> args, Duration timeout) throws IOException {
         Path socket = AgentSocket.path(home);
-        if (!Files.exists(socket)) {
-            throw new NotRunning("the xyz agent is not running (start it: xyz agent start)");
-        }
         Map<String, Object> request = new LinkedHashMap<>(args);
         request.put("cmd", command);
         try (SocketChannel ch = SocketChannel.open(StandardProtocolFamily.UNIX)) {
             try {
                 ch.connect(UnixDomainSocketAddress.of(socket));
             } catch (IOException e) {
-                throw new NotRunning("the xyz agent is not responding (stale socket; "
-                        + "start it: xyz agent start)");
+                // No existence check first: Windows reports socket files unreliably.
+                throw new NotRunning("the xyz agent is not running (start it: xyz agent start)");
             }
             ScheduledFuture<?> guard = TIMEOUTS.schedule(() -> {
                 try {
