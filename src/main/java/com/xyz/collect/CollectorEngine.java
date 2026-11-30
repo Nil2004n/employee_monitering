@@ -232,7 +232,8 @@ public final class CollectorEngine {
         if (!collectable) {
             wasRunning = false; // restart the screenshot clock on next RUNNING entry
             if (session.isActive() && (binding == null || !binding.bound())) {
-                lastError = "session unbound (not signed in or no membership): not collecting";
+                lastError = "session unbound (not signed in, no membership, or offline "
+                        + "authorization expired): not collecting";
             }
             writeHeartbeat(now, session, false);
             return;

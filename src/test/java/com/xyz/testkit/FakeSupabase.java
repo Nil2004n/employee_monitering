@@ -53,8 +53,18 @@ public final class FakeSupabase implements AutoCloseable {
             String query = exchange.getRequestURI().getRawQuery();
             try {
                 if (path.equals("/auth/v1/settings")) {
-                    send(exchange, 200, "{\"external_github\":" + githubEnabled + "}");
+                    // Shape of the real GET /auth/v1/settings.
+                    send(exchange, 200, "{\"external\":{\"email\":true,\"github\":"
+                            + githubEnabled + "}}");
                 } else if (path.equals("/auth/v1/token")) {
+                    if (query != null && query.contains("grant_type=pkce")) {
+                        // Like GoTrue: JSON only, with auth_code + code_verifier.
+                        Map<String, Object> body = readBody(exchange);
+                        if (body.get("auth_code") == null || body.get("code_verifier") == null) {
+                            send(exchange, 400, "{\"error_code\":\"validation_failed\"}");
+                            return;
+                        }
+                    }
                     if (tokenExchangeFails) {
                         send(exchange, 400, "{\"error\":\"invalid_grant\"}");
                     } else {

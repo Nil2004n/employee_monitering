@@ -71,6 +71,20 @@ public final class MembershipCache {
         }
     }
 
+    /** When the server last confirmed these memberships, or null. */
+    public synchronized Long fetchedAt(String userId) {
+        try {
+            if (!Files.isRegularFile(file)) {
+                return null;
+            }
+            JsonIn r = JsonIn.parse(Files.readString(file, StandardCharsets.UTF_8));
+            return userId != null && userId.equals(r.str("userId"))
+                    ? r.optLong("fetchedAt") : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     public synchronized void clear() throws IOException {
         Files.deleteIfExists(file);
     }

@@ -109,7 +109,19 @@ public final class Outbox {
         return Files.exists(uploadedDir.resolve(sessionId + ".json"));
     }
 
+    /** Records that the server confirmed the session and its events (not yet evidence). */
+    public synchronized void markBoundariesConfirmed(String sessionId) throws IOException {
+        Files.createDirectories(pendingDir);
+        Files.writeString(pendingDir.resolve(sessionId + ".partial"),
+                Long.toString(System.currentTimeMillis()), StandardCharsets.UTF_8);
+    }
+
+    public synchronized boolean isPartial(String sessionId) {
+        return Files.exists(pendingDir.resolve(sessionId + ".partial"));
+    }
+
     public synchronized void markUploaded(String sessionId) throws IOException {
+        Files.deleteIfExists(pendingDir.resolve(sessionId + ".partial"));
         Path src = pendingDir.resolve(sessionId + ".json");
         Files.createDirectories(uploadedDir);
         if (Files.exists(src)) {

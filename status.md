@@ -26,6 +26,30 @@ with samples continuing; second agent and `xyz collect` refused (exit 3);
 restarted the killed agent into the paused state; clock-out + upload.
 Not verified: installed autostart across a real logout/reboot; macOS/Windows.
 
+## Milestone F — automatic synchronization: implemented (mock server only)
+- One upload owner in the agent (`SyncWorker`); `upload.lock` still guards CLI
+  runs without an agent. Triggers: poll (10 s), clock-out, sign-in, `upload`.
+- States: DISABLED, IDLE, SYNCING, OFFLINE, AUTH_REQUIRED, BLOCKED, RETRYING.
+  Backoff 5 s doubling to 5 min with jitter on a monotonic clock; AUTH_REQUIRED
+  does not retry and never opens a browser.
+- All sessions' boundaries are sent before any evidence. Per session:
+  pending / partial (`.partial` marker) / confirmed. Evidence is deleted only
+  after full server confirmation; one unreadable image no longer blocks others.
+- Offline authorization: cached membership authorizes clock-in and collection
+  for `auth.offline-max-days` (default 7) after the server last confirmed it,
+  refreshed every 6 h while online. A clock set back more than a day also
+  expires it. Revocation is learned only when the device reaches the server.
+- A session stamped at clock-in stays uploadable if the login lapsed before
+  clock-out (previously it became permanently local-only).
+Fixed Phase 1 defects found against the REAL project (read-only calls):
+- `/auth/v1/settings` nests providers under `external`; the client looked at
+  the top level, so login always reported "provider not enabled".
+- PKCE exchange must be JSON `{auth_code, code_verifier}`; the client sent
+  form data (real server: `bad_json`). The mock now enforces both shapes.
+Verification: `mvn -B test` → 103 run, 0 failures. Demo (packaged, MOCK
+server): HTTP 500 while clocking out → RETRYING → automatic upload after
+recovery; row counts grew exactly once.
+
 ---
 
 # status.md — Phase 1 CLOSED 2026-11-30: IMPLEMENTATION COMPLETE — LIVE INTEGRATION VERIFICATION PENDING

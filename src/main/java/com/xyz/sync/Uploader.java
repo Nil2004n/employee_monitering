@@ -29,7 +29,23 @@ import java.util.List;
  * overwrite a newer server revision with different content.
  */
 public final class Uploader {
-    public record Result(String sessionId, boolean uploaded, boolean skipped, String message) {}
+    /** Why a session did not upload: drives retry behaviour. */
+    public enum Failure { NONE, NETWORK, AUTH, DENIED, SERVER, LOCAL }
+
+    public record Result(String sessionId, boolean uploaded, boolean skipped, String message,
+                         Failure failure) {
+        public Result(String sessionId, boolean uploaded, boolean skipped, String message) {
+            this(sessionId, uploaded, skipped, message,
+                    uploaded || skipped ? Failure.NONE : Failure.LOCAL);
+        }
+    }
+
+    /** Told whenever the server confirms the signed-in user's memberships. */
+    public interface MembershipListener {
+        void confirmed(String userId, List<Membership> memberships) throws IOException;
+    }
+
+    private MembershipListener membershipListener = (user, list) -> { };
 
     private final SessionStore store;
     private final Outbox outbox;
@@ -56,26 +72,74 @@ public final class Uploader {
 
     public EvidenceStore evidence() { return evidence; }
 
-    /** Uploads one pending session (null = oldest pending). */
-    public List<Result> upload(String onlySessionId) throws ConfigException, IOException {
+    void onMemberships(MembershipListener listener) { this.membershipListener = listener; }
+
+    /** Fetches memberships (refreshing the token if needed) and records them. */
+    public void refreshAuthorization() throws ConfigException, IOException {
         SupabaseConfig config = SupabaseConfig.load();
-        AuthState login = auth.current();
-        if (login == null) {
-            throw new ConfigException("not signed in. Run xyz login first; "
-                    + "pending sessions are kept locally until then.");
-        }
         try (UploadLock ignored = UploadLock.acquire(store)) {
-            SupabaseClient client = clients.create(config);
-            login = ensureFresh(client, config, login);
-            List<Membership> memberships;
+            authorize(clients.create(config), config);
+        }
+    }
+
+    private record Authorized(AuthState login, List<Membership> memberships) {}
+
+    private Authorized authorize(SupabaseClient client, SupabaseConfig config)
+            throws ConfigException, IOException {
+        AuthState login = signedIn();
+        if (login.isExpired()) {
+            login = refresh(client, login);
+        }
+        List<Membership> memberships;
+        try {
             try {
                 memberships = client.listMemberships(login.accessToken(), login.userId());
             } catch (AuthException e) {
-                throw new ConfigException("signed in, but the server rejected the session: "
+                if (e.httpStatus() != 401 || login.refreshToken() == null) {
+                    throw e;
+                }
+                login = refresh(client, login); // token rejected early (clock skew, rotation)
+                memberships = client.listMemberships(login.accessToken(), login.userId());
+            }
+        } catch (AuthException e) {
+            if (e.httpStatus() == 401) {
+                auth.markSignInNeeded();
+                throw new AuthRequiredException("signed in, but the server rejected the session: "
                         + e.getMessage() + " Run xyz login again.");
             }
-            if (memberships.isEmpty()) {
-                throw new ConfigException("signed in as " + describe(login)
+            throw new ConfigException("the server refused the membership lookup: "
+                    + e.getMessage());
+        }
+        membershipListener.confirmed(login.userId(), memberships);
+        return new Authorized(login, memberships);
+    }
+
+    private AuthState signedIn() throws AuthRequiredException {
+        AuthState login = auth.current();
+        if (login == null) {
+            throw new AuthRequiredException("not signed in. Run xyz login first; "
+                    + "pending sessions are kept locally until then.");
+        }
+        if (auth.signInNeeded()) {
+            throw new AuthRequiredException("sign-in expired. Run xyz login again; "
+                    + "pending sessions are kept locally.");
+        }
+        return login;
+    }
+
+    /**
+     * Uploads pending sessions (null = all, oldest first). Every session's
+     * boundaries (session row and events) are sent before any session's
+     * evidence, so a large backlog never delays the record of worked time.
+     */
+    public List<Result> upload(String onlySessionId) throws ConfigException, IOException {
+        SupabaseConfig config = SupabaseConfig.load();
+        signedIn();
+        try (UploadLock ignored = UploadLock.acquire(store)) {
+            SupabaseClient client = clients.create(config);
+            Authorized who = authorize(client, config);
+            if (who.memberships().isEmpty()) {
+                throw new ConfigException("signed in as " + describe(who.login())
                         + " but no workspace membership exists. Ask for an invitation, then retry.");
             }
             List<Result> results = new ArrayList<>();
@@ -84,11 +148,53 @@ public final class Uploader {
                 results.add(new Result("?", false, false,
                         "outbox snapshot corrupt (" + err + "); kept for inspection."));
             }
+            boolean offline = false;
+            List<Ready> ready = new ArrayList<>();
             for (Outbox.Pending p : pending.pendings()) {
-                if (onlySessionId != null && !p.session().sessionId().equals(onlySessionId)) {
+                String sid = p.session().sessionId();
+                if (onlySessionId != null && !sid.equals(onlySessionId)) {
                     continue;
                 }
-                results.add(uploadOne(client, login, memberships, p));
+                Membership m = membershipFor(who.memberships(), p);
+                if (m == null) {
+                    results.add(skip(p));
+                    continue;
+                }
+                if (offline || Thread.currentThread().isInterrupted()) {
+                    results.add(new Result(sid, false, false, "upload of " + sid
+                            + " not attempted (network unavailable or stopping); kept for retry.",
+                            Failure.NETWORK));
+                    continue;
+                }
+                try {
+                    String deviceId = uploadBoundaries(client, who.login(), m, p.session());
+                    outbox.markBoundariesConfirmed(sid);
+                    ready.add(new Ready(p, m, deviceId));
+                } catch (AuthException | IOException e) {
+                    Result failed = failed(sid, e);
+                    offline = failed.failure() == Failure.NETWORK;
+                    results.add(failed);
+                }
+            }
+            for (Ready r : ready) {
+                String sid = r.pending().session().sessionId();
+                if (offline || Thread.currentThread().isInterrupted()) {
+                    results.add(new Result(sid, false, false, "session " + sid
+                            + " confirmed, evidence still pending.", Failure.NETWORK));
+                    continue;
+                }
+                try {
+                    int samples = uploadTelemetry(client, who.login(), sid);
+                    int shots = uploadShots(client, who.login(), r.membership(), r.deviceId(), sid);
+                    evidence.deleteSession(sid);
+                    outbox.markUploaded(sid);
+                    results.add(new Result(sid, true, false, "uploaded session " + sid
+                            + " (" + samples + " samples, " + shots + " screenshots)"));
+                } catch (AuthException | IOException e) {
+                    Result failed = failed(sid, e);
+                    offline = failed.failure() == Failure.NETWORK;
+                    results.add(failed);
+                }
             }
             if (onlySessionId != null && results.isEmpty()) {
                 results.add(new Result(onlySessionId, false, true,
@@ -97,6 +203,34 @@ public final class Uploader {
             recordOutcome(results);
             return results;
         }
+    }
+
+    private record Ready(Outbox.Pending pending, Membership membership, String deviceId) {}
+
+    private Result failed(String sid, Exception e) {
+        if (e instanceof AuthException auth401) {
+            boolean expired = auth401.httpStatus() == 401;
+            if (expired) {
+                auth.markSignInNeeded();
+            }
+            return new Result(sid, false, false, "server denied upload of " + sid + ": "
+                    + e.getMessage(), expired ? Failure.AUTH : Failure.DENIED);
+        }
+        Failure kind = e instanceof com.xyz.auth.NetworkException ? Failure.NETWORK
+                : e.getMessage() != null && e.getMessage().startsWith("server error")
+                ? Failure.SERVER : Failure.LOCAL;
+        return new Result(sid, false, false,
+                "upload of " + sid + " failed (" + e.getMessage() + "); kept for retry.", kind);
+    }
+
+    private static Result skip(Outbox.Pending p) {
+        String sid = p.session().sessionId();
+        if (p.session().employeeId() == null) {
+            return new Result(sid, false, true,
+                    "session " + sid + " was recorded before sign-in; kept local, never uploaded.");
+        }
+        return new Result(sid, false, true, "session " + sid + " belongs to a workspace or "
+                + "account you are not currently signed in to; kept locally.");
     }
 
     /** Persists the last failure for status display; clears on total success. */
@@ -113,43 +247,20 @@ public final class Uploader {
         }
     }
 
-    private Result uploadOne(SupabaseClient client, AuthState login,
-                             List<Membership> memberships, Outbox.Pending p) {
-        Session s = p.session();
+    private String uploadBoundaries(SupabaseClient client, AuthState login, Membership m,
+                                    Session s) throws AuthException, IOException {
         String sid = s.sessionId();
-        if (!p.binding().bound() || p.binding().employeeId() == null) {
-            return new Result(sid, false, true,
-                    "session " + sid + " was recorded before sign-in; kept local, never uploaded.");
+        String deviceId = ensureDeviceId(client, login, m);
+        client.upsertSession(login.accessToken(), sid, m.tenantId(), m.workspaceId(),
+                m.employeeId(), deviceId, iso(s.clockInEpochMilli()),
+                iso(s.clockOutEpochMilli()));
+        List<SupabaseClient.EventRow> rows = new ArrayList<>();
+        for (SessionEvent e : s.events()) {
+            rows.add(new SupabaseClient.EventRow(e.id(), sid, e.type(), e.reason(),
+                    iso(e.atEpochMilli())));
         }
-        Membership m = membershipFor(memberships, p.binding());
-        if (m == null) {
-            return new Result(sid, false, true,
-                    "session " + sid + " belongs to a workspace you are no longer a member of; "
-                            + "kept locally.");
-        }
-        try {
-            String deviceId = ensureDeviceId(client, login, m);
-            client.upsertSession(login.accessToken(), sid, m.tenantId(), m.workspaceId(),
-                    m.employeeId(), deviceId, iso(s.clockInEpochMilli()), iso(s.clockOutEpochMilli()));
-            List<SupabaseClient.EventRow> rows = new ArrayList<>();
-            for (SessionEvent e : s.events()) {
-                rows.add(new SupabaseClient.EventRow(e.id(), sid, e.type(), e.reason(),
-                        iso(e.atEpochMilli())));
-            }
-            client.upsertEvents(login.accessToken(), rows);
-            int samples = uploadTelemetry(client, login, sid);
-            int shots = uploadShots(client, login, m, deviceId, sid);
-            evidence.deleteSession(sid);
-            outbox.markUploaded(sid);
-            return new Result(sid, true, false, "uploaded session " + sid
-                    + " (" + samples + " samples, " + shots + " screenshots)");
-        } catch (AuthException e) {
-            return new Result(sid, false, false,
-                    "server denied upload of " + sid + ": " + e.getMessage());
-        } catch (IOException e) {
-            return new Result(sid, false, false,
-                    "upload of " + sid + " failed (" + e.getMessage() + "); kept for retry.");
-        }
+        client.upsertEvents(login.accessToken(), rows);
+        return deviceId;
     }
 
     /**
@@ -183,14 +294,19 @@ public final class Uploader {
             throws AuthException, IOException {
         List<EvidenceStore.Shot> shots = evidence.pendingShots(sessionId);
         int done = 0;
+        IOException unreadable = null;
         for (EvidenceStore.Shot shot : shots) {
+            if (Thread.currentThread().isInterrupted()) {
+                throw new IOException("upload stopped");
+            }
             byte[] bytes;
             try {
                 bytes = evidence.readShotBytes(sessionId, shot.id());
             } catch (IOException e) {
                 evidence.markShot(sessionId, shot.id(), "failed",
-                        "local image missing: " + e.getMessage());
-                throw e;
+                        "local image unreadable: " + e.getMessage());
+                unreadable = e; // upload the rest; the session stays pending
+                continue;
             }
             try {
                 client.uploadObject(login.accessToken(), shot.objectPath(), bytes, shot.mimeType());
@@ -213,13 +329,28 @@ public final class Uploader {
             evidence.markShot(sessionId, shot.id(), "done", null);
             done++;
         }
+        if (unreadable != null) {
+            throw unreadable;
+        }
         return done;
     }
 
-    private static Membership membershipFor(List<Membership> memberships, Outbox.Binding b) {
+    /**
+     * The membership a pending session uploads under. Sessions stamped with an
+     * employee id at clock-in stay attributable even if the login lapsed before
+     * clock-out; sessions recorded before sign-in never are.
+     */
+    private static Membership membershipFor(List<Membership> memberships, Outbox.Pending p) {
+        Outbox.Binding b = p.binding();
+        Session s = p.session();
         for (Membership m : memberships) {
-            if (m.employeeId().equals(b.employeeId())
-                    && m.workspaceId().equals(b.workspaceId())) {
+            if (b.bound() && b.employeeId() != null) {
+                if (m.employeeId().equals(b.employeeId())
+                        && m.workspaceId().equals(b.workspaceId())) {
+                    return m;
+                }
+            } else if (s.employeeId() != null && m.employeeId().equals(s.employeeId())
+                    && m.workspaceCode().equals(s.workspaceCode())) {
                 return m;
             }
         }
@@ -273,26 +404,23 @@ public final class Uploader {
         }
     }
 
-    private AuthState ensureFresh(SupabaseClient client, SupabaseConfig config, AuthState login)
+    private AuthState refresh(SupabaseClient client, AuthState login)
             throws ConfigException, IOException {
-        if (!login.isExpired()) {
-            return login;
-        }
         if (login.refreshToken() == null) {
-            throw new ConfigException("sign-in expired and no refresh token is stored. "
+            auth.markSignInNeeded();
+            throw new AuthRequiredException("sign-in expired and no refresh token is stored. "
                     + "Run xyz login again.");
         }
         try {
             AuthState fresh = client.refresh(login.refreshToken());
-            auth.save(fresh);
+            if (!auth.saveRefreshed(login, fresh)) {
+                throw new AuthRequiredException("signed out or in again during the upload; "
+                        + "retry. Run xyz login if signed out.");
+            }
             return fresh;
         } catch (AuthException e) {
-            try {
-                auth.clear();
-            } catch (IOException ignored) {
-                // Report re-login regardless.
-            }
-            throw new ConfigException("sign-in expired and refresh was rejected: "
+            auth.markSignInNeeded();
+            throw new AuthRequiredException("sign-in expired and refresh was rejected: "
                     + e.getMessage() + " Run xyz login again.");
         }
     }

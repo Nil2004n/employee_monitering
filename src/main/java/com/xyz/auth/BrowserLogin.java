@@ -122,7 +122,7 @@ public final class BrowserLogin {
             if (cb.state() != null && !cb.state().equals(pkce.state())) {
                 throw new AuthException("sign-in callback state mismatch; refusing to continue.");
             }
-            return client.exchangePkce(cb.code(), pkce.verifier(), config.redirectUri());
+            return client.exchangePkce(cb.code(), pkce.verifier());
         } finally {
             server.stop(0);
         }
@@ -132,10 +132,8 @@ public final class BrowserLogin {
     static String checkProvider(SupabaseConfig config, SupabaseClient client) {
         try {
             Map<String, Object> settings = client.authSettings();
-            Object external = settings.get("external_" + config.provider());
-            if (external == null) {
-                external = settings.get(config.provider());
-            }
+            Object external = settings.get("external") instanceof Map<?, ?> providers
+                    ? providers.get(config.provider()) : null;
             if (!Boolean.TRUE.equals(external)) {
                 return "provider '" + config.provider() + "' is not enabled on this Supabase project. "
                         + "Enable it under Authentication > Providers, then retry xyz login. "

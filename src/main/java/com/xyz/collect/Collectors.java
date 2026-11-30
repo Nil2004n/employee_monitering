@@ -33,7 +33,7 @@ public final class Collectors {
                 sampleSec, shotSec,
                 () -> displayOverride != null ? displayOverride : target.get(),
                 quality, maxBytes);
-        return new CollectorEngine(ctx.store(), ctx::bindingFor, new JdkSensor(),
+        return new CollectorEngine(ctx.store(), ctx::collectionBinding, new JdkSensor(),
                 new RobotScreenshots(quality), ctx.evidence(), options,
                 () -> {
                     AuthState login = ctx.auth().current();

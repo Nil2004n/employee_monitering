@@ -44,13 +44,11 @@ public final class SupabaseClient {
 
     // ---- auth ----
 
-    public AuthState exchangePkce(String code, String verifier, String redirectUri)
+    public AuthState exchangePkce(String code, String verifier)
             throws AuthException, IOException {
-        String body = "grant_type=pkce&code=" + form(code)
-                + "&code_verifier=" + form(verifier)
-                + "&redirect_uri=" + form(redirectUri);
-        String resp = post("/auth/v1/token?grant_type=pkce", body,
-                "application/x-www-form-urlencoded", null);
+        // GoTrue accepts only a JSON body with these two names.
+        String body = "{\"auth_code\":" + jq(code) + ",\"code_verifier\":" + jq(verifier) + "}";
+        String resp = post("/auth/v1/token?grant_type=pkce", body, "application/json", null);
         return toAuthState(resp);
     }
 
@@ -282,6 +280,8 @@ public final class SupabaseClient {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IOException("interrupted", e);
+        } catch (IOException e) {
+            throw new NetworkException("network unavailable: " + describe(e), e);
         }
         int code = resp.statusCode();
         if (code >= 200 && code < 300) {
@@ -289,7 +289,7 @@ public final class SupabaseClient {
         }
         if (code == 401 || code == 403 || code == 404) {
             throw new AuthException("cannot retrieve object (HTTP " + code
-                    + "): not uploaded yet, or not yours.");
+                    + "): not uploaded yet, or not yours.", code);
         }
         throw new IOException("storage error (HTTP " + code + ")");
     }
@@ -353,6 +353,8 @@ public final class SupabaseClient {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IOException("interrupted", e);
+        } catch (IOException e) {
+            throw new NetworkException("network unavailable: " + describe(e), e);
         }
         int code = resp.statusCode();
         if (code >= 200 && code < 300) {
@@ -362,9 +364,13 @@ public final class SupabaseClient {
                 || (authEndpoint && code == 400)) {
             throw new AuthException("request denied by the server (HTTP " + code + "): "
                     + shortBody(resp.body())
-                    + ". Sign in again; another employee's data is never readable.");
+                    + ". Sign in again; another employee's data is never readable.", code);
         }
         throw new IOException("server error (HTTP " + code + "): " + shortBody(resp.body()));
+    }
+
+    private static String describe(IOException e) {
+        return e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
     }
 
     private static String shortBody(String b) {

@@ -32,12 +32,15 @@ public final class SupabaseConfig {
     private final int displayIndex;
     private final float shotQuality;
     private final long maxStoreBytes;
+    private final int offlineMaxDays;
     private final Path source;
 
     private SupabaseConfig(String url, String anonKey, String provider,
                            int redirectPort, boolean persistTokens,
                            int sampleSec, int shotSec, int displayIndex,
-                           float shotQuality, long maxStoreBytes, Path source) {
+                           float shotQuality, long maxStoreBytes, int offlineMaxDays,
+                           Path source) {
+        this.offlineMaxDays = offlineMaxDays;
         this.url = url;
         this.anonKey = anonKey;
         this.provider = provider;
@@ -138,8 +141,10 @@ public final class SupabaseConfig {
             }
         }
         long maxMb = intProp(props, p, "collect.max-store-mb", 256, 16, 8192);
+        int offlineDays = intProp(props, p, "auth.offline-max-days", 7, 1, 30);
         return new SupabaseConfig(url, key, provider, port, persist,
-                sampleSec, shotSec, display, quality, maxMb * 1024L * 1024L, p);
+                sampleSec, shotSec, display, quality, maxMb * 1024L * 1024L,
+                offlineDays, p);
     }
 
     private static int intProp(java.util.Properties props, Path p, String key,
@@ -190,5 +195,7 @@ public final class SupabaseConfig {
     public float shotQuality() { return shotQuality; }
     /** Local evidence cap, bytes (default 256MB). */
     public long maxStoreBytes() { return maxStoreBytes; }
+    /** How long cached memberships authorize work without contacting the server. */
+    public int offlineMaxDays() { return offlineMaxDays; }
     public Path source() { return source; }
 }

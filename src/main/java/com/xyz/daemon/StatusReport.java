@@ -39,6 +39,12 @@ public final class StatusReport {
                 : login.email() + " (" + login.userId() + ")")
                 + (login.isExpired() ? " (expired: refresh on next upload)" : ""));
         m.put("signedIn", login != null);
+        if (login != null && ctx.auth().signInNeeded()) {
+            m.put("identity", m.get("identity") + " — sign-in needed (xyz login)");
+        }
+        if (login != null && ctx.offlineExpiry(login.userId()) != null) {
+            m.put("authorization", ctx.offlineExpiry(login.userId()));
+        }
         String memberships = null;
         if (login != null) {
             List<Membership> cached = ctx.memberships().load(login.userId());
@@ -133,12 +139,16 @@ public final class StatusReport {
         Outbox outbox = ctx.outbox();
         Outbox.PendingResult pending = outbox.pendingLenient();
         m.put("pendingSessions", pending.pendings().size());
+        m.put("partialSessions", (int) pending.pendings().stream()
+                .filter(p -> outbox.isPartial(p.session().sessionId())).count());
         m.put("corruptSnapshots", pending.errors().size());
         if (!"none".equals(s.sessionId()) && s.clockOutEpochMilli() != null) {
             boolean waiting = pending.pendings().stream()
                     .anyMatch(p -> p.session().sessionId().equals(s.sessionId()));
             m.put("sessionUpload", outbox.isUploaded(s.sessionId()) ? "confirmed by server"
-                    : waiting ? "pending (xyz upload to retry)"
+                    : waiting && outbox.isPartial(s.sessionId())
+                    ? "partial (times confirmed by server; evidence pending)"
+                    : waiting ? "pending (nothing confirmed yet)"
                     : s.employeeId() == null ? "local-only (recorded before sign-in)"
                     : "awaiting snapshot (xyz upload regenerates)");
         }
@@ -172,6 +182,7 @@ public final class StatusReport {
         line(out, "supabase", m.get("connection"));
         line(out, "identity", m.get("identity"));
         optional(out, "memberships", m.get("memberships"));
+        optional(out, "authorization", m.get("authorization"));
         line(out, "state", m.get("state"));
         if (m.get("sessionId") != null) {
             line(out, "session", m.get("sessionId"));
@@ -191,7 +202,13 @@ public final class StatusReport {
         } else {
             out.append("no session on this machine yet.\n");
         }
-        line(out, "pending uploads", m.get("pendingSessions"));
+        line(out, "pending uploads", m.get("pendingSessions")
+                + (m.get("partialSessions") instanceof Number n && n.intValue() > 0
+                ? " (" + n + " partial)" : ""));
+        if (m.get("sync") instanceof Map<?, ?> sync) {
+            line(out, "sync", sync.get("state") + " - " + sync.get("detail")
+                    + (sync.get("retryAt") == null ? "" : " (retry at " + sync.get("retryAt") + ")"));
+        }
         if (m.get("corruptSnapshots") instanceof Number c && c.intValue() > 0) {
             line(out, "corrupt snapshots", c + " (kept under outbox/pending for inspection)");
         }

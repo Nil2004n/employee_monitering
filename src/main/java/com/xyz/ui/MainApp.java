@@ -324,7 +324,9 @@ public final class MainApp extends Application {
                 + text(s, "samplesPending") + " samples · " + text(s, "shotsPending") + "/"
                 + text(s, "shotsTotal") + " shots · " + text(s, "storageBytes") + "/"
                 + text(s, "storageMaxBytes") + " bytes");
-        lastUploadLabel.setText("Upload: " + text(s, "uploadState")
+        String sync = s.get("sync") instanceof Map<?, ?> m
+                ? "Sync: " + m.get("state") + " - " + m.get("detail") + " · " : "";
+        lastUploadLabel.setText(sync + "Upload: " + text(s, "uploadState")
                 + (s.get("sessionUpload") == null ? "" : " · session: " + s.get("sessionUpload"))
                 + " · last " + (s.get("lastUpload") == null ? "n/a" : s.get("lastUpload"))
                 + (s.get("lastFailure") == null ? "" : " · FAILED: " + s.get("lastFailure"))

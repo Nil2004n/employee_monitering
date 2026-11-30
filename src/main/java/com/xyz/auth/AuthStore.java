@@ -22,6 +22,8 @@ public final class AuthStore {
     private final Path file;
     private final boolean persist;
     private volatile AuthState current;
+    private volatile boolean signInNeeded;
+    private volatile long revision;
 
     public AuthStore(SessionStore store, boolean persist) {
         this(store.dir().resolve("auth.json"), persist);
@@ -33,7 +35,30 @@ public final class AuthStore {
         this.current = loadFile();
     }
 
+    /** Changes whenever someone signs in or out; background work resumes on it. */
+    public long revision() { return revision; }
+
+    /** True after the server rejected this login: only the user can fix it. */
+    public boolean signInNeeded() { return signInNeeded; }
+
+    /** Keeps the identity (for attribution) but stops further automatic attempts. */
+    public synchronized void markSignInNeeded() {
+        signInNeeded = true;
+    }
+
+    /** Stores a refreshed token unless the user signed out or in again meanwhile. */
+    public synchronized boolean saveRefreshed(AuthState previous, AuthState fresh)
+            throws IOException {
+        if (current != previous) {
+            return false;
+        }
+        save(fresh);
+        return true;
+    }
+
     public synchronized void save(AuthState state) throws IOException {
+        signInNeeded = false;
+        revision++;
         current = state;
         if (persist) {
             Files.writeString(file, toJson(state), StandardCharsets.UTF_8);
@@ -48,6 +73,8 @@ public final class AuthStore {
     }
 
     public synchronized void clear() throws IOException {
+        signInNeeded = false;
+        revision++;
         current = null;
         Files.deleteIfExists(file);
     }

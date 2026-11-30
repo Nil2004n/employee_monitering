@@ -13,6 +13,7 @@ import com.xyz.collect.CollectorEngine;
 import com.xyz.sync.AppContext;
 import com.xyz.sync.Recovery;
 import com.xyz.sync.Retrieval;
+import com.xyz.sync.SyncWorker;
 import com.xyz.sync.Uploader;
 import com.xyz.util.JsonOut;
 import com.xyz.util.ProcessLock;
@@ -79,6 +80,7 @@ public final class AgentDaemon implements AutoCloseable {
 
     private ProcessLock instanceLock;
     private CollectorEngine engine;
+    private SyncWorker sync;
     private ServerSocketChannel server;
     private Path socket;
     private Thread acceptor;
@@ -90,8 +92,15 @@ public final class AgentDaemon implements AutoCloseable {
 
     public static AgentDaemon start(AppContext ctx, EngineFactory engines)
             throws IOException, CollectorBusyException {
+        return start(ctx, engines, SyncWorker.Policy.standard());
+    }
+
+    public static AgentDaemon start(AppContext ctx, EngineFactory engines,
+                                    SyncWorker.Policy syncPolicy)
+            throws IOException, CollectorBusyException {
         AgentDaemon d = new AgentDaemon(ctx);
         try {
+            d.sync = new SyncWorker(ctx, syncPolicy);
             d.open(engines);
             return d;
         } catch (IOException | CollectorBusyException | RuntimeException e) {
@@ -122,6 +131,7 @@ public final class AgentDaemon implements AutoCloseable {
         acceptor = new Thread(this::acceptLoop, "xyz-agent-accept");
         acceptor.setDaemon(true);
         acceptor.start();
+        sync.start();
     }
 
     /** Owner-only profile directory: POSIX mode, or a single-owner ACL on Windows. */
@@ -260,6 +270,7 @@ public final class AgentDaemon implements AutoCloseable {
             }
             case "clock-out": {
                 Session s = ctx.agent().clockOut(); // local only: never waits on the network
+                sync.wake();
                 return ok("clocked out: session " + s.sessionId() + " (local closure)", Map.of());
             }
             case "recover":
@@ -299,6 +310,7 @@ public final class AgentDaemon implements AutoCloseable {
         agent.put("pid", ProcessHandle.current().pid());
         agent.put("startedAt", startedAt);
         data.put("agent", agent);
+        data.put("sync", sync.status());
         return data;
     }
 
@@ -324,13 +336,7 @@ public final class AgentDaemon implements AutoCloseable {
     }
 
     private Map<String, Object> upload(String sessionId) throws ConfigException, IOException {
-        List<Uploader.Result> results;
-        try {
-            results = ctx.uploader().upload(sessionId);
-        } catch (ConfigException | IOException e) {
-            ctx.outbox().recordFailure(sessionId, e.getMessage());
-            throw e;
-        }
+        List<Uploader.Result> results = sync.syncNow(sessionId);
         StringBuilder sb = new StringBuilder();
         boolean failed = false;
         if (results.isEmpty()) {
@@ -357,6 +363,7 @@ public final class AgentDaemon implements AutoCloseable {
             return fail(4, "the agent has no xyz.properties; add it and restart the agent");
         }
         ctx.auth().save(state);
+        sync.wake();
         try {
             List<Membership> ms = ctx.refreshMemberships(new SupabaseClient(ctx.config()), state);
             String workspaces = ms.isEmpty()
@@ -414,6 +421,9 @@ public final class AgentDaemon implements AutoCloseable {
         }
         if (engine != null) {
             engine.stop();
+        }
+        if (sync != null) {
+            sync.close();
         }
         workers.shutdown();
         try {

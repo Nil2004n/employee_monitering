@@ -1,7 +1,7 @@
 # handover.md — Phase 2 in progress
 
-Done: Milestone E (independent agent) — see status.md. Baseline commit
-`c76dbd6`. Next: Milestone F (automatic synchronization).
+Done: Milestones E and F — see status.md. Baseline commit `c76dbd6`.
+Next: Milestone G (recovery and protected storage).
 
 ---
 

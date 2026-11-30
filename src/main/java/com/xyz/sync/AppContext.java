@@ -35,8 +35,9 @@ public final class AppContext {
         this.config = config;
         this.auth = new AuthStore(store, config != null && config.persistTokens());
         this.outbox = new Outbox(store);
-        this.uploader = new Uploader(store, outbox, auth);
         this.memberships = new MembershipCache(store);
+        this.uploader = new Uploader(store, outbox, auth);
+        this.uploader.onMemberships((user, fresh) -> memberships.save(user, fresh));
         this.agent = new AgentService(store, this::checkWorkspace, this::snapshotClosed);
     }
 
@@ -59,6 +60,10 @@ public final class AppContext {
         AuthState login = auth.current();
         if (login == null) {
             return; // Logged out: local-only session, never uploaded.
+        }
+        String expired = offlineExpiry(login.userId());
+        if (expired != null) {
+            throw new AgentException(expired);
         }
         for (Membership m : memberships.load(login.userId())) {
             if (m.workspaceCode().equals(workspaceCode)) {
@@ -92,6 +97,43 @@ public final class AppContext {
             }
         }
         return Outbox.Binding.unbound();
+    }
+
+    /**
+     * Null while the cached membership may still authorize new work offline,
+     * otherwise why it may not. A clock moved far backwards also expires it.
+     */
+    public String offlineExpiry(String userId) {
+        int days = config == null ? 7 : config.offlineMaxDays();
+        Long fetched = memberships.fetchedAt(userId);
+        if (fetched == null) {
+            return null; // nothing cached: the membership checks refuse on their own
+        }
+        long age = System.currentTimeMillis() - fetched;
+        long day = 24L * 3600 * 1000;
+        if (age <= days * day && age >= -day) {
+            return null;
+        }
+        return "cached authorization expired (last confirmed "
+                + java.time.Instant.ofEpochMilli(fetched) + ", valid " + days
+                + " days offline). Connect and sign in again.";
+    }
+
+    /** Binding for starting or continuing collection: expiry applies here only. */
+    public Outbox.Binding collectionBinding(Session session) {
+        AuthState login = auth.current();
+        if (login != null && offlineExpiry(login.userId()) != null) {
+            return Outbox.Binding.unbound();
+        }
+        return bindingFor(session);
+    }
+
+    /** Re-creates the pending record of the current closed session if it is missing. */
+    public void ensureCurrentSnapshot() throws IOException {
+        Session s = agent.status();
+        if (s.clockOutEpochMilli() != null) {
+            outbox.ensureSnapshot(s, bindingFor(s));
+        }
     }
 
     /** Employee id to stamp at clock-in, or null for local-only sessions. */
