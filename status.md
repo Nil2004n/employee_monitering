@@ -1,40 +1,46 @@
-# status.md — Phase 2: IMPLEMENTATION COMPLETE ON LINUX — LIVE AND CROSS-PLATFORM VERIFICATION PENDING (2026-11-30)
+# status.md — Phase 2 closed out 2026-11-30
 
-Phase 2 is NOT fully verified. Supabase migrations were applied and live data
-checks passed on 2026-11-30 (authorized); browser sign-in and Windows/macOS
-remain unverified.
+**PHASE 2: IMPLEMENTATION COMPLETE; LINUX AND LIVE UPLOAD PATH VERIFIED;
+BROWSER LOGIN, SAME-WORKSPACE LIVE ISOLATION AND WINDOWS/macOS PENDING.**
 
-## Completion
-| Milestone | Implemented | Verified here | Pending |
-|---|---|---|---|
-| E independent agent | yes | tests + Linux demo, transient systemd unit | installed autostart across logout/reboot; macOS/Windows |
-| F auto sync | yes | tests, mock demo, live project | real mid-upload network loss |
-| G recovery, protection | yes | tests + real GNOME Keyring (isolated session) | Keychain, DPAPI, KWallet, power loss, real suspend/disk-full |
-| H collectors, packaging | yes (gaps below) | tests + packaged Linux x86_64 | other OS/arch, NVIDIA/AMD, GeoClue, Wayland |
+Everything above the "Historical records" line is current. It supersedes every
+older statement below that the project is empty, that migrations are unapplied,
+or that no remote writes were made.
 
-## Platform and test matrix
-| Platform | Unit/integration | Agent | Screenshots | Key store | Package | Autostart |
-|---|---|---|---|---|---|---|
-| Kali 2026.2 x86_64, X11 (Xvfb for captures) | 132/132 | pass | pass (synthetic) | real, isolated | pass | files verified; transient unit pass; real login NOT run |
-| Linux Wayland | status logic only | not run | reported unsupported | - | - | - |
-| Linux aarch64 | - | not run | - | - | profile only | - |
-| Windows | command/parse logic only, on Linux | NOT RUN | NOT RUN | NOT RUN | NOT RUN | file content only |
-| macOS x86_64/arm64 | command/parse logic only, on Linux | NOT RUN | NOT RUN | NOT RUN | NOT RUN | file content only |
+## Pending (not verified)
+| Item | Blocked on |
+|---|---|
+| Real browser login, then membership, refresh and upload through it | GitHub provider disabled (re-checked at closeout); setup in README §7 |
+| Live isolation between two employees of one workspace | approval to create one more remote fixture (passes locally) |
+| Windows runtime | a Windows machine |
+| macOS runtime, incl. screen-recording permission | a Mac |
+| Migration `0005` (TRUNCATE) | approval; not applied |
+| Migration filename reconciliation | approval; not performed |
 
-Command: `JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 mvn -B test`
-(Maven 3.10.0, JDK 21.0.11-ea) → 132 run, 0 failures, 0 errors, 0 skipped.
+## Remote changes made on 2026-11-30
+Authorization: the owner's instruction "apply migrations 0001-0004 to Supabase
+and run the live checks". Creating the test accounts and rows was the
+implementer's means of running the checks; it was reported afterwards, not
+itemized in advance.
 
-## Live verification (2026-11-30, authorized remote writes)
-Applied: `0001`–`0004` as migrations `20261130115433_phase1_min_tables`,
-`…115448_phase1_rls`, `…115503_phase1_evidence`, `…115516_phase2_observations`
-(same statements as the repo files; some comments omitted). Repo filenames do
-not carry these versions: reconcile before using `supabase db push`.
+1. Applied four migrations (history versions `20261130115433`, `…115448`,
+   `…115503`, `…115516`); these create the tables, policies, grants and the
+   private `evidence` bucket.
+2. By direct SQL: 2 Auth users and identities, 2 tenants, 2 workspaces,
+   2 employees, 2 memberships.
+3. Through the public API as those users: 2 devices, 2 sessions, 7 events,
+   20 telemetry rows, 4 screenshot rows, 2 observations, 4 Storage objects.
+   The replay test re-upserted one session's rows and object.
+4. Auth activity: password sign-ins, one refresh-token rotation, one global
+   sign-out of test user A.
+5. Forged-write attempts by test user B: all rejected, nothing stored.
 
-Fixtures (SYNTHETIC, still in the project): users `xyz-live-a@example.com` and
-`xyz-live-b@example.com` in two tenants, inserted by SQL with random passwords
-since discarded; workspaces `TEST-WS`, `TEST-WS-B`; 2 sessions, 4 storage
-objects, 2 devices (one with this test machine's hostname and OS version).
+No provider, URL or other project setting was changed. Earlier the same day,
+before authorization, only reads and two deliberately invalid token-exchange
+requests were sent. The closeout itself made **no remote writes**. Exact IDs
+and paths: `supabase/FIXTURES.md`. Nothing has been deleted.
 
+## Live checks performed
 Sign-in used the EMAIL password grant from a test harness, handed to the agent
 over its normal local channel. The app itself offers only browser OAuth.
 
@@ -53,15 +59,83 @@ over its normal local channel. The app itself offers only browser OAuth.
       tables; forged event/telemetry/observation/screenshot/session writes and
       object read/write/list denied; no public URL; owner cannot delete.
 - [x] Server sign-out → refresh rejected → AUTH_REQUIRED, session kept pending.
-- [ ] Real browser login (GitHub provider still disabled).
-- [ ] A real network interruption during an upload.
-- [ ] Isolation between two employees of the SAME tenant/workspace.
-- Security advisor: only "leaked password protection disabled" (WARN).
-- Performance advisor: 12 unindexed foreign keys (INFO); 18 policies call
-  `auth.uid()` per row instead of `(select auth.uid())` (WARN).
-- Found: `authenticated` holds TRUNCATE on all 10 tables (not reachable through
-  the REST API, but not least-privilege). DELETE is not granted; anonymous reads
-  are refused. Fix in a later migration (not written or applied).
+
+Not covered live: browser login, a real network drop during upload,
+same-workspace isolation. The harness that ran these checks is not in the repo.
+
+## Proposed live same-workspace check (needs approval; nothing created)
+Remote writes it would make, all synthetic and added to `supabase/FIXTURES.md`:
+one Auth user `xyz-live-c@example.com` with identity (random password, then
+discarded), one `employees` row in tenant A, one `workspace_members` row for
+`TEST-WS`. C would attempt to read, update and attach to A's existing records
+and objects; every attempt should be refused. A broken policy would let an
+attempt alter A's synthetic rows. C also performs one positive upload of its own.
+
+## Schema and migration history (read-only comparison at closeout)
+- Statement hashes (comments and whitespace removed) of all four repository
+  files equal the hashes of the statements in the remote history.
+- Deployed schema equals a local build of the repository migrations on all
+  seven aspects of `supabase/tests/schema_fingerprint.sql`: columns (68),
+  constraints (27), indexes (12), RLS flags (10), `public`+`storage` policies
+  (28), client grants (81), bucket (1). Local server PostgreSQL 18, project 17.
+- Only inconsistency: repo versions are `0001`–`0004`, remote versions are
+  timestamps. The CLI would treat all four as unapplied and the remote ones as
+  unknown. **Do not run `db push`.**
+- Proposed reconciliation (local only, no history rewrite, no reset):
+  `git mv` each file to the recorded version:
+  `0001_phase1_min_tables.sql` → `20261130115433_phase1_min_tables.sql`,
+  `0002_phase1_rls.sql` → `20261130115448_phase1_rls.sql`,
+  `0003_phase1_evidence.sql` → `20261130115503_phase1_evidence.sql`,
+  `0004_phase2_observations.sql` → `20261130115516_phase2_observations.sql`;
+  then, with the CLI installed and linked, `supabase migration list` must show
+  four matched rows. Remote history needs no change.
+
+## Privileges (correction and proposal)
+`anon` **and** `authenticated` hold TRUNCATE on all 10 tables (an earlier report
+named only `authenticated`). Source: default privileges of role `postgres` in
+`public`; no PUBLIC grant and no inherited role membership. TRUNCATE ignores
+row-level security; the REST API does not offer it. They also hold REFERENCES,
+TRIGGER and MAINTAIN (deferred). `service_role` holds no SELECT/INSERT/UPDATE/
+DELETE on these tables. Proposed fix, unapplied:
+`supabase/proposed/0005_revoke_client_truncate.sql`.
+
+## Local tests at closeout
+- `mvn -B clean test` (JDK 21, Kali) → 132 run, 0 failures; Linux package rebuilt.
+  No application source, build or migration statement changed in the closeout.
+- `sh supabase/tests/run_local.sh` → passed. TRUNCATE: 11/11 tables (10 plus
+  one created afterwards) before `0005`, 0/11 after, `service_role` unchanged.
+  Same-workspace suite, both with and without `0005`: 69 PASS, 7 EDIT, 3 LIMIT.
+  Local stubs stand in for Supabase's auth, storage and API layers.
+
+## Employee editability (current, allowed behaviour)
+An employee can, with their own token: rewrite their session times, rewrite or
+add events (turn a break into work), rewrite telemetry, observations and
+screenshot metadata, replace their screenshot files, and insert backdated
+sessions. They cannot delete rows. **Records are self-reported and not
+tamper-evident.** UPDATE cannot simply be revoked: the application uploads with
+`ON CONFLICT DO UPDATE`, which Postgres refuses without UPDATE (tested), and
+Storage overwrite needs it too.
+
+Known gaps within their own rows: a session or screenshot may name a colleague's
+`device_id`, and a screenshot row may point at a colleague's object path. The
+object stays unreadable to them, but a manager view that trusts `object_path`
+would show the colleague's image under their name.
+
+## Advisors (2026-11-30)
+Security: leaked-password protection disabled (WARN). Performance: 12 unindexed
+foreign keys (INFO); 18 policies re-evaluate `auth.uid()` per row (WARN).
+
+## Platform and test matrix
+| Platform | Unit/integration | Agent | Screenshots | Key store | Package | Autostart |
+|---|---|---|---|---|---|---|
+| Kali 2026.2 x86_64, X11 (Xvfb for captures) | 132/132 | pass | pass (synthetic) | real, isolated | pass | files verified; transient unit pass; real login NOT run |
+| Linux Wayland | status logic only | not run | reported unsupported | - | - | - |
+| Linux aarch64 | - | not run | - | - | profile only | - |
+| Windows | command/parse logic only, on Linux | NOT RUN | NOT RUN | NOT RUN | NOT RUN | file content only |
+| macOS x86_64/arm64 | command/parse logic only, on Linux | NOT RUN | NOT RUN | NOT RUN | NOT RUN | file content only |
+
+Command: `JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 mvn -B test`
+(Maven 3.10.0, JDK 21.0.11-ea) → 132 run, 0 failures, 0 errors, 0 skipped.
 
 ## Platform checks still to run (each on a real machine)
 1. `mvn test`, `java scripts/Package.java`; start the packaged agent.
@@ -95,6 +169,8 @@ over its normal local channel. The app itself offers only browser OAuth.
 - The storage cap is checked before writing, so it can overshoot by one record.
 
 ---
+
+# Historical records (superseded where they conflict with the above)
 
 ## Milestone E — independent agent: implemented, demonstrated on Linux (2026-11-30)
 Behaviour:

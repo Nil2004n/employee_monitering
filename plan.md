@@ -1,5 +1,8 @@
 # plan.md — eight-phase plan and checklists
 
+> Phase 1 text below is historical; its live checks were largely completed in
+> Phase 2 (see status.md).
+>
 > **PHASE 1 CLOSED 2026-11-30: IMPLEMENTATION COMPLETE — LIVE INTEGRATION
 > VERIFICATION PENDING.** All Milestone A–D work is implemented and locally
 > verified (`mvn test`: 76 run, 0 failures). No live Supabase writes were made;
@@ -24,22 +27,26 @@
 7. **Phase 7 — super-admin and billing.**
 8. **Phase 8 — production hardening, signing, auto-update.**
 
-## Phase 2 checklist — implementation complete on Linux; verification pending
+## Phase 2 checklist — closed out 2026-11-30 with verification pending
 
-- [x] E: independent agent; CLI/UI clients; single agent/collector; private
-      socket; explicit recovery; startup adapters. (Linux demonstrated.)
-- [x] F: automatic sync, backoff with jitter, partial state, auth vs network,
-      offline authorization expiry. (Mock server.)
-- [x] G: durable writes, quarantine, encrypted evidence and sign-in, migration,
-      disk limits, interruption and clock handling. (Linux keyring.)
-- [x] H: process/network/GPU/location collectors, screenshot checks, bundled
-      packaging, migration `0004`. (Linux.)
-- [x] Live Supabase: migrations applied; upload, retrieval, replay, refresh,
-      revocation and cross-tenant checks passed (2026-11-30).
-- [ ] Live browser sign-in (GitHub provider disabled).
-- [ ] Windows runtime verification.
-- [ ] macOS runtime verification, including screen-recording permission.
-- [ ] Linux: real login/reboot autostart, real suspend, Wayland, GPU, GeoClue.
+- [x] E: independent agent, clients, recovery, startup adapters (Linux).
+- [x] F: automatic sync, backoff, partial state, offline authorization.
+- [x] G: durable writes, encryption, migration, interruption handling (Linux).
+- [x] H: collectors, screenshot checks, bundled packaging (Linux).
+- [x] Live: migrations applied; upload, retrieval, replay, refresh, revocation,
+      cross-tenant isolation.
+- [x] Closeout: schema/history compared; same-workspace isolation (local);
+      TRUNCATE fix prepared; fixtures inventoried.
+
+Blockers (pending)
+- [ ] Browser sign-in (GitHub provider disabled).
+- [ ] Live same-workspace isolation (needs approval).
+- [ ] Windows and macOS runtime.
+- [ ] Apply `0005` (needs approval).
+- [ ] Migration filename reconciliation (needs approval).
+
+Deferred: performance advisor items, extra privilege revokes, Wayland, further
+collectors, real login/reboot and suspend checks, signing (Phase 8).
 
 ## Phase 1 checklist
 

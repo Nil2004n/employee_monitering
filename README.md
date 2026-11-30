@@ -158,22 +158,39 @@ resumes an unacknowledged session.
 ## 7. Supabase setup
 
 State on 2026-11-30: migrations `0001`–`0004` **applied**; private `evidence`
-bucket present; synthetic test users and rows present (see `status.md`); GitHub
-provider **disabled**.
+bucket; synthetic test data kept (`supabase/FIXTURES.md`); GitHub provider
+**disabled**. Do not run `supabase db push`: repository filenames do not yet
+match the recorded migration versions (`status.md`).
 
-Remaining human actions for browser sign-in:
+### Enable browser sign-in (human actions)
+1. GitHub → Settings → Developer settings → OAuth Apps → **New OAuth App**.
+   Homepage URL: any URL you control (for development
+   `http://127.0.0.1:43721`). **Authorization callback URL:**
+   `https://<project-ref>.supabase.co/auth/v1/callback`. Create it, then
+   generate a client secret.
+2. Supabase dashboard → Authentication → Sign In / Providers → **GitHub**:
+   enable, paste the client ID and secret, save. The secret goes only here:
+   never in this repository, a chat, or `xyz.properties`.
+3. Authentication → URL Configuration → Redirect URLs → add exactly
+   `http://127.0.0.1:43721/callback`.
+4. On the test machine, `~/.xyz-agent/xyz.properties` from
+   `config/xyz.sample.properties`: project URL and **publishable** key.
 
-1. Auth → Providers: enable **GitHub** with your OAuth app (its callback is
-   `https://<project-ref>.supabase.co/auth/v1/callback`).
-2. Auth → URL Configuration: add redirect `http://127.0.0.1:43721/callback`.
-3. Sign in once with `xyz login`; copy the new Auth user UUID.
-4. Insert an `employees` row (`auth_user_id` = that UUID) in a tenant and a
-   `workspace_members` row for the workspace; sign in again.
-5. Create `~/.xyz-agent/xyz.properties` from `config/xyz.sample.properties` with
-   the project URL and the **publishable** key. Never a secret or service-role key.
+### Verify with the real application
+5. `xyz agent start`, then `xyz login`; finish in the browser. Expected the
+   first time: signed in, **no workspace memberships**.
+6. In the Auth users list copy the new user's UUID. With approval, add an
+   `employees` row (`auth_user_id` = UUID) and a `workspace_members` row.
+7. `xyz login` again → `xyz status` shows the workspace. Clock in, wait for a
+   screenshot of a non-sensitive screen, clock out, confirm
+   `upload: confirmed by server`, and `xyz fetch-shot <id>`.
+8. Refresh: with `auth.persist-tokens=true`, leave the agent signed in for more
+   than the token lifetime (default 1 hour), record another session and confirm
+   it uploads without signing in again.
 
 For a new project, apply the migrations in numeric order first. Never apply
-`0001`–`0003` without `0004`.
+`0001`–`0003` without `0004`. Local database tests:
+`sh supabase/tests/run_local.sh`.
 
 ## 8. Troubleshooting
 

@@ -1,10 +1,50 @@
-# handover.md — Phase 2 → Phase 3
+# handover.md — Phase 2 closeout → Phase 3
 
-State: IMPLEMENTATION COMPLETE ON LINUX; live data and isolation checks
-PASSED; browser sign-in and Windows/macOS verification PENDING. Read `status.md` first. Branch `main`, local commits only, nothing
-pushed: `c76dbd6` Phase 1 baseline, `54211c9` E, `86f18c0` F, `b67fbd6` G,
-`84a2848` H, then this documentation commit. `.mcp.json` is intentionally
-untracked.
+State: IMPLEMENTATION COMPLETE; LINUX AND LIVE UPLOAD PATH VERIFIED; BROWSER
+LOGIN, SAME-WORKSPACE LIVE ISOLATION AND WINDOWS/macOS PENDING. Details:
+`status.md`. Branch `main`, local commits only, nothing pushed. `.mcp.json` is
+intentionally untracked. **Phase 3 has not been started.**
+
+## Blockers
+Before real employees use it:
+1. Browser sign-in is unverified (enable GitHub, README §7). It is the only
+   sign-in the application offers.
+2. Each target OS other than Linux/X11 is unrun.
+3. Data retention, disclosure and consent are undecided.
+
+Before Phase 3 manager features:
+4. No manager role or read policies exist.
+5. Employees can edit their own records (see below).
+6. A screenshot row may point at a colleague's object: validate that
+   `object_path` starts with the owner's auth UID and session, in the database,
+   before any viewer trusts it.
+
+Before using the Supabase CLI against the project:
+7. Rename migration files to the remote versions (`status.md`); no `db push`
+   until `migration list` matches.
+
+## Awaiting approval (prepared, not performed)
+- Apply `supabase/proposed/0005_revoke_client_truncate.sql`.
+- The file rename in item 7.
+- One remote fixture for live same-workspace isolation.
+- Deleting the synthetic data (`supabase/FIXTURES.md`); currently kept.
+
+## Deferred improvements (not blocking)
+Foreign-key indexes; `(select auth.uid())` in policies; revoke client
+REFERENCES/TRIGGER/MAINTAIN; leaked-password protection; device ownership
+checks; server-side "upload complete" flag; retention for local
+`outbox/uploaded/` and `quarantine/`; Wayland capture; more GPU and location
+sources; a repeatable live-check harness in the repo; signing and installers.
+
+## Employee editability: the contract Phase 3 inherits
+With their own token an employee may update their sessions, events, telemetry,
+screenshot rows and files and observations, and insert backdated records; they
+may not delete, or touch a colleague's records. Idempotent upload **depends** on
+UPDATE. So present data as self-reported until the server enforces integrity.
+Options to decide in Phase 3, not implemented: ingestion through a server
+function that makes accepted records immutable (identical replays succeed,
+differing ones are rejected); database triggers doing the same; or an
+append-only audit of every change plus server receive times.
 
 ## Code map
 | Package | Responsibility |
@@ -25,36 +65,26 @@ untracked.
 - No silent resume after interruption; no invented coverage.
 - Delete local evidence only after server confirmation.
 - No plaintext fallback for tokens or evidence; never auto-replace a lost key.
-- Mock results are not live verification. No remote writes without approval.
+- Mock or harness results are not live or browser verification.
+- No remote writes without approval. Applied migrations are never edited.
 
 ## Server contract for Phase 3 (deployed 2026-11-30)
 Tables: `tenants`, `workspaces`, `employees`, `workspace_members`, `devices`,
 `work_sessions`, `session_events`, `telemetry_samples`, `screenshots`,
 `observations`; private bucket `evidence`, paths `<authUid>/<sessionId>/<shot>.jpg`.
-- Worked time: derive from `session_events` (`CLOCK_IN`, `BREAK_START`,
-  `RESUME`, `CLOCK_OUT`). `RECOVERY_ACK` marks a recorded gap, named in
-  `reason`. Treat any gap in samples as unknown, never as inactivity.
-- `clock_out_at` and events appear only after upload; a session can be present
-  with its evidence still arriving. There is no server-side "complete" flag:
-  add one if the website must distinguish this.
-- `observations.data` keys carry units; `status` may be UNSUPPORTED, DENIED or
+- Worked time derives from `session_events` (`CLOCK_IN`, `BREAK_START`,
+  `RESUME`, `CLOCK_OUT`); `RECOVERY_ACK` marks a recorded gap. A gap in samples
+  is unknown, never inactivity. Device time is untrusted.
+- A session can be present while its evidence is still arriving.
+- `observations.data` keys carry units; status may be UNSUPPORTED, DENIED or
   FAILED; process data is a top-15 snapshot.
-- Event times may carry a "clock moved backwards" note; device time is
-  untrusted.
-- Current RLS lets employees see only their own rows. Employees can also UPDATE
-  their own session, event and evidence rows (needed for idempotent upsert), so
-  records are not tamper-evident. Decide this before manager review is built.
-- Manager read access needs a role model and new RLS and Storage policies,
-  tested with cross-tenant denial. Do not use service keys in a browser.
-- Screenshots must be served by authorized, short-lived access only.
-- Data retention, employee-facing disclosure and consent (processes, location,
-  screenshots) need decisions before real people are monitored.
+- Employees read only their own rows. `service_role` currently has no table
+  data privileges: a server component will need explicit, narrow grants.
+  Never put a service key in a browser. Serve screenshots only by authorized,
+  short-lived access.
 
-## Next steps, in order
-1. Enable GitHub sign-in (README §7) and verify browser login. Add a migration
-   revoking TRUNCATE, indexing foreign keys and wrapping `auth.uid()`. Decide
-   whether to remove the synthetic fixtures.
-2. Run the platform checklist on Windows and macOS.
-3. Phase 3: employee and manager websites against the verified schema.
-
-Phase 3 has not been started.
+## Next steps
+1. Approve and apply `0005`, then re-run the live upload and isolation checks.
+2. Reconcile filenames.
+3. Enable GitHub; verify the browser flow with the real application.
+4. Run the live same-workspace check and the Windows/macOS checklists.
