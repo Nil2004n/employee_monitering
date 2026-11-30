@@ -1,0 +1,438 @@
+package com.xyz.collect;
+
+import com.xyz.agent.Session;
+import com.xyz.agent.SessionStore;
+import com.xyz.sync.Outbox;
+
+import java.io.IOException;
+import java.io.RandomAccessFile;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.function.IntSupplier;
+
+/**
+ * Smallest sufficient collection host. One single-thread scheduler per
+ * process; leadership via an exclusive {@code collector.lock} (tryLock —
+ * a second collector refuses to start). Each tick re-reads
+ * {@code session.json}, so UI/CLI clock-in/out/break/resume take effect
+ * without any collector restart, and closing those frontends never stops
+ * an independently running {@code xyz collect} — closing <i>it</i> stops
+ * collection (reboot/service persistence belongs to Phase 2).
+ *
+ * <p>Rules enforced here: collect only for bound RUNNING sessions; pause on
+ * break; stop on clock-out; cancel pending captures on stop; reject stale
+ * (post-stop or previous-session) captures; at most one capture in flight.
+ * The engine performs local file I/O only — never network.
+ */
+public final class CollectorEngine {
+    /** Supplies the upload binding for a session (AppContext in prod, lambda in tests). */
+    public interface BindingSource {
+        Outbox.Binding bindingFor(Session session);
+    }
+
+    public record Options(int sampleSec, int shotSec, IntSupplier displayIndex,
+                          float quality, long maxStoreBytes) {}
+
+    private final SessionStore store;
+    private final BindingSource bindings;
+    private final Sensor sensor;
+    private final ScreenshotProvider shots;
+    private final EvidenceStore evidence;
+    private final Options options;
+    private final java.util.function.Supplier<String> userId; // storage folder owner
+
+    private ScheduledExecutorService executor;
+    private RandomAccessFile lockRaf;
+    private FileChannel lockChannel;
+    private FileLock lock;
+    private volatile boolean stopped = true;
+    private volatile long generation = 0;
+    private volatile String preExistingSessionId; // active session found at start(): needs ack
+    private volatile long lastShotAt = 0;
+    private volatile boolean wasRunning = false;
+    private volatile boolean pausedForRecovery = false;
+    private volatile String lastError;
+
+    public CollectorEngine(SessionStore store, BindingSource bindings, Sensor sensor,
+                           ScreenshotProvider shots, EvidenceStore evidence,
+                           Options options, java.util.function.Supplier<String> userId) {
+        this.store = store;
+        this.bindings = bindings;
+        this.sensor = sensor;
+        this.shots = shots;
+        this.evidence = evidence;
+        this.options = options;
+        this.userId = userId;
+    }
+
+    /** Claims collector leadership without scheduling. Tests drive {@link #tickOnce}. */
+    public synchronized void start() throws IOException, CollectorBusyException {
+        if (!stopped) {
+            return;
+        }
+        Path lockFile = store.dir().resolve("collector.lock");
+        EvidenceStore.ensureDir(store.dir());
+        if (!Files.exists(lockFile)) {
+            Files.createFile(lockFile);
+        }
+        EvidenceStore.restrict(lockFile);
+        try {
+            lockRaf = new java.io.RandomAccessFile(lockFile.toFile(), "rw");
+            lockChannel = lockRaf.getChannel();
+            lock = lockChannel.tryLock();
+        } catch (java.nio.channels.OverlappingFileLockException e) {
+            // Same JVM already holds it (tests, or two engines in one process):
+            // same exclusivity as cross-process.
+            closeLock();
+            throw CollectorBusyException.alreadyRunning(store.dir());
+        } catch (IOException e) {
+            closeLock();
+            throw e;
+        }
+        if (lock == null) {
+            closeLock();
+            throw CollectorBusyException.alreadyRunning(store.dir());
+        }
+        stopped = false;
+        generation++;
+        preExistingSessionId = currentActiveSessionId();
+        pausedForRecovery = false;
+        lastShotAt = 0;
+        wasRunning = false;
+    }
+
+    /** Best-effort id of the session already open when this run claimed leadership. */
+    private String currentActiveSessionId() {
+        try {
+            Session s = new com.xyz.agent.AgentService(store).status();
+            return s.isActive() ? s.sessionId() : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Starts leadership plus the background scheduler (production entry point). */
+    public synchronized void startScheduler() throws IOException, CollectorBusyException {
+        start();
+        if (executor != null) {
+            return;
+        }
+        executor = Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "xyz-collect");
+            t.setDaemon(true);
+            return t;
+        });
+        long periodMs = Math.max(1, options.sampleSec()) * 1000L;
+        final long gen = generation;
+        executor.scheduleAtFixedRate(() -> {
+            try {
+                tickOnce(System.currentTimeMillis(), gen);
+            } catch (Exception e) {
+                lastError = "tick failed: " + e.getMessage();
+            }
+        }, 0, periodMs, TimeUnit.MILLISECONDS);
+    }
+
+    /** Current generation; ticks carrying an older one are stale and ignored. */
+    public long generation() {
+        return generation;
+    }
+
+    /** Stops scheduling; the in-flight capture (if any) is discarded, never stored. */
+    public synchronized void stop() {
+        stopped = true;
+        generation++; // invalidates any in-flight capture
+        if (executor != null) {
+            executor.shutdown();
+            try {
+                executor.awaitTermination(15, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } finally {
+                executor.shutdownNow();
+                executor = null;
+            }
+        }
+        writeHeartbeat(0L, null, true);
+        closeLock();
+    }
+
+    public boolean isRunning() {
+        return !stopped;
+    }
+
+    /** One collection step. Test-visible: pass explicit timestamps, no waiting. */
+    public void tickOnce(long now, long gen) {
+        if (stopped || gen != generation) {
+            return; // stale tick (previous generation)
+        }
+        Session session;
+        try {
+            session = new com.xyz.agent.AgentService(store).status();
+        } catch (IOException e) {
+            lastError = "cannot read session: " + e.getMessage();
+            writeHeartbeat(now, null, false);
+            return;
+        }
+        Outbox.Binding binding = safeBinding(session);
+        boolean collectable = session.state() == com.xyz.agent.SessionState.RUNNING
+                && binding != null && binding.bound();
+        if (collectable && session.sessionId().equals(preExistingSessionId)) {
+            // Unfinished session from before this collector run: pause until
+            // the employee explicitly acknowledges the interruption.
+            com.xyz.sync.Recovery.Notice notice =
+                    com.xyz.sync.Recovery.pending(store.dir());
+            if (notice == null || !session.sessionId().equals(notice.sessionId())) {
+                com.xyz.sync.Recovery.noteIfAbsent(store.dir(), session);
+                notice = com.xyz.sync.Recovery.pending(store.dir());
+            }
+            if (notice != null && session.sessionId().equals(notice.sessionId())
+                    && notice.acknowledged() && pausedForRecovery) {
+                // Acknowledged while this run was paused: consume and resume.
+                com.xyz.sync.Recovery.clear(store.dir());
+                preExistingSessionId = null;
+                pausedForRecovery = false;
+            } else if (notice != null && session.sessionId().equals(notice.sessionId())) {
+                if (notice.acknowledged()) {
+                    // Stale ack from another run: re-mark pending, stay paused.
+                    com.xyz.sync.Recovery.clear(store.dir());
+                    com.xyz.sync.Recovery.noteIfAbsent(store.dir(), session);
+                }
+                wasRunning = false;
+                pausedForRecovery = true;
+                lastError = "recovered session: collection paused until acknowledged "
+                        + "(xyz recover); the interruption gap is not recorded as coverage";
+                writeHeartbeat(now, session, false);
+                return;
+            } else {
+                preExistingSessionId = null;
+            }
+        }
+        if (!collectable) {
+            wasRunning = false; // restart the screenshot clock on next RUNNING entry
+            if (session.isActive() && (binding == null || !binding.bound())) {
+                lastError = "session unbound (not signed in or no membership): not collecting";
+            }
+            writeHeartbeat(now, session, false);
+            return;
+        }
+        if (!wasRunning) {
+            lastShotAt = now; // entering RUNNING: first capture after a full interval
+            wasRunning = true;
+        }
+        sample(session, now, binding);
+        maybeCapture(session, now, gen, binding);
+        writeHeartbeat(now, session, false);
+    }
+
+    private Outbox.Binding safeBinding(Session session) {
+        try {
+            return bindings.bindingFor(session);
+        } catch (Exception e) {
+            lastError = "binding check failed: " + e.getMessage();
+            return null;
+        }
+    }
+
+    private void sample(Session session, long now, Outbox.Binding binding) {
+        Sensor.Reading reading;
+        try {
+            reading = sensor.read();
+        } catch (Exception e) {
+            reading = new Sensor.Reading(null, null, null, "sensor threw: " + e.getMessage());
+        }
+        if (reading == null) {
+            reading = new Sensor.Reading(null, null, null, "sensor returned nothing");
+        }
+        Long used = (reading.memTotalBytes() != null && reading.memAvailBytes() != null)
+                ? reading.memTotalBytes() - reading.memAvailBytes() : null;
+        TelemetrySample sample = new TelemetrySample(UUID.randomUUID().toString(),
+                session.sessionId(), now, reading.cpuLoad01(),
+                reading.memTotalBytes(), reading.memAvailBytes(), used, reading.error());
+        try {
+            evidence.appendSample(sample);
+            if (reading.error() != null
+                    && (reading.cpuLoad01() != null || reading.memTotalBytes() != null)) {
+                lastError = "partial reading: " + reading.error();
+            } else if (reading.cpuLoad01() == null && reading.memTotalBytes() == null) {
+                lastError = "reading unavailable: " + reading.error();
+            }
+        } catch (IOException e) {
+            lastError = "cannot store sample: " + e.getMessage();
+        }
+    }
+
+    private void maybeCapture(Session session, long now, long gen, Outbox.Binding binding) {
+        long intervalMs = Math.max(1, options.shotSec()) * 1000L;
+        if (now - lastShotAt < intervalMs) {
+            return;
+        }
+        lastShotAt = now; // one attempt per interval, whatever the outcome
+        int displayIndex = options.displayIndex().getAsInt();
+        List<ScreenshotProvider.Display> displays;
+        try {
+            ScreenshotProvider.Probe probe = shots.probe();
+            if (probe.status() != ScreenshotProvider.Outcome.OK) {
+                lastError = "screenshots " + probe.status().name().toLowerCase()
+                        + (probe.error() == null ? "" : ": " + probe.error());
+                return;
+            }
+            displays = probe.displays();
+        } catch (Exception e) {
+            lastError = "display probe failed: " + e.getMessage();
+            return;
+        }
+        if (displayIndex < 0 || displayIndex >= displays.size()) {
+            lastError = "display " + displayIndex + " out of range (have "
+                    + displays.size() + "); set screenshot.display";
+            return;
+        }
+        ScreenshotProvider.Capture capture;
+        try {
+            capture = shots.capture(displays.get(displayIndex));
+        } catch (Exception e) {
+            lastError = "capture threw: " + e.getMessage();
+            return;
+        }
+        if (capture == null || capture.outcome() != ScreenshotProvider.Outcome.OK
+                || capture.imageBytes() == null) {
+            lastError = "capture " + (capture == null ? "missing"
+                    : capture.outcome().name().toLowerCase())
+                    + (capture != null && capture.error() != null ? ": " + capture.error() : "");
+            return; // never store a blank/error image as evidence
+        }
+        if (stopped || gen != generation) {
+            lastError = "capture discarded: collector stopped mid-capture";
+            return; // stale in-flight result, post-cutoff
+        }
+        String uid = userId.get();
+        if (uid == null || uid.isBlank()) {
+            lastError = "capture discarded: signed out before capture completed";
+            return;
+        }
+        try {
+            long current = evidence.storageBytes();
+            if (current + capture.imageBytes().length > options.maxStoreBytes()) {
+                lastError = "local evidence limit reached (" + current + " bytes); "
+                        + "capture skipped, upload with xyz upload to free space";
+                return;
+            }
+            String path = uid + "/" + session.sessionId() + "/" + capture.id() + ".jpg";
+            evidence.storeCapture(session.sessionId(), capture, path);
+        } catch (IOException e) {
+            lastError = "cannot store capture: " + e.getMessage();
+        }
+    }
+
+    // ---- leadership + heartbeat ----
+
+    private void closeLock() {
+        try {
+            if (lock != null) {
+                lock.release();
+            }
+        } catch (IOException ignored) {
+            // Best effort.
+        } finally {
+            lock = null;
+        }
+        try {
+            if (lockChannel != null) {
+                lockChannel.close();
+            }
+        } catch (IOException ignored) {
+            // Best effort.
+        } finally {
+            lockChannel = null;
+        }
+        try {
+            if (lockRaf != null) {
+                lockRaf.close();
+            }
+        } catch (IOException ignored) {
+            // Best effort.
+        } finally {
+            lockRaf = null;
+        }
+    }
+
+    private void writeHeartbeat(long now, Session session, boolean stopping) {
+        try {
+            String json = "{\"running\":" + (!stopped && !stopping)
+                    + ",\"pid\":" + ProcessHandle.current().pid()
+                    + ",\"startedAt\":" + System.currentTimeMillis()
+                    + ",\"lastTick\":" + now
+                    + ",\"sessionId\":" + q(session == null ? null : session.sessionId())
+                    + ",\"lastError\":" + q(lastError) + "}";
+            Path hb = store.dir().resolve("collector.json");
+            Files.writeString(hb, json, StandardCharsets.UTF_8);
+            EvidenceStore.restrict(hb);
+        } catch (IOException ignored) {
+            // Heartbeat is best effort; collection state stays on disk regardless.
+        }
+    }
+
+    /** Reads another (or this) process's heartbeat; empty when absent/corrupt. */
+    public static java.util.Optional<Heartbeat> readHeartbeat(Path homeDir) {
+        Path hb = homeDir.resolve("collector.json");
+        try {
+            if (!Files.isRegularFile(hb)) {
+                return java.util.Optional.empty();
+            }
+            String json = Files.readString(hb, StandardCharsets.UTF_8);
+            boolean running = json.contains("\"running\":true");
+            long pid = Long.parseLong(req(json, "pid"));
+            boolean alive = ProcessHandle.of(pid).map(ProcessHandle::isAlive).orElse(false);
+            return java.util.Optional.of(new Heartbeat(running && alive, pid,
+                    lng(req(json, "lastTick")), req(json, "sessionId"), req(json, "lastError")));
+        } catch (Exception e) {
+            return java.util.Optional.empty();
+        }
+    }
+
+    public record Heartbeat(boolean active, long pid, Long lastTickEpochMilli,
+                            String sessionId, String lastError) {}
+
+    private static String q(String v) {
+        return v == null ? "null"
+                : "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+    }
+
+    private static String req(String json, String key) {
+        String k = "\"" + key + "\":";
+        int i = json.indexOf(k);
+        if (i < 0) {
+            return null;
+        }
+        int s = i + k.length();
+        while (s < json.length() && Character.isWhitespace(json.charAt(s))) {
+            s++;
+        }
+        if (s < json.length() && json.charAt(s) == '"') {
+            int e = json.indexOf('"', s + 1);
+            return e < 0 ? null : json.substring(s + 1, e);
+        }
+        int e = s;
+        while (e < json.length() && ",}".indexOf(json.charAt(e)) < 0) {
+            e++;
+        }
+        String tok = json.substring(s, e).trim();
+        return "null".equals(tok) ? null : tok;
+    }
+
+    private static Long lng(String v) {
+        try {
+            return v == null ? null : Long.valueOf(v);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+}

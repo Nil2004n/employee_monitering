@@ -1,0 +1,16 @@
+target/
+*.class
+xyz.properties
+.DS_Store
+dependency-reduced-pom.xml
+dist/
+# build output, never commit
+
+# local configuration, credentials and runtime data, never commit
+.env
+.env.*
+auth.json
+auth.enc
+*.key
+.xyz-agent/
+.claude/settings.local.json

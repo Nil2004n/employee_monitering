@@ -1,0 +1,86 @@
+# status.md — Phase 1 CLOSED 2026-11-30: IMPLEMENTATION COMPLETE — LIVE INTEGRATION VERIFICATION PENDING
+
+No live Supabase writes were made; no live success is claimed. Mocked tests
+are not proof of deployed RLS or Storage policies.
+
+## Final verification (this closing pass)
+- Command: `export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64` +
+  `export PATH="$HOME/.m2/wrapper/dists/apache-maven-3.10.0/dae9a06d/bin:$PATH"`
+  then `mvn test` → **76 run, 0 failures, 0 errors** (BUILD SUCCESS, ~10 s):
+  7 AgentService · 9 Config · 6 AuthFlow · 6 Upload · 9 UploadC ·
+  14 Collector · 5 EvidenceStore · 16 MilestoneD · 4 CloseMessages.
+  Prior suites untouched, all green.
+- Package: `mvn -q -DskipTests package` then `sh scripts/dist.sh` →
+  `dist/xyz-agent-0.1.0-phase1-linux-x86_64/` (`bin/xyz`, `bin/xyz-ui`,
+  `lib/xyz-agent.jar` + 3 JavaFX Linux jars, `conf/`, `README.txt`).
+  Launchers verified from outside the repo (`/tmp`, `XYZ_HOME` set):
+  CLI status/clock-in/upload-failure/recover/lock-refusal; UI under Xvfb
+  with recovery warning, 0 exceptions.
+- Tested environment: Kali GNU/Linux Rolling, XFCE/X11, JDK 21.0.11-ea
+  (`/usr/lib/jvm/java-21-openjdk-amd64`; the default `java` 25 is a JRE
+  without `javac` — build requires `JAVA_HOME` set), Maven 3.10.0 (wrapper
+  cache), JavaFX 21.0.8 Linux, JUnit 5.11.4/5.13.4/6.0.3 (jupiter).
+- Distribution requirements: Linux x86_64, installed Java 21+ JRE
+  (launchers refuse older), X11 display for the UI. NOT self-contained
+  (needs system Java); no installer/service/signing (later work).
+- Secret sweep: clean — no service-role keys, tokens, private keys, or
+  OAuth secrets in the tree (real publishable keys used only in /tmp).
+
+## Foreground/UI-hosted collector limitation (preserved, by design)
+No background daemon exists and none was added. Collection is hosted by a
+`CollectorEngine` (single-thread, in-process): `xyz collect` runs one in the
+foreground holding an exclusive `collector.lock` (a second refuses with the
+owner pid); the UI hosts its own engine while open and becomes an observer
+when the lock is held. Closing the window stops UI-hosted collection (Cancel
+restarts it); only a separately running `xyz collect` continues; stopping it
+stops collection. Heartbeat is a liveness hint, never proof. Unfinished
+sessions resume recording only after explicit acknowledgement
+(`xyz recover` / UI button); gaps are explicitly not coverage. Independent
+background execution is Phase 2.
+
+## Unapplied migrations (all in supabase/migrations/, none applied)
+- `0001_phase1_min_tables.sql` — tenants, workspaces, employees, memberships,
+  devices, work_sessions, session_events, telemetry_samples, screenshots.
+- `0002_phase1_rls.sql` — session/event RLS + least-privilege grants.
+- `0003_phase1_evidence.sql` — telemetry/screenshot RLS + screenshot binding
+  columns + private `evidence` bucket + owner-folder storage policies.
+Apply in numeric order via an authorized migration run (or SQL editor);
+`0002` alone breaks evidence uploads, `0001` alone breaks all uploads.
+
+## Remaining Supabase human setup (in order; needs project access)
+1. Authentication > Providers: enable GitHub (OAuth app client ID/secret);
+   email stays pending.
+2. Authentication > URL Configuration: add redirect
+   `http://127.0.0.1:43721/callback` (must match `auth.redirect-port`).
+3. Apply migrations `0001` → `0002` → `0003` in order.
+4. Sign the test user up/in; copy the real Auth user UUID.
+5. Seed one tenant + workspace (`code='TEST-WS'`) + employee
+   (`auth_user_id` = that UUID) + workspace membership. RLS and storage
+   policies key off this UUID.
+6. Local `~/.xyz-agent/xyz.properties`: project URL + publishable/anon key
+   (placeholders only in the repo sample; never commit the real file).
+
+## Live acceptance checks still pending (Phase 1, not Phase 2)
+With setup above authorized and complete:
+1. Real login: `xyz login` completes the GitHub browser flow; `status`
+   shows the provisioned identity + membership.
+2. Session/event upload: clock in/out → `xyz upload` writes one
+   `work_sessions` row + lifecycle `session_events` rows.
+3. Telemetry upload: `telemetry_samples` rows with explicit units
+   (cpu_pct 0–100, byte counts), nulls where unavailable.
+4. Screenshot upload + authorized retrieval: `screenshots` metadata rows +
+   `evidence/<uid>/<sid>/*.jpg` objects; `xyz fetch-shot <id>` returns
+   sha256-verified bytes.
+5. Retry without duplication: second `xyz upload` reports nothing pending;
+   row/object counts unchanged (stable IDs/paths).
+6. Cross-user access rejection: a second test identity gets 403/empty for
+   the first user's rows and objects.
+
+## Known defects / limits (carried, unchanged in scope)
+- Collection needs a running `xyz collect` or open UI; nothing survives
+  reboot or window close by itself (Phase 2).
+- Token storage 0600-not-keyring; memory-only default (Phase 2: keyring).
+- `shots-index.jsonl` append-only; evidence cap bounds bytes, not sample
+  lines (upload clears per session).
+- Linux x86_64 JavaFX only; heartbeat is hint-only.
+- Telemetry associates via session join (by design, no per-row tenant columns).
