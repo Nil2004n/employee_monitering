@@ -59,9 +59,13 @@ public final class CollectorEngine {
     private volatile String preExistingSessionId; // active session found at start(): needs ack
     private volatile boolean startStateUnknown; // session unreadable at start(): check later
     private volatile long lastShotAt = 0;
+    private volatile long lastTickAt = 0; // wall clock of the previous collecting tick
     private volatile boolean wasRunning = false;
     private volatile boolean pausedForRecovery = false;
     private volatile String lastError;
+    private volatile Long interruptedSince; // last tick known before an interruption
+    private long minFreeBytes = DEFAULT_MIN_FREE_BYTES;
+    private java.util.concurrent.Callable<Long> freeSpace;
 
     public CollectorEngine(SessionStore store, BindingSource bindings, Sensor sensor,
                            ScreenshotProvider shots, EvidenceStore evidence,
@@ -73,6 +77,17 @@ public final class CollectorEngine {
         this.evidence = evidence;
         this.options = options;
         this.userId = userId;
+    }
+
+    /** Evidence stops below this much free disk, leaving room for session records. */
+    static final long DEFAULT_MIN_FREE_BYTES = 100L * 1024 * 1024;
+    /** A longer silence between collecting ticks is an interruption. */
+    static final long INTERRUPTION_MILLIS = 120_000;
+
+    /** Test seam for low-disk behaviour. */
+    void diskLimits(long minFree, java.util.concurrent.Callable<Long> free) {
+        this.minFreeBytes = minFree;
+        this.freeSpace = free;
     }
 
     /** Claims collector leadership without scheduling. Tests drive {@link #tickOnce}. */
@@ -91,8 +106,11 @@ public final class CollectorEngine {
         startStateUnknown = false;
         pausedForRecovery = false;
         lastShotAt = 0;
+        lastTickAt = 0;
         wasRunning = false;
         lastError = null;
+        interruptedSince = readHeartbeat(store.dir())
+                .map(Heartbeat::lastTickEpochMilli).orElse(null);
         try {
             Session s = new com.xyz.agent.AgentService(store).status();
             if (s.isActive()) {
@@ -111,10 +129,12 @@ public final class CollectorEngine {
     private void holdForRecovery(Session s) {
         preExistingSessionId = s.sessionId();
         pausedForRecovery = true;
+        lastTickAt = 0;
+        wasRunning = false;
         com.xyz.sync.Recovery.clear(store.dir());
         com.xyz.sync.Recovery.noteIfAbsent(store.dir(), s);
         lastError = RECOVERY_MESSAGE;
-        writeHeartbeat(0L, s, false);
+        writeHeartbeat(interruptedSince == null ? 0L : interruptedSince, s, false);
     }
 
     /** True while an unresolved session is waiting for the employee. */
@@ -169,7 +189,7 @@ public final class CollectorEngine {
                 executor = null;
             }
         }
-        writeHeartbeat(0L, null, true);
+        writeHeartbeat(lastTickAt, null, true);
         closeLock();
     }
 
@@ -202,6 +222,18 @@ public final class CollectorEngine {
             pausedForRecovery = false;
             lastError = null;
         }
+        // Suspend, hibernation, a stalled process or a clock jump: time passed
+        // that nobody observed, so the employee must acknowledge before more
+        // monitoring happens.
+        long limit = Math.max(INTERRUPTION_MILLIS, 3000L * options.sampleSec());
+        if (wasRunning && session.isActive() && lastTickAt > 0 && now - lastTickAt > limit) {
+            interruptedSince = lastTickAt;
+            preExistingSessionId = session.sessionId();
+            holdForRecovery(session);
+        }
+        if (now < lastShotAt) {
+            lastShotAt = now; // clock moved backwards: do not stall the schedule
+        }
         Outbox.Binding binding = safeBinding(session);
         boolean collectable = session.state() == com.xyz.agent.SessionState.RUNNING
                 && binding != null && binding.bound();
@@ -221,6 +253,7 @@ public final class CollectorEngine {
                 preExistingSessionId = null;
                 pausedForRecovery = false;
                 lastError = null;
+                session = recordAcknowledgement(session);
             } else {
                 wasRunning = false;
                 pausedForRecovery = true;
@@ -242,9 +275,49 @@ public final class CollectorEngine {
             lastShotAt = now; // entering RUNNING: first capture after a full interval
             wasRunning = true;
         }
-        sample(session, now, gen);
-        maybeCapture(session, now, gen, binding);
+        lastTickAt = now;
+        String blocked = cannotStore();
+        if (blocked != null) {
+            lastError = blocked;
+        } else {
+            sample(session, now, gen);
+            maybeCapture(session, now, gen, binding);
+        }
         writeHeartbeat(now, session, false);
+    }
+
+    /** Puts the gap on the session record so it is visible wherever the session is. */
+    private Session recordAcknowledgement(Session session) {
+        String since = interruptedSince == null || interruptedSince <= 0 ? "an unknown time"
+                : java.time.Instant.ofEpochMilli(interruptedSince).toString();
+        interruptedSince = null;
+        try {
+            return new com.xyz.agent.AgentService(store).noteEvent(session.sessionId(),
+                    "RECOVERY_ACK", "collection interrupted after " + since
+                            + "; the gap was not recorded");
+        } catch (IOException | com.xyz.agent.AgentException e) {
+            lastError = "cannot note the interruption on the session: " + e.getMessage();
+            return session;
+        }
+    }
+
+    /** Why evidence cannot be stored right now, or null. Checked before reading. */
+    private String cannotStore() {
+        try {
+            long used = evidence.storageBytes();
+            if (used >= options.maxStoreBytes()) {
+                return "local evidence limit reached (" + used + " bytes); not collecting "
+                        + "until pending records are uploaded";
+            }
+            long free = freeSpace != null ? freeSpace.call() : evidence.usableSpace();
+            if (free < minFreeBytes) {
+                return "disk almost full (" + free / 1048576 + " MB free); not collecting";
+            }
+            evidence.ensureWritable();
+            return null;
+        } catch (Exception e) {
+            return "cannot store evidence: " + e.getMessage();
+        }
     }
 
     private Outbox.Binding safeBinding(Session session) {
@@ -404,8 +477,7 @@ public final class CollectorEngine {
                     + ",\"sessionId\":" + q(session == null ? null : session.sessionId())
                     + ",\"lastError\":" + q(lastError) + "}";
             Path hb = store.dir().resolve("collector.json");
-            Files.writeString(hb, json, StandardCharsets.UTF_8);
-            EvidenceStore.restrict(hb);
+            com.xyz.util.Durable.write(hb, json);
         } catch (IOException ignored) {
             // Heartbeat is best effort; collection state stays on disk regardless.
         }

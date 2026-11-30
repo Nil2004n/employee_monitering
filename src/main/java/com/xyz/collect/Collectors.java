@@ -36,7 +36,7 @@ public final class Collectors {
         return new CollectorEngine(ctx.store(), ctx::collectionBinding, new JdkSensor(),
                 new RobotScreenshots(quality), ctx.evidence(), options,
                 () -> {
-                    AuthState login = ctx.auth().current();
+                    AuthState login = ctx.auth().cached();
                     return login == null ? null : login.userId();
                 });
     }

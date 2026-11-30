@@ -50,6 +50,36 @@ Verification: `mvn -B test` → 103 run, 0 failures. Demo (packaged, MOCK
 server): HTTP 500 while clocking out → RETRYING → automatic upload after
 recovery; row counts grew exactly once.
 
+## Milestone G — recovery and protected storage: implemented
+- Persistence stays file-based; every replaced record is temp + fsync +
+  atomic rename + directory fsync; appends are flushed and survive a torn
+  previous line. Damaged lines and unlisted images are moved to `quarantine/`
+  after upload, never silently dropped. Corrupt `session.json`: operations
+  report it; `xyz recover` moves it aside.
+- AES-256-GCM (JDK) for telemetry lines, screenshot images and screenshot
+  metadata, and for the persisted sign-in (`auth.enc`). One random key per
+  profile in the OS key store (`secret-tool` / Keychain / DPAPI); only its
+  fingerprint is in the profile. Missing, wrong or locked key: refuse, explain,
+  delete nothing, never create a replacement over encrypted data. No plaintext
+  fallback. Session/outbox records stay plaintext (0600) so clock-out never
+  needs the key.
+- Phase 1 plaintext evidence and `auth.json` migrate when the agent starts.
+- Evidence stops at the storage cap (now includes telemetry) or below 100 MB
+  free; clock-out is unaffected.
+- Silence over 2 minutes between collecting ticks (suspend, stall, clock jump)
+  requires acknowledgement; acknowledgements add a `RECOVERY_ACK` session
+  event. Event times never run backwards.
+Fixed Phase 1 defects: a pre-login session (or another employee's) could be
+bound to whoever was signed in at clock-out; a closed session could be
+overwritten by the next clock-in if queuing had failed.
+Verification: `mvn -B test` → 123 run, 0 failures. Demo with a REAL GNOME
+Keyring in an isolated D-Bus session (`secret-tool` 0.21.8 unpacked into a
+temporary directory; not installed): plaintext migration, ciphertext on disk,
+upload + checksum retrieval (MOCK server), locked keyring (commands stay under
+1.2 s after fixing two blocking paths found by the demo), unlock.
+Not verified: macOS Keychain, Windows DPAPI, KWallet, real power loss, real
+disk-full, real suspend/resume.
+
 ---
 
 # status.md — Phase 1 CLOSED 2026-11-30: IMPLEMENTATION COMPLETE — LIVE INTEGRATION VERIFICATION PENDING

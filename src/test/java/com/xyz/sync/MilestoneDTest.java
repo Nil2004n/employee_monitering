@@ -171,9 +171,19 @@ class MilestoneDTest {
         SessionStore store = new SessionStore(dir);
         Files.writeString(store.dir().resolve("session.json"), "{broken",
                 StandardCharsets.UTF_8);
-        IOException e = assertThrows(IOException.class, () -> new AgentService(store));
-        assertTrue(e.getMessage().contains("session.json")
-                || e.getMessage().toLowerCase().contains("corrupt"));
+        // Phase 2: construction succeeds so the agent can offer recovery, but
+        // every operation still reports the damage and nothing overwrites it.
+        AgentService agent = new AgentService(store);
+        IOException e = assertThrows(IOException.class, agent::status);
+        assertTrue(e.getMessage().toLowerCase().contains("corrupt"));
+        assertThrows(IOException.class, () -> agent.clockIn("TEST-WS", null));
+        assertEquals("{broken", Files.readString(store.dir().resolve("session.json")));
+
+        // Explicit recovery moves it aside; the content is preserved.
+        Path kept = store.quarantineIfCorrupt();
+        assertEquals("{broken", Files.readString(kept));
+        agent.clockIn("TEST-WS", null);
+        assertNull(store.quarantineIfCorrupt(), "a readable session is left alone");
     }
 
     // ---- partial failure truthfulness ----

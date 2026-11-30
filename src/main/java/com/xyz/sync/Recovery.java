@@ -58,7 +58,7 @@ public final class Recovery {
                 + ",\"clockIn\":" + session.clockInEpochMilli()
                 + ",\"noticedAt\":" + System.currentTimeMillis() + "}";
         Path f = file(homeDir);
-        Files.writeString(f, json, StandardCharsets.UTF_8);
+        com.xyz.util.Durable.write(f, json);
         EvidenceStore.restrict(f);
     }
 
@@ -88,7 +88,7 @@ public final class Recovery {
                     + ",\"clockIn\":" + existing.clockInEpochMilli()
                     + ",\"noticedAt\":" + System.currentTimeMillis()
                     + ",\"ack\":\"acknowledged\"}";
-            Files.writeString(f, json, StandardCharsets.UTF_8);
+            com.xyz.util.Durable.write(f, json);
             return true;
         } catch (IOException e) {
             return false;

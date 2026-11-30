@@ -1,5 +1,8 @@
 package com.xyz.collect;
 
+import com.xyz.secure.DataProtector;
+import com.xyz.secure.KeyUnavailableException;
+import com.xyz.util.Durable;
 import com.xyz.util.JsonIn;
 
 import java.io.IOException;
@@ -7,11 +10,14 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.PosixFilePermission;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Bounded local evidence: per-session telemetry batches and screenshot
@@ -24,40 +30,123 @@ public final class EvidenceStore {
     private final Path telemetryDir; // telemetry/<sessionId>/samples.jsonl
     private final Path shotsDir; // screenshots/<sessionId>/{<shotId>.jpg,shots.jsonl}
     private final Path indexFile; // shots-index.jsonl (id -> session/path/sha, append-only)
+    private final Path quarantineDir; // damaged records, kept for diagnosis
+    private final DataProtector protector; // null = records stored unencrypted
 
+    /** Unencrypted store: tests and embedding callers that manage protection. */
     public EvidenceStore(Path homeDir) {
+        this(homeDir, null);
+    }
+
+    public EvidenceStore(Path homeDir, DataProtector protector) {
         this.telemetryDir = homeDir.resolve("telemetry");
         this.shotsDir = homeDir.resolve("screenshots");
         this.indexFile = homeDir.resolve("shots-index.jsonl");
+        this.quarantineDir = homeDir.resolve("quarantine");
+        this.protector = protector;
+    }
+
+    /** Throws an actionable error when new evidence could not be protected. */
+    public void ensureWritable() throws IOException {
+        if (protector != null) {
+            protector.ensureReady();
+        }
+    }
+
+    /** Free bytes on the profile's file system. */
+    public long usableSpace() throws IOException {
+        Path p = telemetryDir.getParent().toAbsolutePath();
+        while (p != null && !Files.exists(p)) {
+            p = p.getParent();
+        }
+        return p == null ? Long.MAX_VALUE : Files.getFileStore(p).getUsableSpace();
+    }
+
+    // ---- record encoding ----
+
+    private String encode(String json, String context) throws IOException {
+        return protector == null ? json : protector.sealLine(json, context);
+    }
+
+    /** Null for a damaged line; a missing key is an error, never "damaged". */
+    private String decode(String line, String context) throws IOException {
+        if (!DataProtector.isSealedLine(line)) {
+            return line; // written before encryption was introduced
+        }
+        requireProtector();
+        protector.ensureReady();
+        try {
+            return protector.openLine(line, context);
+        } catch (KeyUnavailableException e) {
+            throw e;
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    private void requireProtector() throws KeyUnavailableException {
+        if (protector == null) {
+            throw new KeyUnavailableException("encrypted evidence found but no key store "
+                    + "is configured");
+        }
+    }
+
+    private static List<String> lines(Path file) throws IOException {
+        List<String> out = new ArrayList<>();
+        if (!Files.isRegularFile(file)) {
+            return out;
+        }
+        // Lenient decoding: a torn write must not make the whole file unreadable.
+        for (String line : new String(Files.readAllBytes(file), StandardCharsets.UTF_8)
+                .split("\n")) {
+            if (!line.isBlank()) {
+                out.add(line);
+            }
+        }
+        return out;
     }
 
     // ---- telemetry ----
 
     public synchronized void appendSample(TelemetrySample sample) throws IOException {
         Path dir = telemetryDir.resolve(sample.sessionId());
+        String line = encode(sample.toJsonLine(), "telemetry/" + sample.sessionId());
         ensureDir(dir);
-        Path file = dir.resolve("samples.jsonl");
-        Files.writeString(file, sample.toJsonLine() + "\n", StandardCharsets.UTF_8,
-                StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-        restrict(file);
+        Durable.appendLine(dir.resolve("samples.jsonl"), line);
     }
 
+    /** Readable samples. Damaged lines stay on disk and are counted separately. */
     public synchronized List<TelemetrySample> pendingSamples(String sessionId) throws IOException {
-        Path file = telemetryDir.resolve(sessionId).resolve("samples.jsonl");
         List<TelemetrySample> out = new ArrayList<>();
-        if (!Files.isRegularFile(file)) {
-            return out;
-        }
-        for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
-            if (!line.isBlank()) {
-                out.add(TelemetrySample.fromJsonLine(line));
+        readSamples(sessionId, out);
+        return out;
+    }
+
+    private int readSamples(String sessionId, List<TelemetrySample> out) throws IOException {
+        int damaged = 0;
+        for (String line : lines(telemetryDir.resolve(sessionId).resolve("samples.jsonl"))) {
+            String json = decode(line, "telemetry/" + sessionId);
+            try {
+                if (json == null) {
+                    damaged++;
+                } else {
+                    out.add(TelemetrySample.fromJsonLine(json));
+                }
+            } catch (IllegalArgumentException e) {
+                damaged++;
             }
         }
-        return out;
+        return damaged;
     }
 
     public synchronized int sampleCount(String sessionId) throws IOException {
         return pendingSamples(sessionId).size();
+    }
+
+    /** Records of this session that cannot be read (kept, never uploaded). */
+    public synchronized int damagedRecords(String sessionId) throws IOException {
+        List<Shot> shots = new ArrayList<>();
+        return readSamples(sessionId, new ArrayList<>()) + readShots(sessionId, shots);
     }
 
     // ---- screenshots ----
@@ -109,19 +198,23 @@ public final class EvidenceStore {
         Path dir = shotsDir.resolve(sessionId);
         ensureDir(dir);
         Path jpg = dir.resolve(capture.id() + ".jpg");
-        Files.write(jpg, capture.imageBytes());
-        restrict(jpg);
+        byte[] stored = protector == null ? capture.imageBytes()
+                : protector.seal(capture.imageBytes(), imageContext(sessionId, capture.id()));
+        Durable.write(jpg, stored);
         Shot shot = new Shot(capture.id(), sessionId, capture.atEpochMilli(),
                 capture.displayId(), capture.widthPx(), capture.heightPx(),
                 capture.mimeType(), capture.imageBytes().length, capture.sha256Hex(),
                 objectPath, "pending", null);
-        appendShotLine(dir, shot);
-        Files.writeString(indexFile, "{\"id\":" + q(shot.id())
+        Durable.appendLine(dir.resolve("shots.jsonl"),
+                encode(shot.toJsonLine(), "shots/" + sessionId));
+        Durable.appendLine(indexFile, "{\"id\":" + q(shot.id())
                 + ",\"sessionId\":" + q(sessionId) + ",\"objectPath\":" + q(objectPath)
-                + ",\"sha256\":" + q(shot.sha256()) + "}\n", StandardCharsets.UTF_8,
-                StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-        restrict(indexFile);
+                + ",\"sha256\":" + q(shot.sha256()) + "}");
         return shot;
+    }
+
+    private static String imageContext(String sessionId, String shotId) {
+        return "image/" + sessionId + "/" + shotId;
     }
 
     public synchronized List<Shot> pendingShots(String sessionId) throws IOException {
@@ -132,47 +225,51 @@ public final class EvidenceStore {
         return shotsIn(sessionId, false);
     }
 
+    /** The original image bytes (decrypted). */
     public synchronized byte[] readShotBytes(String sessionId, String shotId) throws IOException {
         Path jpg = shotsDir.resolve(sessionId).resolve(shotId + ".jpg");
         if (!Files.isRegularFile(jpg)) {
             throw new IOException("local image missing for shot " + shotId);
         }
-        return Files.readAllBytes(jpg);
+        byte[] stored = Files.readAllBytes(jpg);
+        if (!DataProtector.isSealed(stored)) {
+            return stored;
+        }
+        requireProtector();
+        return protector.open(stored, imageContext(sessionId, shotId));
     }
 
     public synchronized void markShot(String sessionId, String shotId, String state, String error)
             throws IOException {
-        Path dir = shotsDir.resolve(sessionId);
-        List<Shot> all = allShots(sessionId);
+        Path file = shotsDir.resolve(sessionId).resolve("shots.jsonl");
         boolean found = false;
-        List<String> lines = new ArrayList<>();
-        for (Shot s : all) {
-            Shot next = s.id().equals(shotId) ? s.withState(state, error) : s;
-            found |= s.id().equals(shotId);
-            lines.add(next.toJsonLine());
+        StringBuilder out = new StringBuilder();
+        for (String line : lines(file)) {
+            String json = decode(line, "shots/" + sessionId);
+            Shot s = parseShot(json);
+            if (s != null && s.id().equals(shotId)) {
+                found = true;
+                line = encode(s.withState(state, error).toJsonLine(), "shots/" + sessionId);
+            }
+            out.append(line).append('\n'); // damaged lines are carried over untouched
         }
         if (!found) {
             throw new IOException("unknown shot " + shotId);
         }
-        Path file = dir.resolve("shots.jsonl");
-        Files.write(file, lines, StandardCharsets.UTF_8);
-        restrict(file);
+        Durable.write(file, out.toString());
     }
 
     /** Index lookup (id -> session/path/sha) for authorized retrieval. */
     public synchronized IndexEntry findShot(String shotId) throws IOException {
-        if (!Files.isRegularFile(indexFile)) {
-            return null;
-        }
-        for (String line : Files.readAllLines(indexFile, StandardCharsets.UTF_8)) {
-            if (line.isBlank()) {
-                continue;
-            }
-            JsonIn r = JsonIn.parse(line);
-            String id = r.str("id");
-            if (shotId.equals(id)) {
-                return new IndexEntry(id, r.required("sessionId"),
-                        r.required("objectPath"), r.required("sha256"));
+        for (String line : lines(indexFile)) {
+            try {
+                JsonIn r = JsonIn.parse(line);
+                if (shotId.equals(r.str("id"))) {
+                    return new IndexEntry(shotId, r.required("sessionId"),
+                            r.required("objectPath"), r.required("sha256"));
+                }
+            } catch (IOException damaged) {
+                // A torn index line does not hide the others.
             }
         }
         return null;
@@ -180,12 +277,102 @@ public final class EvidenceStore {
 
     public record IndexEntry(String id, String sessionId, String objectPath, String sha256) {}
 
+    // ---- migration ----
+
+    /**
+     * Encrypts records written before encryption. Each file is replaced
+     * atomically after the sealed form is verified, so an interrupted run
+     * leaves every record readable and is simply repeated. Returns the number
+     * of files rewritten.
+     */
+    public synchronized int encryptExisting() throws IOException {
+        if (protector == null) {
+            return 0;
+        }
+        protector.ensureReady();
+        int changed = 0;
+        for (String sid : sessionsWithEvidence()) {
+            changed += encryptLines(telemetryDir.resolve(sid).resolve("samples.jsonl"),
+                    "telemetry/" + sid);
+            changed += encryptLines(shotsDir.resolve(sid).resolve("shots.jsonl"), "shots/" + sid);
+            Path dir = shotsDir.resolve(sid);
+            if (!Files.isDirectory(dir)) {
+                continue;
+            }
+            try (DirectoryStream<Path> images = Files.newDirectoryStream(dir, "*.jpg")) {
+                for (Path jpg : images) {
+                    byte[] plain = Files.readAllBytes(jpg);
+                    if (DataProtector.isSealed(plain)) {
+                        continue;
+                    }
+                    String name = jpg.getFileName().toString();
+                    String context = imageContext(sid, name.substring(0, name.length() - 4));
+                    byte[] sealed = protector.seal(plain, context);
+                    if (!Arrays.equals(plain, protector.open(sealed, context))) {
+                        throw new IOException("encryption check failed for " + name);
+                    }
+                    Durable.write(jpg, sealed);
+                    changed++;
+                }
+            }
+        }
+        return changed;
+    }
+
+    private int encryptLines(Path file, String context) throws IOException {
+        List<String> all = lines(file);
+        if (all.stream().allMatch(DataProtector::isSealedLine)) {
+            return 0;
+        }
+        StringBuilder out = new StringBuilder();
+        for (String line : all) {
+            out.append(DataProtector.isSealedLine(line)
+                    ? line : protector.sealLine(line, context)).append('\n');
+        }
+        Durable.write(file, out.toString());
+        return 1;
+    }
+
     // ---- lifecycle ----
 
-    /** Deletes a session's local evidence after confirmed full upload. */
+    /**
+     * Deletes a session's local evidence after confirmed full upload. Anything
+     * that was not uploaded because it is damaged or unlisted (for example an
+     * image saved just before a crash) is moved to {@code quarantine/} first.
+     */
     public synchronized void deleteSession(String sessionId) throws IOException {
+        List<Shot> listed = new ArrayList<>();
+        int badShots = readShots(sessionId, listed);
+        int badSamples = readSamples(sessionId, new ArrayList<>());
+        Path keep = quarantineDir.resolve(sessionId);
+        if (badSamples > 0) {
+            preserve(telemetryDir.resolve(sessionId).resolve("samples.jsonl"), keep);
+        }
+        if (badShots > 0) {
+            preserve(shotsDir.resolve(sessionId).resolve("shots.jsonl"), keep);
+        }
+        Path dir = shotsDir.resolve(sessionId);
+        if (Files.isDirectory(dir)) {
+            Set<String> known = new HashSet<>();
+            listed.forEach(shot -> known.add(shot.id() + ".jpg"));
+            try (DirectoryStream<Path> images = Files.newDirectoryStream(dir, "*.jpg")) {
+                for (Path jpg : images) {
+                    if (!known.contains(jpg.getFileName().toString())) {
+                        preserve(jpg, keep);
+                    }
+                }
+            }
+        }
         deleteTree(telemetryDir.resolve(sessionId));
         deleteTree(shotsDir.resolve(sessionId));
+    }
+
+    private static void preserve(Path file, Path into) throws IOException {
+        if (Files.isRegularFile(file)) {
+            ensureDir(into);
+            Files.move(file, into.resolve(file.getFileName()),
+                    StandardCopyOption.REPLACE_EXISTING);
+        }
     }
 
     public synchronized boolean hasSession(String sessionId) {
@@ -212,28 +399,33 @@ public final class EvidenceStore {
     }
 
     private List<Shot> shotsIn(String sessionId, boolean pendingOnly) throws IOException {
-        Path file = shotsDir.resolve(sessionId).resolve("shots.jsonl");
         List<Shot> out = new ArrayList<>();
-        if (!Files.isRegularFile(file)) {
-            return out;
-        }
-        for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
-            if (line.isBlank()) {
-                continue;
-            }
-            Shot s = Shot.fromJsonLine(line);
-            if (!pendingOnly || !"done".equals(s.uploadState())) {
-                out.add(s);
-            }
+        readShots(sessionId, out);
+        if (pendingOnly) {
+            out.removeIf(s -> "done".equals(s.uploadState()));
         }
         return out;
     }
 
-    private void appendShotLine(Path dir, Shot shot) throws IOException {
-        Path file = dir.resolve("shots.jsonl");
-        Files.writeString(file, shot.toJsonLine() + "\n", StandardCharsets.UTF_8,
-                StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-        restrict(file);
+    private int readShots(String sessionId, List<Shot> out) throws IOException {
+        int damaged = 0;
+        for (String line : lines(shotsDir.resolve(sessionId).resolve("shots.jsonl"))) {
+            Shot s = parseShot(decode(line, "shots/" + sessionId));
+            if (s == null) {
+                damaged++;
+            } else {
+                out.add(s);
+            }
+        }
+        return damaged;
+    }
+
+    private static Shot parseShot(String json) {
+        try {
+            return json == null ? null : Shot.fromJsonLine(json);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     private static List<String> collectSessionDirs(Path root, List<String> out) throws IOException {

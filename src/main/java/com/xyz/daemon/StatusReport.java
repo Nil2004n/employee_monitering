@@ -27,11 +27,23 @@ import java.util.Map;
 public final class StatusReport {
     private StatusReport() {}
 
+    /** For the CLI without an agent: loads the stored sign-in first. */
+    public static Map<String, Object> buildLocal(AppContext ctx) throws IOException {
+        ctx.auth().current();
+        return build(ctx);
+    }
+
     public static Map<String, Object> build(AppContext ctx) throws IOException {
         Map<String, Object> m = new LinkedHashMap<>();
-        Session s = ctx.agent().status();
+        Session s;
+        try {
+            s = ctx.agent().status();
+        } catch (IOException e) {
+            s = Session.idle();
+            m.put("recovery", e.getMessage() + ". Run xyz recover to set it aside.");
+        }
         SupabaseConfig config = ctx.config();
-        AuthState login = ctx.auth().current();
+        AuthState login = ctx.auth().cached(); // never block on a keyring
         m.put("connection", config == null
                 ? "not configured (local mode)" : hostOf(config.url()));
         m.put("identity", login == null ? "not signed in"
@@ -67,10 +79,10 @@ public final class StatusReport {
                 && ("?".equals(notice.sessionId())
                 || (s.isActive() && notice.sessionId().equals(s.sessionId())));
         m.put("recoveryNeeded", relevant && !notice.acknowledged());
-        m.put("recovery", !relevant ? null : "?".equals(notice.sessionId())
+        if (!m.containsKey("recovery")) m.put("recovery", !relevant ? null : "?".equals(notice.sessionId())
                 ? "local recovery state is unreadable (recovery.json kept)"
                 : notice.acknowledged() ? "acknowledged; collection resumes while running"
-                : Recovery.summarize(notice, ctx.evidence()));
+                : safeSummary(ctx, notice));
 
         var hb = CollectorEngine.readHeartbeat(ctx.store().dir());
         boolean collectorUp = hb.isPresent() && hb.get().active();
@@ -79,13 +91,23 @@ public final class StatusReport {
         m.put("collectorLastTick", collectorUp ? hb.get().lastTickEpochMilli() : null);
         m.put("collectorError", hb.isPresent() ? hb.get().lastError() : null);
 
+        if (ctx.auth().problem() != null) {
+            m.put("authorization", ctx.auth().problem());
+        }
         evidence(ctx, s, m);
         uploads(ctx, s, m);
         return m;
     }
 
+    private static String safeSummary(AppContext ctx, Recovery.Notice notice) {
+        return Recovery.summarize(notice, ctx.evidence());
+    }
+
     private static void evidence(AppContext ctx, Session s, Map<String, Object> m) {
         try {
+            if (ctx.protector() != null && ctx.protector().problem() != null) {
+                throw new IOException(ctx.protector().problem());
+            }
             EvidenceStore evidence = ctx.evidence();
             int samples = 0;
             int pendingShots = 0;
@@ -119,6 +141,13 @@ public final class StatusReport {
                 }
             }
             long max = ctx.config() == null ? 256L * 1024L * 1024L : ctx.config().maxStoreBytes();
+            int damaged = 0;
+            for (String sid : evidence.sessionsWithEvidence()) {
+                damaged += evidence.damagedRecords(sid);
+            }
+            m.put("damagedRecords", damaged);
+            m.put("encryption", ctx.protector() == null ? "off"
+                    : "on (key in " + ctx.protector().backend() + ")");
             m.put("samplesPending", samples);
             m.put("lastSample", lastSample);
             m.put("shotsPending", pendingShots);
@@ -166,7 +195,7 @@ public final class StatusReport {
                     + "at " + Instant.ofEpochMilli(failure.atEpochMilli())
                     + ": " + failure.message());
             m.put("nextAction", Outbox.suggestAction(failure.message()));
-        } else if (!pending.pendings().isEmpty() && ctx.auth().current() == null) {
+        } else if (!pending.pendings().isEmpty() && ctx.auth().cached() == null) {
             m.put("nextAction", "run xyz login, then xyz upload");
         }
     }
@@ -231,6 +260,10 @@ public final class StatusReport {
         if (m.get("evidenceError") != null) {
             line(out, "evidence", "unreadable: " + m.get("evidenceError"));
         } else {
+            optional(out, "encryption", m.get("encryption"));
+            if (m.get("damagedRecords") instanceof Number d && d.intValue() > 0) {
+                line(out, "damaged records", d + " (kept for diagnosis, not uploaded)");
+            }
             line(out, "telemetry", m.get("samplesPending") + " pending samples · last: "
                     + m.get("lastSample"));
             line(out, "screenshots", m.get("shotsPending") + "/" + m.get("shotsTotal")

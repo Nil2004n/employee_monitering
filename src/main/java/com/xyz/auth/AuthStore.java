@@ -1,38 +1,53 @@
 package com.xyz.auth;
 
 import com.xyz.agent.SessionStore;
+import com.xyz.secure.DataProtector;
+import com.xyz.util.Durable;
+import com.xyz.util.JsonIn;
+import com.xyz.util.JsonOut;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.attribute.PosixFilePermission;
-import java.util.EnumSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Holds the current login.
  *
  * <p>Default mode is <b>memory-only</b>: tokens vanish when the process ends.
- * File persistence ({@code auth.json}, owner-only 0600) is used only when the
- * user explicitly opts in with {@code auth.persist-tokens=true}, and login
- * prints a warning in that case. Refresh tokens are never stored silently in
- * plaintext; OS-keyring integration is deferred hardening (see status.md).
+ * With {@code auth.persist-tokens=true} the application stores them encrypted
+ * ({@code auth.enc}) under the profile key held by the OS key store; if that
+ * store is unavailable, saving fails rather than writing plaintext. A
+ * plaintext {@code auth.json} from Phase 1 is migrated and then removed.
+ * (Without a protector — tests only — the legacy plaintext file is used.)
  */
 public final class AuthStore {
-    private final Path file;
+    private static final String CONTEXT = "auth";
+
+    private final Path plainFile;
+    private final Path sealedFile;
     private final boolean persist;
+    private final DataProtector protector;
     private volatile AuthState current;
     private volatile boolean signInNeeded;
     private volatile long revision;
+    private volatile String problem;
+    private final AtomicBoolean loading = new AtomicBoolean();
 
     public AuthStore(SessionStore store, boolean persist) {
-        this(store.dir().resolve("auth.json"), persist);
+        this(store, persist, null);
     }
 
-    AuthStore(Path file, boolean persist) {
-        this.file = file;
+    public AuthStore(SessionStore store, boolean persist, DataProtector protector) {
+        this.plainFile = store.dir().resolve("auth.json");
+        this.sealedFile = store.dir().resolve("auth.enc");
         this.persist = persist;
-        this.current = loadFile();
+        this.protector = protector;
+        // Loaded on first use: a client that only sends commands to the agent
+        // must never wait for a locked key store.
     }
 
     /** Changes whenever someone signs in or out; background work resumes on it. */
@@ -40,6 +55,9 @@ public final class AuthStore {
 
     /** True after the server rejected this login: only the user can fix it. */
     public boolean signInNeeded() { return signInNeeded; }
+
+    /** Why a stored login cannot be used (for example a locked keyring), or null. */
+    public String problem() { return problem; }
 
     /** Keeps the identity (for attribution) but stops further automatic attempts. */
     public synchronized void markSignInNeeded() {
@@ -57,91 +75,113 @@ public final class AuthStore {
     }
 
     public synchronized void save(AuthState state) throws IOException {
-        signInNeeded = false;
-        revision++;
-        current = state;
         if (persist) {
-            Files.writeString(file, toJson(state), StandardCharsets.UTF_8);
-            try {
-                Files.setPosixFilePermissions(file, EnumSet.of(
-                        PosixFilePermission.OWNER_READ,
-                        PosixFilePermission.OWNER_WRITE));
-            } catch (IOException | UnsupportedOperationException ignored) {
-                // Best effort (non-POSIX).
+            if (protector == null) {
+                Durable.write(plainFile, toJson(state));
+            } else {
+                protector.retryNow(); // the employee is acting: ask the key store again
+                try {
+                    writeSealed(toJson(state));
+                } catch (IOException e) {
+                    throw new IOException("cannot store the sign-in securely: " + e.getMessage()
+                            + " Fix the key store, or set auth.persist-tokens=false for "
+                            + "memory-only sign-in.", e);
+                }
             }
         }
+        signInNeeded = false;
+        problem = null;
+        revision++;
+        current = state;
     }
 
+    /** Removes the stored login. The profile key and pending evidence remain. */
     public synchronized void clear() throws IOException {
         signInNeeded = false;
+        problem = null;
         revision++;
         current = null;
-        Files.deleteIfExists(file);
+        Files.deleteIfExists(sealedFile);
+        Files.deleteIfExists(plainFile);
     }
 
+    /** The login, loading the stored one if needed. Never queues behind a load. */
     public AuthState current() {
         AuthState s = current;
-        if (s == null && persist) {
-            s = loadFile();
-            current = s;
+        if (s != null || !persist || !loading.compareAndSet(false, true)) {
+            return s;
         }
-        return s;
+        try {
+            long before = revision;
+            AuthState loaded = loadFile();
+            synchronized (this) {
+                if (current == null && revision == before) {
+                    current = loaded; // unless someone signed in or out meanwhile
+                }
+                return current;
+            }
+        } finally {
+            loading.set(false);
+        }
     }
+
+    /** The login already in memory; never touches the key store. */
+    public AuthState cached() { return current; }
 
     public boolean isPersisting() { return persist; }
 
+    /** Verified before the previous (plaintext) copy is removed. */
+    private void writeSealed(String json) throws IOException {
+        byte[] sealed = protector.seal(json.getBytes(StandardCharsets.UTF_8), CONTEXT);
+        Durable.write(sealedFile, sealed);
+        if (!json.equals(new String(protector.open(Files.readAllBytes(sealedFile), CONTEXT),
+                StandardCharsets.UTF_8))) {
+            throw new IOException("stored sign-in failed verification");
+        }
+        Files.deleteIfExists(plainFile);
+    }
+
     private AuthState loadFile() {
         try {
-            if (!persist || !Files.isRegularFile(file)) {
-                return null;
+            if (protector == null) {
+                return Files.isRegularFile(plainFile)
+                        ? fromJson(Files.readString(plainFile, StandardCharsets.UTF_8)) : null;
             }
-            String json = Files.readString(file, StandardCharsets.UTF_8);
-            String uid = str(json, "userId");
-            String email = opt(json, "email");
-            String at = str(json, "accessToken");
-            String rt = opt(json, "refreshToken");
-            long exp = Long.parseLong(req(json, "expiresAt"));
-            if (uid == null || at == null) {
-                return null;
+            if (Files.isRegularFile(sealedFile)) {
+                AuthState state = fromJson(new String(protector.open(
+                        Files.readAllBytes(sealedFile), CONTEXT), StandardCharsets.UTF_8));
+                Files.deleteIfExists(plainFile); // finishes an interrupted migration
+                problem = null;
+                return state;
             }
-            return new AuthState(uid, email, at, rt, exp);
+            if (Files.isRegularFile(plainFile)) {
+                String json = Files.readString(plainFile, StandardCharsets.UTF_8);
+                AuthState state = fromJson(json);
+                writeSealed(json);
+                problem = null;
+                return state;
+            }
+            return null;
         } catch (Exception e) {
-            return null; // Corrupt cache is not fatal; user logs in again.
+            // Nothing is deleted: the login returns once the cause is fixed.
+            problem = "stored sign-in unavailable: " + e.getMessage();
+            return null;
         }
+    }
+
+    private static AuthState fromJson(String json) throws IOException {
+        JsonIn r = JsonIn.parse(json);
+        return new AuthState(r.required("userId"), r.str("email"), r.required("accessToken"),
+                r.str("refreshToken"), r.requiredLong("expiresAt"));
     }
 
     static String toJson(AuthState s) {
-        return "{\"userId\":" + q(s.userId()) + ",\"email\":" + q(s.email())
-                + ",\"accessToken\":" + q(s.accessToken())
-                + ",\"refreshToken\":" + q(s.refreshToken())
-                + ",\"expiresAt\":" + s.expiresAt().toEpochMilli() + "}";
-    }
-
-    private static String q(String v) {
-        return v == null ? "null"
-                : "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
-    }
-
-    private static String req(String json, String key) {
-        String k = "\"" + key + "\":";
-        int i = json.indexOf(k);
-        if (i < 0) {
-            return null;
-        }
-        int e = i + k.length();
-        while (e < json.length() && ",}".indexOf(json.charAt(e)) < 0) {
-            e++;
-        }
-        String t = json.substring(i + k.length(), e).trim();
-        return "null".equals(t) ? null : t;
-    }
-
-    private static String str(String json, String key) {
-        String v = req(json, key);
-        return v != null && v.startsWith("\"") ? v.substring(1, v.length() - 1) : v;
-    }
-
-    private static String opt(String json, String key) {
-        return str(json, key);
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("userId", s.userId());
+        m.put("email", s.email());
+        m.put("accessToken", s.accessToken());
+        m.put("refreshToken", s.refreshToken());
+        m.put("expiresAt", s.expiresAt().toEpochMilli());
+        return JsonOut.write(m);
     }
 }

@@ -12,6 +12,8 @@ import com.xyz.auth.MembershipCache;
 import com.xyz.auth.SupabaseClient;
 import com.xyz.auth.SupabaseConfig;
 import com.xyz.collect.EvidenceStore;
+import com.xyz.secure.DataProtector;
+import com.xyz.secure.OsKeyVault;
 
 import java.io.IOException;
 import java.util.List;
@@ -29,32 +31,60 @@ public final class AppContext {
     private final MembershipCache memberships;
     private final AgentService agent;
     private final SupabaseConfig config;
+    private final DataProtector protector;
 
-    private AppContext(SessionStore store, SupabaseConfig config) throws IOException {
+    private AppContext(SessionStore store, SupabaseConfig config, DataProtector protector)
+            throws IOException {
         this.store = store;
         this.config = config;
-        this.auth = new AuthStore(store, config != null && config.persistTokens());
+        this.protector = protector;
+        this.auth = new AuthStore(store, config != null && config.persistTokens(), protector);
         this.outbox = new Outbox(store);
         this.memberships = new MembershipCache(store);
         this.uploader = new Uploader(store, outbox, auth);
+        this.uploader.useEvidence(new EvidenceStore(store.dir(), protector));
         this.uploader.onMemberships((user, fresh) -> memberships.save(user, fresh));
         this.agent = new AgentService(store, this::checkWorkspace, this::snapshotClosed);
     }
 
+    /** Production wiring: the OS key store protects credentials and evidence. */
     public static AppContext open() throws IOException, ConfigException {
         SupabaseConfig config = SupabaseConfig.loadIfPresent();
-        return new AppContext(new SessionStore(), config);
+        SessionStore store = new SessionStore();
+        return new AppContext(store, config,
+                new DataProtector(OsKeyVault.forCurrentOs(store.dir()), store.dir()));
     }
 
-    /** Explicit store/config: used by the agent's tests and embedding callers. */
+    /** Explicit store/config without encryption: tests and embedding callers. */
     public static AppContext open(SessionStore store, SupabaseConfig config) throws IOException {
-        return new AppContext(store, config);
+        return new AppContext(store, config, null);
+    }
+
+    /** Explicit store/config with the given protection. */
+    public static AppContext open(SessionStore store, SupabaseConfig config,
+                                  DataProtector protector) throws IOException {
+        return new AppContext(store, config, protector);
     }
 
     /** Test seam: explicit store/config in one package-visible step. */
     static AppContext openForTest(SessionStore store, SupabaseConfig config) throws IOException {
-        return new AppContext(store, config);
+        return new AppContext(store, config, null);
     }
+
+    /** Encrypts records left by an earlier version. Safe to repeat. */
+    public String migrateStorage() throws IOException {
+        if (protector == null) {
+            return "encryption is not configured";
+        }
+        try (UploadLock lock = UploadLock.acquire(store)) {
+            auth.current(); // migrates a plaintext sign-in file
+            int files = evidence().encryptExisting();
+            return files == 0 ? "no unencrypted evidence found"
+                    : "encrypted " + files + " existing evidence files";
+        }
+    }
+
+    public DataProtector protector() { return protector; }
 
     private void checkWorkspace(String workspaceCode) throws AgentException {
         AuthState login = auth.current();
@@ -75,23 +105,23 @@ public final class AppContext {
                 + "the editable field alone never authorizes upload.");
     }
 
-    private void snapshotClosed(Session done) {
-        try {
-            outbox.ensureSnapshot(done, bindingFor(done));
-        } catch (IOException ignored) {
-            // Local closure already persisted; a later upload regenerates it.
-        }
+    private void snapshotClosed(Session done) throws IOException {
         Recovery.clear(store.dir());
+        outbox.ensureSnapshot(done, bindingFor(done, auth.cached()));
     }
 
     /** Resolves the server binding for a session, or unbound when unverifiable. */
     public Outbox.Binding bindingFor(Session session) {
-        AuthState login = auth.current();
+        return bindingFor(session, auth.current());
+    }
+
+    private Outbox.Binding bindingFor(Session session, AuthState login) {
         if (login == null) {
             return Outbox.Binding.unbound();
         }
         for (Membership m : memberships.load(login.userId())) {
-            if (m.workspaceCode().equals(session.workspaceCode())) {
+            if (m.workspaceCode().equals(session.workspaceCode())
+                    && m.employeeId().equals(session.employeeId())) {
                 return new Outbox.Binding(true, m.tenantId(), m.workspaceId(),
                         m.employeeId(), null);
             }
@@ -121,11 +151,13 @@ public final class AppContext {
 
     /** Binding for starting or continuing collection: expiry applies here only. */
     public Outbox.Binding collectionBinding(Session session) {
-        AuthState login = auth.current();
+        // Cached sign-in only: the collector must never wait on a key store.
+        // The agent loads a stored sign-in on its own threads.
+        AuthState login = auth.cached();
         if (login != null && offlineExpiry(login.userId()) != null) {
             return Outbox.Binding.unbound();
         }
-        return bindingFor(session);
+        return bindingFor(session, login);
     }
 
     /** Re-creates the pending record of the current closed session if it is missing. */

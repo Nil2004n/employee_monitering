@@ -51,7 +51,7 @@ public final class Uploader {
     private final Outbox outbox;
     private final AuthStore auth;
     private final SupabaseClientFactory clients;
-    private final EvidenceStore evidence;
+    private EvidenceStore evidence;
 
     /** Creates HTTP clients. Injectable seam for mocked tests. */
     public interface SupabaseClientFactory {
@@ -71,6 +71,8 @@ public final class Uploader {
     }
 
     public EvidenceStore evidence() { return evidence; }
+
+    void useEvidence(EvidenceStore store) { this.evidence = store; }
 
     void onMemberships(MembershipListener listener) { this.membershipListener = listener; }
 
@@ -186,10 +188,13 @@ public final class Uploader {
                 try {
                     int samples = uploadTelemetry(client, who.login(), sid);
                     int shots = uploadShots(client, who.login(), r.membership(), r.deviceId(), sid);
+                    int damaged = evidence.damagedRecords(sid);
                     evidence.deleteSession(sid);
                     outbox.markUploaded(sid);
                     results.add(new Result(sid, true, false, "uploaded session " + sid
-                            + " (" + samples + " samples, " + shots + " screenshots)"));
+                            + " (" + samples + " samples, " + shots + " screenshots)"
+                            + (damaged == 0 ? "" : "; " + damaged
+                            + " damaged local records kept under quarantine/")));
                 } catch (AuthException | IOException e) {
                     Result failed = failed(sid, e);
                     offline = failed.failure() == Failure.NETWORK;
@@ -374,8 +379,8 @@ public final class Uploader {
         String id = client.ensureDevice(login.accessToken(), m.tenantId(), m.employeeId(),
                 fresh, hostname, os());
         try {
-            Files.writeString(deviceFile, "{\"employeeId\":" + jq(m.employeeId())
-                    + ",\"deviceId\":" + jq(id) + "}", StandardCharsets.UTF_8);
+            com.xyz.util.Durable.write(deviceFile, "{\"employeeId\":" + jq(m.employeeId())
+                    + ",\"deviceId\":" + jq(id) + "}");
         } catch (IOException ignored) {
             // Cache is best-effort; the server lookup stays authoritative.
         }

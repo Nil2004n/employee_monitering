@@ -123,6 +123,14 @@ public final class SyncWorker implements AutoCloseable {
             return; // a requested upload is in progress
         }
         try {
+            if (ctx.protector() != null && ctx.protector().problem() != null) {
+                try {
+                    ctx.protector().ensureReady(); // retries only when its delay has passed
+                } catch (IOException stillUnavailable) {
+                    // Reported by status; nothing else depends on it here.
+                }
+            }
+            ctx.auth().current(); // retries a stored sign-in that could not be loaded
             if (ctx.config() == null) {
                 set(State.DISABLED, "no xyz.properties: records stay on this machine");
                 return;
@@ -140,7 +148,9 @@ public final class SyncWorker implements AutoCloseable {
             boolean waiting = hasUploadable();
             AuthState login = ctx.auth().current();
             if (login == null || ctx.auth().signInNeeded()) {
-                if (waiting || login != null) {
+                if (login == null && ctx.auth().problem() != null) {
+                    set(State.AUTH_REQUIRED, ctx.auth().problem());
+                } else if (waiting || login != null) {
                     set(State.AUTH_REQUIRED, "sign in to upload pending records (xyz login)");
                 } else {
                     set(State.IDLE, "not signed in");

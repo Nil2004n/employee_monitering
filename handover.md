@@ -1,7 +1,7 @@
 # handover.md — Phase 2 in progress
 
-Done: Milestones E and F — see status.md. Baseline commit `c76dbd6`.
-Next: Milestone G (recovery and protected storage).
+Done: Milestones E, F and G — see status.md. Baseline commit `c76dbd6`.
+Next: Milestone H (collectors and platforms).
 
 ---
 

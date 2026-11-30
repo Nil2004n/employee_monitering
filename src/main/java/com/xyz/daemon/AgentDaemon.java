@@ -132,6 +132,21 @@ public final class AgentDaemon implements AutoCloseable {
         acceptor.setDaemon(true);
         acceptor.start();
         sync.start();
+        workers.execute(() -> ctx.auth().current()); // load a stored sign-in early
+        // After the socket is up: a locked keyring must not delay start-up.
+        workers.execute(this::migrateStorage);
+    }
+
+    /**
+     * Encrypts records from earlier versions (atomic per file, so it is safe
+     * beside the collector). Failure leaves old records untouched.
+     */
+    private void migrateStorage() {
+        try {
+            System.out.println("storage: " + ctx.migrateStorage());
+        } catch (IOException e) {
+            System.out.println("storage: existing records left as they are: " + e.getMessage());
+        }
     }
 
     /** Owner-only profile directory: POSIX mode, or a single-owner ACL on Windows. */
@@ -320,7 +335,16 @@ public final class AgentDaemon implements AutoCloseable {
                 && !notice.acknowledged();
     }
 
-    private Map<String, Object> recover() {
+    private Map<String, Object> recover() throws IOException {
+        if (ctx.protector() != null) {
+            ctx.protector().retryNow(); // e.g. the employee just unlocked the keyring
+        }
+        Path moved = ctx.store().quarantineIfCorrupt();
+        if (moved != null) {
+            Recovery.clear(ctx.store().dir());
+            return ok("the unreadable session file was kept at " + moved
+                    + "; you can clock in again.", Map.of());
+        }
         Recovery.Notice notice = Recovery.pending(ctx.store().dir());
         if (notice == null || "?".equals(notice.sessionId())) {
             if ("?".equals(notice == null ? null : notice.sessionId())) {
@@ -328,6 +352,7 @@ public final class AgentDaemon implements AutoCloseable {
             }
             return ok("nothing to recover: no interrupted session on this machine.", Map.of());
         }
+        workers.execute(this::migrateStorage);
         String summary = Recovery.summarize(notice, ctx.evidence());
         boolean fresh = Recovery.acknowledge(ctx.store().dir());
         return ok(summary + "\n" + (fresh
@@ -336,6 +361,9 @@ public final class AgentDaemon implements AutoCloseable {
     }
 
     private Map<String, Object> upload(String sessionId) throws ConfigException, IOException {
+        if (ctx.protector() != null) {
+            ctx.protector().retryNow();
+        }
         List<Uploader.Result> results = sync.syncNow(sessionId);
         StringBuilder sb = new StringBuilder();
         boolean failed = false;

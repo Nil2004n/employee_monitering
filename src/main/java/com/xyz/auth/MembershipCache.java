@@ -39,7 +39,7 @@ public final class MembershipCache {
                     .append(",\"workspaceName\":").append(q(m.workspaceName()))
                     .append(",\"email\":").append(q(m.email())).append('}');
         }
-        Files.writeString(file, sb.append("]}").toString(), StandardCharsets.UTF_8);
+        com.xyz.util.Durable.write(file, sb.append("]}").toString());
         try {
             Files.setPosixFilePermissions(file, EnumSet.of(
                     PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE));

@@ -75,7 +75,7 @@ public final class AgentLauncher {
                 .redirectInput(ProcessBuilder.Redirect.from(
                         new File(isWindows() ? "NUL" : "/dev/null")))
                 .start();
-        long deadline = System.nanoTime() + Duration.ofSeconds(20).toNanos();
+        long deadline = System.nanoTime() + Duration.ofSeconds(45).toNanos();
         while (System.nanoTime() < deadline) {
             if (client.isRunning()) {
                 return;

@@ -43,10 +43,9 @@ public final class DisplayTarget {
             }
         }
         props.setProperty("screenshot.display", String.valueOf(index));
-        try (var out = Files.newOutputStream(file)) {
-            props.store(out, "xyz collector target (owner-only)");
-        }
-        EvidenceStore.restrict(file);
+        var out = new java.io.ByteArrayOutputStream();
+        props.store(out, "xyz collector target (owner-only)");
+        com.xyz.util.Durable.write(file, out.toByteArray());
         this.index = index;
     }
 

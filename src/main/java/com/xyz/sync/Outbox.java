@@ -61,8 +61,8 @@ public final class Outbox {
         String json = SessionStore.toJson(done)
                 .replaceFirst("\\}$", ",\"snapshotAt\":" + System.currentTimeMillis()
                         + ",\"binding\":" + bindingJson(binding) + "}");
-        Files.writeString(pendingDir.resolve(done.sessionId() + ".json"),
-                json, StandardCharsets.UTF_8);
+        com.xyz.util.Durable.write(pendingDir.resolve(done.sessionId() + ".json"),
+                json);
     }
 
     /** Regenerates a missing pending snapshot (e.g. outbox write failed at clock-out). */
@@ -112,8 +112,8 @@ public final class Outbox {
     /** Records that the server confirmed the session and its events (not yet evidence). */
     public synchronized void markBoundariesConfirmed(String sessionId) throws IOException {
         Files.createDirectories(pendingDir);
-        Files.writeString(pendingDir.resolve(sessionId + ".partial"),
-                Long.toString(System.currentTimeMillis()), StandardCharsets.UTF_8);
+        com.xyz.util.Durable.write(pendingDir.resolve(sessionId + ".partial"),
+                Long.toString(System.currentTimeMillis()));
     }
 
     public synchronized boolean isPartial(String sessionId) {
@@ -127,11 +127,11 @@ public final class Outbox {
         if (Files.exists(src)) {
             Files.move(src, uploadedDir.resolve(sessionId + ".json"),
                     StandardCopyOption.REPLACE_EXISTING);
+            com.xyz.util.Durable.syncDirectory(uploadedDir);
         }
-        Files.writeString(uploadsFile,
+        com.xyz.util.Durable.write(uploadsFile,
                 "{\"lastSessionId\":" + q(sessionId)
-                        + ",\"lastUploadAt\":" + System.currentTimeMillis() + "}",
-                StandardCharsets.UTF_8);
+                        + ",\"lastUploadAt\":" + System.currentTimeMillis() + "}");
     }
 
     public synchronized int pendingCount() throws IOException {
@@ -169,11 +169,10 @@ public final class Outbox {
             if (safe.length() > 500) {
                 safe = safe.substring(0, 500);
             }
-            Files.writeString(pendingDir.getParent().resolve("last-failure.json"),
+            com.xyz.util.Durable.write(pendingDir.getParent().resolve("last-failure.json"),
                     "{\"sessionId\":" + q(sessionId)
                             + ",\"at\":" + System.currentTimeMillis()
-                            + ",\"message\":" + q(safe) + "}",
-                    StandardCharsets.UTF_8);
+                            + ",\"message\":" + q(safe) + "}");
         } catch (IOException ignored) {
             // Failure bookkeeping must never fail the upload path itself.
         }

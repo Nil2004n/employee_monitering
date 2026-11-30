@@ -1,5 +1,6 @@
 package com.xyz.agent;
 
+import com.xyz.util.Durable;
 import com.xyz.util.JsonIn;
 import com.xyz.util.JsonOut;
 import com.xyz.util.ProcessLock;
@@ -9,7 +10,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.PosixFilePermission;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -103,15 +103,40 @@ public final class SessionStore {
         }
     }
 
-    /** Atomically persists the session (temp file + move). Never deletes on failure. */
+    /** Durably and atomically persists the session. Never deletes on failure. */
     public void save(Session s) throws IOException {
         ensureDir();
-        Path tmp = dir.resolve("session.json.tmp");
-        Files.writeString(tmp, toJson(s), StandardCharsets.UTF_8);
-        restrictFile(tmp);
-        Files.move(tmp, sessionFile,
-                StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        restrictFile(sessionFile);
+        Durable.write(sessionFile, toJson(s));
+    }
+
+    /**
+     * Explicit recovery from an unreadable session file: moves it aside (never
+     * deletes it) so work can start again. Returns where it went, or null when
+     * the file is readable or absent.
+     */
+    public Path quarantineIfCorrupt() throws IOException {
+        Path[] moved = {null};
+        IOException[] failure = {null};
+        withLock(() -> {
+            try {
+                load();
+            } catch (IOException corrupt) {
+                try {
+                    Path target = dir.resolve("quarantine")
+                            .resolve("session-" + System.currentTimeMillis() + ".json");
+                    Files.createDirectories(target.getParent());
+                    Files.move(sessionFile, target);
+                    moved[0] = target;
+                } catch (IOException e) {
+                    failure[0] = e;
+                }
+            }
+            return null;
+        });
+        if (failure[0] != null) {
+            throw failure[0];
+        }
+        return moved[0];
     }
 
     // ---- minimal JSON (no external deps) ----

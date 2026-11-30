@@ -48,7 +48,55 @@ public final class AgentService {
         this.store = store;
         this.policy = policy;
         this.onClose = onClose;
-        this.current = loadOrIdle();
+        Session initial;
+        try {
+            initial = loadOrIdle();
+        } catch (IOException unreadable) {
+            initial = Session.idle(); // every operation re-reads and reports it
+        }
+        this.current = initial;
+    }
+
+    /** Appends an informational event to the open session (state is unchanged). */
+    public synchronized Session noteEvent(String sessionId, String type, String reason)
+            throws AgentException, IOException {
+        try {
+            return store.withLock(() -> {
+                try {
+                    Session s = loadOrIdle();
+                    if (!s.isActive() || !s.sessionId().equals(sessionId)) {
+                        throw new IllegalStateException("session is no longer open");
+                    }
+                    Session noted = new Session(s.sessionId(), s.workspaceCode(),
+                            s.employeeId(), s.clockInEpochMilli(), null, s.state(),
+                            s.breakReason(), s.breakStartEpochMilli(), withEvent(s,
+                            new SessionEvent(UUID.randomUUID().toString(), type,
+                                    notBefore(s, System.currentTimeMillis()), reason)));
+                    store.save(noted);
+                    current = noted;
+                    return noted;
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+            });
+        } catch (UncheckedIOException e) {
+            throw e.getCause();
+        } catch (IllegalStateException e) {
+            throw new AgentException(e.getMessage());
+        }
+    }
+
+    /** Event times never go backwards, even if the device clock does. */
+    private static long notBefore(Session s, long now) {
+        List<SessionEvent> events = s.events();
+        long floor = events.isEmpty() ? s.clockInEpochMilli()
+                : events.get(events.size() - 1).atEpochMilli();
+        return Math.max(now, floor);
+    }
+
+    private static String clockNote(long now, long used) {
+        return used == now ? null : "device clock moved backwards by "
+                + (used - now) / 1000 + "s; time held at the previous event";
     }
 
     public SessionStore store() { return store; }
@@ -83,6 +131,16 @@ public final class AgentService {
                         throw new IllegalStateException("already clocked in: session "
                                 + s.sessionId() + " (" + s.state() + ") since "
                                 + Instant.ofEpochMilli(s.clockInEpochMilli()));
+                    }
+                    // Never overwrite a closed session that is not yet queued for upload.
+                    if (!"none".equals(s.sessionId())) {
+                        try {
+                            onClose.closed(s);
+                        } catch (Exception e) {
+                            throw new IllegalStateException("cannot preserve the previous "
+                                    + "session for upload (" + e.getMessage() + "); free disk "
+                                    + "space or fix permissions, then retry");
+                        }
                     }
                     long now = System.currentTimeMillis();
                     String sid = UUID.randomUUID().toString();
@@ -125,9 +183,9 @@ public final class AgentService {
                     Session nb = new Session(s.sessionId(), s.workspaceCode(),
                             s.employeeId(), s.clockInEpochMilli(), null,
                             SessionState.ON_BREAK, r,
-                            System.currentTimeMillis(),
+                            notBefore(s, System.currentTimeMillis()),
                             withEvent(s, new SessionEvent(UUID.randomUUID().toString(),
-                                    "BREAK_START", System.currentTimeMillis(), r)));
+                                    "BREAK_START", notBefore(s, System.currentTimeMillis()), r)));
                     try {
                         store.save(nb);
                     } catch (IOException e) {
@@ -159,7 +217,7 @@ public final class AgentService {
                             s.employeeId(), s.clockInEpochMilli(), null,
                             SessionState.RUNNING, null, null,
                             withEvent(s, new SessionEvent(UUID.randomUUID().toString(),
-                                    "RESUME", System.currentTimeMillis(), null)));
+                                    "RESUME", notBefore(s, System.currentTimeMillis()), null)));
                     try {
                         store.save(nr);
                     } catch (IOException e) {
@@ -193,13 +251,14 @@ public final class AgentService {
                         current = s; // no duplicate end record
                         return s;
                     }
-                    long now = System.currentTimeMillis();
+                    long wall = System.currentTimeMillis();
+                    long now = notBefore(s, wall);
                     Session closed = new Session(s.sessionId(), s.workspaceCode(),
                             s.employeeId(), s.clockInEpochMilli(),
                             now, SessionState.CLOCKED_OUT,
                             null, null,
                             withEvent(s, new SessionEvent(UUID.randomUUID().toString(),
-                                    "CLOCK_OUT", now, null)));
+                                    "CLOCK_OUT", now, clockNote(wall, now))));
                     try {
                         store.save(closed);
                     } catch (IOException e) {

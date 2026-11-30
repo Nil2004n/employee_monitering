@@ -194,7 +194,7 @@ public final class Main {
             }
             data = reply.data();
         } catch (AgentClient.NotRunning e) {
-            data = StatusReport.build(ctx);
+            data = StatusReport.buildLocal(ctx);
         }
         System.out.print(StatusReport.render(data));
         return 0;
@@ -356,6 +356,7 @@ public final class Main {
             System.err.println("error: --interval >= 1, --shot >= 10, --display >= 0.");
             return 2;
         }
+        ctx.auth().current(); // load a stored sign-in for this foreground run
         CollectorEngine engine;
         try {
             engine = Collectors.engine(ctx, display, interval, shot);
