@@ -1,4 +1,4 @@
-# plan.md — eight-phase plan, Phase 1 checklist
+# plan.md — eight-phase plan and checklists
 
 > **PHASE 1 CLOSED 2026-11-30: IMPLEMENTATION COMPLETE — LIVE INTEGRATION
 > VERIFICATION PENDING.** All Milestone A–D work is implemented and locally
@@ -16,13 +16,28 @@
    Milestones: A buildable app + UI + shared agent + local clock in/out;
    B auth + workspace/device + session upload; C CPU/RAM + screenshot capture/upload;
    D break/resume + retry + restart behavior + runnable package.
-2. **Phase 2 — offline queue, reboot reconciliation, Windows/Linux/macOS parity.**
-3. **Phase 3 — manager review UI (read-only).**
-4. **Phase 4 — workspace administration + invitations.**
-5. **Phase 5 — integrations (project-management / git).**
-6. **Phase 6 — analytics/ML reports.**
-7. **Phase 7 — billing, super-admin.**
-8. **Phase 8 — production hardening, auto-update, scale-out.**
+2. **Phase 2 — independent agent, auto sync, recovery, protected storage, collectors, platforms.**
+3. **Phase 3 — manager and employee websites.**
+4. **Phase 4 — workspace/project administration.**
+5. **Phase 5 — Git/project integrations.**
+6. **Phase 6 — analytics and Bedrock reports.**
+7. **Phase 7 — super-admin and billing.**
+8. **Phase 8 — production hardening, signing, auto-update.**
+
+## Phase 2 checklist — implementation complete on Linux; verification pending
+
+- [x] E: independent agent; CLI/UI clients; single agent/collector; private
+      socket; explicit recovery; startup adapters. (Linux demonstrated.)
+- [x] F: automatic sync, backoff with jitter, partial state, auth vs network,
+      offline authorization expiry. (Mock server.)
+- [x] G: durable writes, quarantine, encrypted evidence and sign-in, migration,
+      disk limits, interruption and clock handling. (Linux keyring.)
+- [x] H: process/network/GPU/location collectors, screenshot checks, bundled
+      packaging, migration `0004`. (Linux.)
+- [ ] Live Supabase acceptance (includes all Phase 1 debt).
+- [ ] Windows runtime verification.
+- [ ] macOS runtime verification, including screen-recording permission.
+- [ ] Linux: real login/reboot autostart, real suspend, Wayland, GPU, GeoClue.
 
 ## Phase 1 checklist
 

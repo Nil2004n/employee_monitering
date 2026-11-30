@@ -1,74 +1,58 @@
-# handover.md — Phase 2 in progress
+# handover.md — Phase 2 → Phase 3
 
-Done: Milestones E, F and G — see status.md. Baseline commit `c76dbd6`.
-Next: Milestone H (collectors and platforms).
+State: IMPLEMENTATION COMPLETE ON LINUX; LIVE AND CROSS-PLATFORM VERIFICATION
+PENDING. Read `status.md` first. Branch `main`, local commits only, nothing
+pushed: `c76dbd6` Phase 1 baseline, `54211c9` E, `86f18c0` F, `b67fbd6` G,
+`84a2848` H, then this documentation commit. `.mcp.json` is intentionally
+untracked.
 
----
+## Code map
+| Package | Responsibility |
+|---|---|
+| `daemon` | agent process, local protocol, status report, launcher |
+| `cli`, `ui` | clients |
+| `agent` | session state machine and `session.json` |
+| `collect`, `collect.probe` | scheduler, evidence store, sensors, probes |
+| `sync` | outbox, uploader, sync worker |
+| `auth` | Supabase client, sign-in, membership cache |
+| `secure` | OS key store and encryption |
+| `platform` | login startup files |
+| `util` | durable writes, process locks, JSON |
 
-# handover.md — Phase 1 CLOSED → Phase 2 (concise handover)
+## Rules to keep
+- Only the agent collects; clients send commands. Clock-out stays local.
+- Never take a file lock except through `ProcessLock`.
+- No silent resume after interruption; no invented coverage.
+- Delete local evidence only after server confirmation.
+- No plaintext fallback for tokens or evidence; never auto-replace a lost key.
+- Mock results are not live verification. No remote writes without approval.
 
-Phase 1 is IMPLEMENTATION COMPLETE; LIVE INTEGRATION VERIFICATION PENDING.
-No Phase 2 work has begun. No remote writes were made; no live success claimed.
+## Server contract for Phase 3 (as written; NOT deployed)
+Tables: `tenants`, `workspaces`, `employees`, `workspace_members`, `devices`,
+`work_sessions`, `session_events`, `telemetry_samples`, `screenshots`,
+`observations`; private bucket `evidence`, paths `<authUid>/<sessionId>/<shot>.jpg`.
+- Worked time: derive from `session_events` (`CLOCK_IN`, `BREAK_START`,
+  `RESUME`, `CLOCK_OUT`). `RECOVERY_ACK` marks a recorded gap, named in
+  `reason`. Treat any gap in samples as unknown, never as inactivity.
+- `clock_out_at` and events appear only after upload; a session can be present
+  with its evidence still arriving. There is no server-side "complete" flag:
+  add one if the website must distinguish this.
+- `observations.data` keys carry units; `status` may be UNSUPPORTED, DENIED or
+  FAILED; process data is a top-15 snapshot.
+- Event times may carry a "clock moved backwards" note; device time is
+  untrusted.
+- Current RLS lets employees see only their own rows. Employees can also UPDATE
+  their own session, event and evidence rows (needed for idempotent upsert), so
+  records are not tamper-evident. Decide this before manager review is built.
+- Manager read access needs a role model and new RLS and Storage policies,
+  tested with cross-tenant denial. Do not use service keys in a browser.
+- Screenshots must be served by authorized, short-lived access only.
+- Data retention, employee-facing disclosure and consent (processes, location,
+  screenshots) need decisions before real people are monitored.
 
-## Repo state at close (2026-11-30)
-- Commit: `adf1825` ("Initial commit") — the ONLY commit.
-- Uncommitted changes: the ENTIRE Phase 1 implementation (all files below
-  are untracked; nothing is staged or modified in HEAD):
-  `.gitignore`, `README.md`, `config/`, `handover.md`, `plan.md`, `pom.xml`,
-  `scripts/`, `src/`, `status.md`, `supabase/`.
-  (`target/` and `dist/` are git-ignored build outputs; `.mcp.json`
-  predates Phase 1 work.) Nothing was committed, stashed, or reverted.
-- Verify: `git log --oneline`, `git status --short`.
+## Next steps, in order
+1. Authorize Supabase setup (README §7); run the live checklist in `status.md`.
+2. Run the platform checklist on Windows and macOS.
+3. Phase 3: employee and manager websites against the verified schema.
 
-## What Phase 1 delivered (A–D)
-- Shared `AgentService` (stable IDs, idempotent clock-out, break/resume,
-  restart-safe sessions, no invented end times).
-- GitHub PKCE login (memory-only tokens default; opt-in 0600 file),
-  membership validation, pre-login sessions stay local-only.
-- Outbox + explicit idempotent `upload` (sessions, events, telemetry
-  batches, Storage objects + metadata); failure records with next actions;
-  `upload.lock` against overlapping runs; corrupt files kept and reported.
-- Collector: JDK CPU/RAM + Robot screenshots for bound RUNNING sessions;
-  single-thread engine, `collector.lock` leadership, heartbeat-as-hint,
-  recovery acknowledgement before a pre-existing session may record again;
-  close dialogs that match reality (stop / separate continues / gap warning).
-- Runnable dev tree `dist/xyz-agent-0.1.0-phase1-linux-x86_64/` (launchers,
-  JavaFX jars, sample config, README.txt). Verified outside the repo.
-- Docs: README (env, ordered setup checklist, commands, exit codes,
-  troubleshooting), plan.md (close-out section), status.md (final record).
-- Tests: 76/76 green (unit + mocked-HTTP + Xvfb UI + packaged-launcher runs).
-
-## Collector limitation (preserved deliberately)
-Foreground `xyz collect` or UI-hosted collection only. No daemon, no
-service, no start-on-login, no auto-reconnect sync. Closing the UI stops
-UI-hosted collection; reboot ends everything until a human restarts it and
-acknowledges the interruption. Heartbeat is hint-only.
-
-## Pending Phase 1 live checks (human-gated; NOT Phase 2)
-Setup: enable GitHub provider → allow-list `http://127.0.0.1:43721/callback`
-→ apply migrations `0001`→`0002`→`0003` (authorization required) → sign up
-test user, copy Auth UUID → seed tenant/`TEST-WS`/employee/membership →
-local `xyz.properties` (publishable key only).
-Then: real login → session/event upload → telemetry upload → screenshot
-upload + `fetch-shot` checksum → retry-no-dup → second-identity 403/empty.
-Full order and assertions: status.md §C.
-
-## Phase 2 (not started)
-1. Independent background-agent execution (daemon/service, supervision,
-   start-on-login) to replace foreground/UI-hosted collection.
-2. Automatic reconnect synchronization with backoff (keep explicit-upload
-   conflict semantics).
-3. Stronger reboot recovery: fsync/journaling, crash-mid-write repair,
-   stale-lock/heartbeat reconciliation.
-4. Protected/encrypted offline storage: OS keyring, encrypted evidence
-   at rest (replaces memory-only/0600 dev modes).
-5. Remaining collectors (GPU/process/network) behind the Sensor boundary.
-6. Windows/macOS packaging + capability parity, signing, auto-update,
-   production installers (dist/ is a dev tree).
-7. Manager/operations surfaces per the eight-phase plan.
-
-## Do not (standing rules, carried forward)
-- Report mocked tests as live verification.
-- Commit secrets, `xyz.properties`, `auth.json`, `target/`, `dist/`, /tmp keys.
-- Apply migrations or seed the remote project without explicit authorization.
-- Capture a real personal desktop for testing; Xvfb synthetic only.
+Phase 3 has not been started.

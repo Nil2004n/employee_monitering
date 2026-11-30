@@ -1,149 +1,200 @@
-# xyz employee agent — Phase 1 (Milestone D: runnable dev prototype)
+# xyz employee agent — Phase 2
 
-Minimal working Java employee application: shared agent logic, JavaFX UI, CLI,
-local session persistence, real Supabase Auth sign-in, authenticated
-session upload, CPU/RAM collection, and screenshot evidence.
+A Java employee application: a background agent that records work sessions and
+evidence inside the employee's own desktop session, with a CLI and a JavaFX
+window as its clients, and automatic upload to Supabase.
 
-## 1. Supported environment (tested)
+**Status:** implemented and verified on Linux/X11 against a mock server.
+Live Supabase, Windows and macOS verification are pending (see `status.md`).
 
-- OS: Linux x86_64 (Kali, XFCE; X11 for the UI and screenshots)
-- Runtime to run: Java 21+ JRE (`java -version` must report 21 or newer)
-- Runtime to build: full JDK 21 (needs `javac`; on this box
-  `/usr/lib/jvm/java-21-openjdk-amd64`, so set `JAVA_HOME`)
-- Build: Maven 3.10 via wrapper cache
-  (`~/.m2/wrapper/dists/apache-maven-3.10.0/dae9a06d/bin/mvn`)
-- Network to Maven Central on first build (JavaFX 21.0.8 Linux jars; cached after)
-- Other OSes / macOS / Windows: NOT tested (Phase 2)
+## 1. Requirements
 
-## 2. Setup checklist (do in order)
+| | |
+|---|---|
+| Tested | Kali Linux x86_64, XFCE/X11, JDK 21 |
+| Build | JDK 21+ with `jpackage`, Maven 3.9+ (network on first build) |
+| Run (packaged) | nothing else; the Java runtime is bundled |
+| Linux key store | `libsecret-tools` (`secret-tool`) and an unlocked Secret Service keyring |
+| Linux desktop | Xorg session (Wayland screenshots are reported unsupported) |
+| Windows / macOS | code and packaging present, **not run** |
 
-1. **Build:** `export JAVA_HOME=...` (see above), then
-   `mvn test` (76 tests) and `mvn package`.
-   Or build the runnable tree: `sh scripts/dist.sh` → `dist/xyz-agent-<v>-linux-x86_64/`
-   with `bin/xyz`, `bin/xyz-ui`, `lib/`, `conf/`, `README.txt`.
-2. **Configure (only needed for Supabase):** copy
-   `config/xyz.sample.properties` (or `dist/.../conf/xyz.sample.properties`)
-   to `~/.xyz-agent/xyz.properties` (override with `XYZ_HOME` or `-Dxyz.config`),
-   fill `supabase.url` + `supabase.anon.key` (publishable key only — never secrets,
-   never commit the file). Without it the app runs in local mode.
-3. **Supabase human setup (needs project access; NOT done by scripts):**
-   1. Authentication > Providers: enable ONE provider (GitHub tested path;
-      email stays pending) with your OAuth app credentials.
-   2. Authentication > URL Configuration: add redirect URL
-      `http://127.0.0.1:43721/callback` (must match `auth.redirect-port`).
-   3. SQL editor (or authorized migration run): apply
-      `supabase/migrations/0001_*.sql`, then `0002_*.sql`, then `0003_*.sql`
-      **in order**. (`0002` = session/event RLS; `0003` = telemetry/screenshot
-      RLS, screenshot binding columns, private `evidence` bucket + storage
-      policies. `0001` alone is not enough: uploads will be denied.)
-   4. Sign the test user up/in (Supabase Auth), copy their Auth user UUID.
-   5. Insert test rows using that UUID: one `tenants` row, one `workspaces`
-      row (`code='TEST-WS'`), one `employees` row (`auth_user_id` = UUID),
-      one `workspace_members` row linking them. RLS ties every later
-      read/write to this UUID.
-   6. On this box: fill `~/.xyz-agent/xyz.properties` (step 2).
-4. **Sign in:** `xyz login` (browser PKCE flow; loopback callback only).
-   Tokens are memory-only per process by default; `auth.persist-tokens=true`
-   writes `auth.json` (mode 0600) so sign-in survives restarts — dev-only,
-   OS keyring integration is Phase 2 work.
-5. **Work:** `xyz clock-in --workspace TEST-WS` (must be a provisioned
-   membership when signed in) → `xyz collect` (foreground; Ctrl-C stops) or
-   keep the UI open (it hosts a collector unless one already runs) →
-   `xyz break -m "Lunch"` / `xyz resume` → `xyz clock-out` → `xyz upload`.
-6. **Verify:** `xyz status` (session, collector, evidence, upload state),
-   `xyz shots` (local evidence), `xyz fetch-shot <id>` (authorized,
-   sha256-verified bytes). Table editor should show `work_sessions`,
-   `session_events`, `telemetry_samples`, `screenshots`; Storage should show
-   `evidence/<authUid>/<sessionId>/*.jpg`. Retry `xyz upload` → no duplicates.
-   A second test identity must get 403/empty for the same rows/objects
-   (proves RLS; mocked client tests are NOT this proof).
+On Debian-like systems: `sudo apt install libsecret-tools`. Without a usable
+key store the agent still records session times, but stores no evidence and
+cannot keep a sign-in; it says so in `xyz status`.
 
-## 3. Commands
+## 2. Build and test
 
 ```sh
-scripts/run-cli.sh status                 # or dist/.../bin/xyz status
-scripts/run-cli.sh login [--timeout-minutes N]
-scripts/run-cli.sh logout
-scripts/run-cli.sh --clock-in --workspace TEST-WS
-scripts/run-cli.sh break -m "Lunch"
-scripts/run-cli.sh resume
-scripts/run-cli.sh --clock-out            # local closure; never waits for upload
-scripts/run-cli.sh upload [session-id]    # retry pending uploads
-scripts/run-cli.sh recover                # acknowledge an interrupted session
-scripts/run-cli.sh collect [--interval N] [--shot M] [--display D]
-scripts/run-cli.sh shots                  # local evidence + displays
-scripts/run-cli.sh fetch-shot <id> [--out path]
-scripts/run-ui.sh                         # same session as the CLI
+export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64   # any JDK 21+
+mvn test                       # 132 tests
+sh scripts/dist.sh             # Linux/macOS package with bundled runtime
+java scripts\Package.java      # the same on Windows
 ```
 
-Exit codes: 0 ok · 2 usage/config-value · 3 session/collector state conflict
-(already clocked in, bad resume, second collector, unknown shot) ·
-4 config/auth (not configured, not signed in, denied) · 1 storage/upload error
-(pending kept for retry).
+Output: `dist/xyz-agent-<version>-<os>-<arch>/` and an archive of it. Packages
+are unsigned development builds, not installers. Build on the OS you target.
 
-## 4. How it behaves (no surprises)
+| OS | Command-line launcher inside the package | Window |
+|---|---|---|
+| Linux | `xyz/bin/xyz` | `xyz/bin/xyz-ui` |
+| macOS | `xyz.app/Contents/MacOS/xyz` | `.../MacOS/xyz-ui` |
+| Windows | `xyz\xyz.exe` | `xyz\xyz-ui.exe` |
 
-- **Processes:** there is no background daemon. `xyz collect` runs a
-  foreground collector holding `collector.lock` (a second one refuses).
-  The UI hosts its own collector while open, or observes when locked.
-  Every tick re-reads `session.json`, so UI/CLI stay in sync with no restart.
-- **Closing the UI:** with no open session, closes silently. With an open
-  session: if this window collects, closing STOPS collection (Cancel keeps it
-  running); if a separate collector (pid shown) runs, it continues; if none
-  runs, the dialog warns the gap keeps growing. Closing never clocks you out.
-- **Restart:** an unfinished session keeps its real start, never an invented
-  end. Collection does NOT auto-resume: the engine/CLI/UI shows the
-  interruption (`xyz recover` or the UI button acknowledges it; the gap is
-  explicitly not coverage). Clocking out clears the marker.
-- **Pending vs confirmed:** `session.json` = local truth. `outbox/pending/` =
-  waiting. `upload state: ok` + `confirmed by server` only after the server
-  confirms session + events + telemetry + objects + metadata; anything less
-  stays pending with `last failure` + `next action`. Retries reuse stable IDs
-  and object paths, so they never duplicate.
-- **Collection rules:** RUNNING + bound (signed in, provisioned workspace)
-  only; break pauses and restarts the screenshot clock; clock-out stops;
-  pre-login sessions are never collected or uploaded.
-- **State on disk** (`~/.xyz-agent/`, override `XYZ_HOME`/`-Dxyz.home`,
-  mode 0700/0600, never /tmp): `session.json`, `agent.lock`,
-  `outbox/{pending,uploaded}/`, `telemetry/`, `screenshots/`,
-  `collector.json` (liveness hint only, never proof), `collector.lock`,
-  `upload.lock`, `recovery.json`, `xyz.properties`, `auth.json` (opt-in),
-  `device.json`, `membership.json`, display target.
-- **Screenshots:** Robot capture of the selected display, JPEG ~0.7 + sha256,
-  300s default of RUNNING time; headless/denied/out-of-range produce explicit
-  states, never blank images. Only synthetic test desktops were captured;
-  never point this at a personal desktop without explicit initiation.
+From the source tree on Linux/macOS use `scripts/run-cli.sh` and
+`scripts/run-ui.sh`.
 
-## 5. Troubleshooting
+## 3. Daily use
+
+```sh
+xyz agent start                 # background agent (the window also starts it)
+xyz login                       # browser sign-in, handed to the agent
+xyz clock-in --workspace TEST-WS
+xyz status                      # session, collectors, evidence, sync
+xyz break -m "Lunch"            # collection pauses
+xyz resume
+xyz clock-out                   # local and immediate; upload follows automatically
+xyz recover                     # acknowledge an interruption
+xyz upload [session-id]         # retry now
+xyz shots | xyz fetch-shot <id> [--out file]
+xyz agent status | stop
+xyz agent install | uninstall   # start at login
+xyz collect                     # foreground diagnostic collector, only without an agent
+```
+
+Exit codes: 0 ok · 2 usage · 3 state conflict or agent not running ·
+4 configuration/sign-in · 1 storage or upload error.
+
+Without a running agent, `clock-out`, `break`, `status` and `upload` still work
+locally; `clock-in`, `resume` and `recover` need the agent.
+
+## 4. Behaviour
+
+**Agent.** One per profile (`XYZ_HOME`, default `~/.xyz-agent`), owning the only
+collector. Clients connect over a Unix domain socket restricted to the same OS
+user; there is no network listener apart from the short-lived `127.0.0.1`
+sign-in callback. Closing the window changes nothing.
+
+**Recovery.** After any agent start with an open session — crash, reboot,
+logout, stop — and after more than 2 minutes of silence while collecting
+(suspend, stall, clock jump), collection stays paused until `xyz recover` or the
+window button. Nothing is recorded for the gap; acknowledging adds a
+`RECOVERY_ACK` event to the session.
+
+**Collection.** Only for a bound session in `RUNNING`: not during breaks, after
+clock-out, before sign-in, or after offline authorization expires. Readings that
+finish after a boundary are discarded.
+
+| Collector | Default | Content | Limits |
+|---|---|---|---|
+| CPU, RAM | 5 s | system CPU %, memory bytes | |
+| Screenshots | 300 s | one selected display, JPEG | no Wayland; no video |
+| Processes | 60 s | own processes: name, pid, CPU %, RSS (top 15) | no arguments or titles |
+| Network | 30 s | interface byte counters; Linux: TCP connections per own process | no payloads or addresses; no per-process bytes |
+| GPU | 30 s | utilization, VRAM | NVIDIA or Linux amdgpu only |
+| Location | **off** | coordinates, accuracy, time, source, permission | Windows service or Linux `geoclue-2-demo`; not macOS |
+
+Never collected: keystrokes, clipboard, passwords, packet contents, repository
+contents. An unavailable measurement says nothing about activity.
+
+**Synchronization.** Closed sessions upload automatically (open sessions wait for
+clock-out). Session times and events go first, then evidence. States:
+`pending` → `partial` (times confirmed) → confirmed. Failures retry from 5 s up
+to 5 min with jitter. `AUTH_REQUIRED` waits for `xyz login`; no browser opens by
+itself. Local evidence is deleted only after the server confirms the session.
+
+**Offline authorization.** Cached workspace membership permits clock-in and
+collection for `auth.offline-max-days` (default 7) after the server last
+confirmed it. Removing someone's access takes effect only when their device next
+reaches the server, or when that period ends. It is **not** instant revocation.
+
+## 5. Local data and protection
+
+| Under the profile | Protection |
+|---|---|
+| `telemetry/`, `screenshots/` | AES-256-GCM, key in the OS key store |
+| `auth.enc` (only with `auth.persist-tokens=true`) | same; default sign-in is memory-only |
+| `keys/key.id` | fingerprint of the key, never the key |
+| `session.json`, `outbox/`, `recovery.json`, logs | owner-only, **not encrypted**, so clock-out never needs the key; includes break reasons |
+| `quarantine/` | damaged records kept for diagnosis (as stored) |
+| `retrieved-*.jpg` | plaintext copies you asked `fetch-shot` for |
+
+Encryption protects against other accounts and a copied disk or backup. It does
+not protect against software running as the same user, which can ask the key
+store too.
+
+With memory-only sign-in, restarting the agent signs you out: sign in again
+before collection can continue.
+
+- **Backup:** stop the agent, copy the profile directory **and** keep the same OS
+  keyring; the copy is unreadable without the key. Moving a profile to another
+  machine or account does not move the key, and the key entry is tied to the
+  profile's path.
+- **Logout** removes the sign-in only. Pending evidence and the key remain.
+- **Upgrade:** `agent stop`, replace the package at the same path, `agent start`.
+  Records from earlier versions are encrypted at the next start.
+- **Uninstall:** `agent stop`, `agent uninstall`, delete the package. The profile
+  and keyring entry stay. Delete them only after `xyz status` shows nothing
+  pending; doing so earlier destroys unsent records.
+- **Locked keyring:** unlock it (normally by logging in), then `xyz recover`.
+- **Lost key** (keyring reset or deleted): encrypted records cannot be
+  recovered, and no new key is created while they exist. To start over, stop the
+  agent and move `telemetry/`, `screenshots/`, `auth.enc` and `keys/` into a
+  backup folder; then start and sign in again.
+
+## 6. Startup integration
+
+| OS | Installed by `xyz agent install` | Restart on crash |
+|---|---|---|
+| Linux | `~/.config/systemd/user/xyz-agent.service` plus an XDG autostart entry that passes the display to it | yes (systemd) |
+| macOS | `~/Library/LaunchAgents/com.xyz.agent.plist` (GUI session only) | yes (launchd) |
+| Windows | `xyz-agent.cmd` in the user's Startup folder | no |
+
+Everything is per user and needs no administrator rights. Install from the
+package's permanent location. If the Linux desktop ignores XDG autostart, use
+the command `agent install` prints. Supervision restarts the process; it never
+resumes an unacknowledged session.
+
+## 7. Supabase setup (human actions; nothing here is automated)
+
+Observed on the project on 2026-11-30 (read-only): no tables, no migrations, no
+users; only the email provider enabled, GitHub disabled.
+
+1. Auth → Providers: enable **GitHub** with your OAuth app (its callback is
+   `https://<project-ref>.supabase.co/auth/v1/callback`).
+2. Auth → URL Configuration: add redirect `http://127.0.0.1:43721/callback`.
+3. Review, then apply `supabase/migrations/0001` → `0002` → `0003` → `0004`.
+4. Sign the test user in once; copy their Auth user UUID.
+5. Insert one tenant, one workspace (`code='TEST-WS'`), one employee
+   (`auth_user_id` = the UUID) and one `workspace_members` row.
+6. Create a second test user the same way in a **different** tenant.
+7. On the test machine create `~/.xyz-agent/xyz.properties` from
+   `config/xyz.sample.properties` with the project URL and the **publishable**
+   key. Never use a secret or service-role key.
+
+Then run the acceptance checks in `status.md`.
+
+## 8. Troubleshooting
 
 | Symptom | Next action |
 |---|---|
-| `no xyz.properties found` / `not configured` | step 2 above |
-| `not signed in` | `xyz login` (browser flow), then retry |
-| `sign-in expired` / `refresh was rejected` | `xyz login` again |
-| `no workspace membership` | human setup step 5 (invitation/seed rows) |
-| `provider ... is not enabled` | human setup step 3.1 (enable GitHub provider) |
-| `server denied (HTTP 401/403)` | sign in as the provisioned test user; check RLS/policies |
-| `already running` (upload/collect) | wait for the other run, then retry |
-| `outbox snapshot corrupt` | kept for inspection under `outbox/pending`; do not delete evidence; report the file |
-| `recovered session ... xyz recover` | run `xyz recover` (or UI button), or clock out |
-| `evidence limit reached` | `xyz upload` to free space |
-| `local evidence ... could not be read` | check `~/.xyz-agent` permissions/disk |
+| `the xyz agent is not running` | `xyz agent start`; see `agent.log` in the profile |
+| `a collector is already running` | stop `xyz collect` before starting the agent |
+| `keyring ... locked` / `did not answer` | unlock it, then `xyz recover` |
+| `... secret-tool ... not available` | install `libsecret-tools` |
+| `sync: AUTH_REQUIRED` | `xyz login` |
+| `sync: BLOCKED` | check membership and server policies |
+| `partial` that never completes | is migration `0004` applied? |
+| `collection paused until acknowledged` | `xyz recover`, or clock out |
+| `session.json unreadable` | `xyz recover` moves it to `quarantine/` |
+| screenshots `unsupported` | use an Xorg session with a display |
+| `capture is a single colour` | unlock the screen; check screen-recording permission |
+| `disk almost full` / `limit reached` | free space, or let uploads finish |
+| `profile path is too long` | choose a shorter `XYZ_HOME` |
 
-## 6. What works (A–D)
+## 9. Not included
 
-Clock in/out, break/resume, status (CLI + JavaFX, one `AgentService`);
-stable IDs; idempotent clock-out; restart-safe open sessions (no invented end).
-GitHub PKCE login; membership validation; pre-login sessions stay local-only.
-Outbox + explicit `upload` with per-part idempotent upserts; failure records
-with next actions; overlapping runs refused. CPU/RAM + screenshots for bound
-RUNNING sessions with honest boundaries; recovery acknowledgement before
-collection restarts; close dialogs that match reality; runnable `dist/` tree.
-
-## 7. Explicitly NOT done
-
-- Live verification (blocked: migrations unapplied, provider disabled, no
-  test rows — see `status.md`). Mocked tests are not that proof.
-- Independent background agent, auto-reconnect sync, reboot/service
-  persistence, encrypted offline queue, other-OS packaging, signing/updates,
-  manager dashboards, ML, billing (all Phase 2+).
+Manager or employee websites, workspace administration, Git/project
+integrations, analytics, billing, signing, notarization, installers and
+auto-update (later phases). Before production: Windows Authenticode signing,
+Apple Developer ID signing and notarization (also needed for stable macOS
+privacy permissions), and Linux package signing.

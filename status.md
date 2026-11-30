@@ -1,4 +1,73 @@
-# status.md — Phase 2 (in progress)
+# status.md — Phase 2: IMPLEMENTATION COMPLETE ON LINUX — LIVE AND CROSS-PLATFORM VERIFICATION PENDING (2026-11-30)
+
+Phase 2 is NOT fully verified. No remote writes were made.
+
+## Completion
+| Milestone | Implemented | Verified here | Pending |
+|---|---|---|---|
+| E independent agent | yes | tests + Linux demo, transient systemd unit | installed autostart across logout/reboot; macOS/Windows |
+| F auto sync | yes | tests + demo, MOCK server | live server |
+| G recovery, protection | yes | tests + real GNOME Keyring (isolated session) | Keychain, DPAPI, KWallet, power loss, real suspend/disk-full |
+| H collectors, packaging | yes (gaps below) | tests + packaged Linux x86_64 | other OS/arch, NVIDIA/AMD, GeoClue, Wayland |
+
+## Platform and test matrix
+| Platform | Unit/integration | Agent | Screenshots | Key store | Package | Autostart |
+|---|---|---|---|---|---|---|
+| Kali 2026.2 x86_64, X11 (Xvfb for captures) | 132/132 | pass | pass (synthetic) | real, isolated | pass | files verified; transient unit pass; real login NOT run |
+| Linux Wayland | status logic only | not run | reported unsupported | - | - | - |
+| Linux aarch64 | - | not run | - | - | profile only | - |
+| Windows | command/parse logic only, on Linux | NOT RUN | NOT RUN | NOT RUN | NOT RUN | file content only |
+| macOS x86_64/arm64 | command/parse logic only, on Linux | NOT RUN | NOT RUN | NOT RUN | NOT RUN | file content only |
+
+Command: `JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 mvn -B test`
+(Maven 3.10.0, JDK 21.0.11-ea) → 132 run, 0 failures, 0 errors, 0 skipped.
+
+## Live verification debt (inherited from Phase 1, still open)
+Checked read-only on 2026-11-30: project has no tables, migrations or Auth
+users; GitHub provider disabled; email enabled. Setup steps: README §7.
+After authorized setup:
+- [ ] Real browser login (`xyz login`); identity and membership in `status`.
+- [ ] Session and event upload; rows match local times.
+- [ ] Telemetry upload (units, nulls).
+- [ ] Screenshot upload; `xyz fetch-shot <id>` sha256 verified.
+- [ ] Observation upload (new in Phase 2, needs `0004`).
+- [ ] Retry without duplication (disconnect mid-upload; counts unchanged).
+- [ ] Second user in another tenant: reads empty, writes and object access denied.
+- [ ] Token refresh after expiry; sign-in-required state after revoking sessions.
+- [ ] Review Supabase security advisors after migrating.
+
+## Platform checks still to run (each on a real machine)
+1. `mvn test`, `java scripts/Package.java`; start the packaged agent.
+2. clock-in → status → close window → samples continue → kill agent → restart →
+   paused → `recover` → clock-out.
+3. `xyz status` shows encryption on; files under `screenshots/` start `XYZ1`.
+   Repeat with the key store locked.
+4. Screenshot with each display selected; on macOS with Screen Recording
+   permission both granted and denied.
+5. `agent install`, log out, log in: agent running; reboot with an open session:
+   paused. `agent uninstall`: profile intact.
+6. Windows: a second local account cannot connect to the socket or read the
+   profile. macOS: same.
+7. Check each collector's values against the OS's own monitor.
+
+## Known defects and limitations
+- macOS without Screen Recording permission may capture only wallpaper/own
+  windows; Java cannot detect this (only single-colour frames are rejected).
+  Must be resolved or disproved before trusting macOS screenshots.
+- Windows: no peer-credential check (directory ACL only); no crash supervision;
+  location, DPAPI and counters never executed.
+- Wayland capture, Intel/Apple GPU, macOS location, per-process network bytes:
+  not implemented.
+- Open sessions upload only after clock-out.
+- Memory-only sign-in ends with the agent; collection then waits for sign-in.
+- Session/outbox records are unencrypted; `outbox/uploaded/` and `quarantine/`
+  grow without a retention limit.
+- Retrying a partial session resends its telemetry (idempotent, not minimal).
+- Encryption of old plaintext records runs at agent start or after `recover`.
+  Replaced plaintext is not securely erased from the device.
+- The storage cap is checked before writing, so it can overshoot by one record.
+
+---
 
 ## Milestone E — independent agent: implemented, demonstrated on Linux (2026-11-30)
 Behaviour:
