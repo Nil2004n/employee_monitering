@@ -20,10 +20,9 @@ deterministic rules, encrypted persistence, upload, CLI (`keyring monitor`,
   during a break or after clock-out, ciphertext at rest, no upload while the server
   was down, automatic retry, no duplicates on a second upload, and none of the canary
   secrets in what the server received.
-- **Not verified:** migration `20261202145926` is **not applied** (needs approval);
-  no live upload of analysis; the system journal with a non-`adm` account; Windows
-  and macOS (reported unsupported); the window dialog was compiled but not clicked
-  through.
+- **Not verified at the time of writing this bullet** (see the live section below for the
+  later outcome): the system journal with a non-`adm` account; Windows and macOS
+  (reported unsupported).
 - **Overhead measured** (demo, 2 s sampling, about 1 minute with 3 crashes and 8 errors):
   analysis thread about 30 ms CPU; the `journalctl` children about 30 ms; the whole
   agent idles near 0.25% of a core. Whole-process figures during the run (about 2.5%)
@@ -58,10 +57,108 @@ deterministic rules, encrypted persistence, upload, CLI (`keyring monitor`,
     the dialog.
   - *Defect found and fixed:* `keyring monitor status` printed `null windows waiting`
     when local evidence storage was unavailable; it now says so. 186/186 tests pass.
-  - *Not done yet:* migration apply and the live check (awaiting approval).
 - **Limits:** results upload after clock-out only (delayed by decision); an
   employee can inject journal entries, so findings are not tamper-proof; approved
   application names match exactly.
+
+## Live verification of log analysis (2026-12-02, project `peicgddznzeumuftieok`)
+**Status: the live checks that were run passed. The whole suite is NOT complete** (see
+"Not run"). Nothing was deleted; fixtures stay until separate approval.
+
+**Applied:** migration recorded as **`20261202145926`** (`analysis_windows_findings`) through
+`apply_migration`; no `db push`, no history repair. The repo file was renamed to that version.
+
+**Commands and tools:** `apply_migration`; one SQL insert for the fixtures (bcrypt hashes
+only; plaintext passwords were generated locally, never printed, and deleted afterwards);
+packaged agent `keyring start`, `keyring login <email> --password-stdin`,
+`keyring monitor on --yes`, `keyring clock-in TEST-WS`, `keyring clock-out` with **no display
+set**, so screenshots reported `unsupported (headless JVM (no display))`; synthetic events
+with `logger --journald` (raw text carried a password, a path, a URL with a token, and this
+machine's hostname); a Python client (`urllib`) using password-grant tokens of the three
+test users and the anonymous publishable key only (no service role) for every
+authorization check; read-only privileged SQL only to inventory rows and to compare
+before/after table hashes. The harness script lives in the session scratch folder and is
+not committed.
+
+**Fixtures created (all synthetic, `example.com`):**
+| Kind | IDs |
+|---|---|
+| `auth.users` C, D, E (`xyz-live-c@`, `-d@`, `-e@`) | `c0000000-0000-4000-8000-000000000001`, `d0000000-0000-4000-8000-000000000001`, `e0000000-0000-4000-8000-000000000001` |
+| `auth.identities` (email) | `11d97bc6-73fc-4ad3-a8cb-84402c3aef92` (C), `4ccc69da-dcec-445c-83e6-ee044a9bbcf9` (D), `43f25c68-ecc9-4cc6-9a68-552c4e002872` (E) |
+| `tenants` | `e0000000-0000-4000-8000-000000000002` (E) |
+| `workspaces` | `e0000000-0000-4000-8000-000000000003` (`TEST-WS-E`) |
+| `employees` | C `c0000000-0000-4000-8000-000000000004` and D `d0000000-0000-4000-8000-000000000004` (both in existing tenant A / `TEST-WS`), E `e0000000-0000-4000-8000-000000000004` |
+| `workspace_members` | (`a0000000-…0003`, C), (`a0000000-…0003`, D), (`e0000000-…0003`, E) |
+Created by the agent run (as C): device `478ec26d-2878-42ba-a08f-37f86356493f` (its `hostname`
+column holds this machine's host name: existing behaviour); session
+`999db37a-3f09-400f-a886-65953b4f125e` (workspace `TEST-WS`); events `f4f69208-9daf-4c3c-ae90-6c3d4c95854b`
+(CLOCK_IN), `226d553d-663a-4c7f-94dc-934cb999f5dc` (CLOCK_OUT); telemetry `0488a2d2-065a-4238-acaa-5dc251707a23`
+`3504870e-f30e-4b8b-b178-8df7b9f4df98` `6d469739-3d87-4081-9b31-8dd8d6ae024f`
+`713ff587-ed3a-43da-9aab-c9da48726f05` `99098af2-7fce-477b-8cfc-c81a45d12c26`; analysis windows
+`4e9d1eec-4565-5162-8bc3-e07aaf0158d2` (window, partial, ended at clock-out) and
+`ea83a2a5-2aee-5f72-802a-02b1a94ef4db` (session summary); findings
+`27591916-2dce-544c-a844-9883fada6fec` (`LOG-CRASH-REPEAT`), `c22f40e3-c56a-5f42-bfa1-8784eaeac64d`
+(`LOG-APP-ERROR-BURST`), `ec5ea49d-2740-52a6-ae65-776159e0e7da` (`LOG-OUTPUT-NOT-AVAILABLE`).
+Unexpected objects: **none**. No observations, no screenshots, **0 Storage objects**, 0 rows with the
+forged-row ID prefix `f0000000-`. Existing users, passwords and rows were not touched
+(`auth.users` hash and all 10 existing tables unchanged).
+
+**Passed**
+- Session upload through the real agent; analysis uploaded after clock-out. Persisted values equal
+  the agent's: 3 crashes, 6 errors for the approved app, coverage 1.0 over 25.5 s; the two entries written
+  before clock-in were not counted. Scan of all analysis rows: no hostname (compared with the stored
+  device hostname), no canary, path, URL or raw message.
+- Reads (46): C sees exactly its own rows in the 2 new and 10 existing tables; D (same tenant and workspace)
+  and E (other tenant) see none of C's or A's rows; anonymous gets 401 everywhere.
+- UPDATE/DELETE attempts (98) by D, E and anonymous against C's rows and A's existing rows in
+  `analysis_*`, `work_sessions`, `session_events`, `telemetry_samples`, `observations`, `screenshots`,
+  `devices`, `employees`, `workspace_members`: no row returned or changed. Of 48 updates, 22 affected zero
+  rows (RLS) and 26 were refused (403/401); all 50 deletes refused or zero rows (C cannot delete its own
+  analysis rows either: no DELETE privilege). A zero-row response was not accepted as proof: after
+  all phases every one of the 14 compared table hashes equals the snapshot taken before the attacks,
+  including `analysis_findings` once the single intentional change was reversed; with the pre-restore
+  difference limited to one field of one row.
+- Forged inserts, all refused and none created (verified by absence of any `f0000000-` row): D and E posting
+  windows/findings as C or onto C's session, window or finding ids by upsert; C forging another employee's
+  device, another tenant, another workspace, another employee's session, another employee id, an invalid
+  `scope`, a finding with a foreign session or workspace, a non-`LOG-` rule id, a `kind` of `score`;
+  anonymous inserts and upserts. C rebinding its own window to another session, device, employee, tenant or
+  scope, and its own finding to another session, employee, workspace, tenant, a non-existent window,
+  a non-`LOG-` rule or a `score` kind: all refused. Counts: 24 + 14 refusals.
+- Replay (reported separately from access control): C re-sent its 2 windows and 3 findings by id with
+  `merge-duplicates`: no duplicates, values identical.
+- Privileges, by `has_table_privilege`, not by a destructive operation: on the new tables
+  `authenticated` holds only INSERT, SELECT, UPDATE; `anon` holds nothing; no DELETE, TRUNCATE, REFERENCES,
+  TRIGGER or MAINTAIN for either. Existing tables: no client TRUNCATE or DELETE (as before).
+- Advisors after the change: security unchanged (one existing warning, leaked-password protection off);
+  no new performance finding other than "unused index" on the new, empty tables.
+
+**Permitted by design (not a failure; the test expectation was wrong)**
+Moving a finding to another window of the same session, employee, workspace and tenant. Observed live: C
+re-pointed finding `27591916-…` from its window to its session-summary window. Contract check: the policy and
+the documented relationships are met (same session/employee/workspace/tenant; the windows share the session's
+device; the contract defines no rule-to-scope pairing and no relation between a finding's time range and its
+window's). Classified as an owner edit. Restored by C's own sign-in with a conditional update (id **and** the
+expected current `window_id`): one row, only `window_id` changed back to
+`4e9d1eec-4565-5162-8bc3-e07aaf0158d2`. The table has no `updated_at` and no triggers, so no audit
+timestamp changed. Table hash then equalled the pre-test hash.
+
+**Not run / not covered**
+- A genuine non-`adm` account (still the stand-in test only); browser login (none exists; sign-in is email
+  and password); Windows and macOS.
+- Live forged **inserts into the existing tables** (for example D posting a session for C); the live run covered
+  existing tables for reads, updates and deletes only. Those inserts are covered by the local
+  `same_workspace_isolation.sql`, not by this live run.
+- Storage cross-access (no objects were created in this run); a live check with the system journal;
+  open-session upload (delayed by design); `anon` privilege cleanup below.
+
+**Observation, pre-existing, not changed:** `anon` and `authenticated` hold MAINTAIN (and `anon` also
+REFERENCES and TRIGGER) on all 10 existing application tables, from the project's default privileges.
+MAINTAIN allows VACUUM, ANALYZE, REINDEX, CLUSTER and LOCK TABLE; PostgREST does not expose those statements.
+The new tables do not have it. Revoking it from the old tables needs its own approved migration.
+
+**Cleanup:** agent and test processes, the private keyring session and the synthetic X display were stopped;
+the plaintext credential files were deleted. Database fixtures and rows stay.
 
 ## Pending (not verified)
 | Item | Blocked on |
@@ -72,7 +169,8 @@ deterministic rules, encrypted persistence, upload, CLI (`keyring monitor`,
 | Windows runtime | a Windows machine |
 | macOS runtime, incl. screen-recording permission | a Mac |
 | Migration filename reconciliation (`0001`–`0004`) | approval; not performed |
-| Apply `20261202145926_analysis_windows_findings.sql`, then a live analysis upload | approval; passes locally |
+| Live inserts by a same-workspace peer into the existing tables; Storage cross-access | not run live (local SQL covers inserts) |
+| Revoke MAINTAIN/REFERENCES/TRIGGER from `anon`/`authenticated` on the 10 older tables | its own approved migration |
 | Non-`adm` account check of the journal sources | a second ordinary account on a real machine (none here; no sudo) |
 
 ## Changes after the closeout (2026-12-02, local only; nothing remote)

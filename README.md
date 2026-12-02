@@ -182,7 +182,7 @@ resumes an unacknowledged session.
 
 ## 7. Supabase setup
 
-State on 2026-12-02: all five migrations **applied**; private `evidence` bucket;
+State on 2026-12-02: all six migrations **applied** (the sixth, `20261202145926`, adds the log-analysis tables); private `evidence` bucket;
 synthetic test data kept (`supabase/FIXTURES.md`). Sign-in is **email and
 password only**; there is no browser or OAuth sign-in. Do not run
 `supabase db push`: repository filenames do not yet match the recorded
@@ -252,7 +252,7 @@ For a new project, apply the migrations in numeric order first. Never apply
 | `... secret-tool ... not available` | install `libsecret-tools` |
 | `sync: AUTH_REQUIRED` | `keyring login` |
 | `sync: BLOCKED` | check membership and server policies |
-| `partial` that never completes | are all migrations applied? (analysis needs `20261202145926`, not yet applied) |
+| `partial` that never completes | are all migrations applied? (analysis needs `20261202145926`, applied to the project on 2026-12-02) |
 | `log monitoring: ... PERMISSION_DENIED` | the account cannot read that journal; join `adm` (your decision) or use `logs.sources=user` |
 | `log monitoring: ... UNAVAILABLE` | `journalctl` missing or this OS is not supported yet |
 | `collection paused until acknowledged` | `keyring recover`, or clock out |

@@ -32,7 +32,7 @@
 - [x] B: deterministic rules, windows (5 s refresh, 60 s final, partial at break/clock-out/stop), explainable findings, no score.
 - [x] C: encrypted local persistence, outbox upload (delayed until clock-out), migration and RLS tests (local only).
 - [x] D: `keyring monitor` / `keyring findings`, window controls, docs.
-- [ ] Apply the migration remotely and verify a live upload (approval).
+- [x] Apply the migration remotely (`20261202145926`) and verify a live upload and isolation (partly: see `status.md` for what was not run).
 - [ ] Open-session upload (needs an uploader for open sessions).
 - [ ] Windows Event Log and macOS unified-log adapters.
 - [ ] Manager view of these results (Phase 3).

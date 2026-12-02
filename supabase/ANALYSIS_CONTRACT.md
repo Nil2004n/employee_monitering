@@ -1,7 +1,7 @@
 # Log analysis: result schema and data contract
 
 Version `log-rules/1`. Migration `20261202145926_analysis_windows_findings.sql`
-(**prepared and tested locally; not applied to any remote project**).
+(**applied 2026-12-02 to project `peicgddznzeumuftieok`; verified locally and live as recorded in `status.md`**).
 
 ## What this is
 While a work session is **RUNNING** and the employee has turned log monitoring
@@ -66,6 +66,19 @@ duplicates and a replay never double-counts.
 | `evidence_quality` | `sufficient` (coverage >= 0.9 and complete), `limited` (>= 0.5), `insufficient`. Rule-based; **not a probability** |
 | `evidence`, `coverage` | the supporting counts/values and the input coverage |
 | `explanation`, `limitations` | fixed-template plain language; at most 1000 characters each |
+
+## What the server enforces, and what the owner may still edit
+Enforced for every insert and update (restrictive policies, tested live with ordinary client tokens): the
+window's session, employee, workspace, tenant **and device** must equal the session's own; a finding's
+window must have the same session, employee, workspace and tenant as the finding; `scope`, `kind`,
+`dimension`, `severity`, `evidence_quality` take only the listed values; rule ids look like `LOG-...`;
+text and JSON sizes are capped; clients can neither delete nor truncate.
+**Not enforced, and owner-editable:** the employee can rewrite any column of their own rows that still
+satisfies the above, including `measurements`, `coverage`, `explanation` and `severity`, and can attach a
+finding to another window of the same session (observed and classified as permitted on 2026-12-02). The
+server does not tie a rule to a scope, a finding's time range to its window's, or counts to events. These
+rows are **device-reported and owner-editable: they are not immutable and not tamper-proof**, and no claim of
+integrity is made.
 
 ## What is deliberately absent
 No productivity score, rank, or "efficiency %". Low CPU, idle time or missing logs

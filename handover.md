@@ -35,7 +35,7 @@ Before using the Supabase CLI against the project:
 
 ## Awaiting approval (prepared, not performed)
 - The file rename in item 7.
-- One remote fixture for live same-workspace isolation.
+- Cleanup of the new synthetic data (`supabase/FIXTURES.md`, "Added for the analysis check").
 - Deleting the synthetic data (`supabase/FIXTURES.md`); currently kept.
 
 ## Deferred improvements (not blocking)
@@ -60,7 +60,7 @@ See `supabase/ANALYSIS_CONTRACT.md`. Entry points: `analysis/AnalysisWorker`
 (gating, windows, persistence), `analysis/JournalSource` (adapter),
 `analysis/Rules`, `AppContext.onSessionClosed` (finalizes before the outbox
 snapshot, so upload cannot race it), `Uploader.uploadAnalysis`. Migration
-`20261202145926` is unapplied. Rules to keep: no score or ranking, no inference
+`20261202145926` is **applied** (2026-12-02) and the live checks are in `status.md`. Rules to keep: no score or ranking, no inference
 from low CPU or missing logs, raw text never leaves `JournalSource`/the parser,
 new approved identifiers only by the employee's config.
 

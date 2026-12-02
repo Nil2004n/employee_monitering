@@ -87,3 +87,31 @@ telemetry_samples, session_events → work_sessions → devices →
 workspace_members → employees → workspaces → tenants → the two Auth users
 (through the Auth admin interface, which removes identities and sessions).
 Re-take the inventory first: anything added later is not listed here.
+
+## Added for the analysis check (2026-12-02; kept, not deleted)
+Synthetic, `example.com`. Passwords were generated locally for this run and deleted afterwards; existing
+users' passwords were not changed. Migration `20261202145926` created the empty tables `analysis_windows` and
+`analysis_findings`.
+
+| Table | IDs |
+|---|---|
+| `auth.users` | C `c0000000-0000-4000-8000-000000000001`, D `d0000000-0000-4000-8000-000000000001`, E `e0000000-0000-4000-8000-000000000001` (`xyz-live-c@`, `-d@`, `-e@example.com`) |
+| `auth.identities` (email) | C `11d97bc6-73fc-4ad3-a8cb-84402c3aef92`, D `4ccc69da-dcec-445c-83e6-ee044a9bbcf9`, E `43f25c68-ecc9-4cc6-9a68-552c4e002872` |
+| `tenants` | E `e0000000-0000-4000-8000-000000000002` |
+| `workspaces` | E `e0000000-0000-4000-8000-000000000003` (`TEST-WS-E`) |
+| `employees` | C `c0000000-0000-4000-8000-000000000004`, D `d0000000-0000-4000-8000-000000000004` (both in tenant A / `TEST-WS`), E `e0000000-0000-4000-8000-000000000004` |
+| `workspace_members` | (`a0000000-0000-4000-8000-000000000003`, C), (same, D), (`e0000000-0000-4000-8000-000000000003`, E) |
+| `devices` | `478ec26d-2878-42ba-a08f-37f86356493f` (C; hostname column holds the test machine's host name) |
+| `work_sessions` | `999db37a-3f09-400f-a886-65953b4f125e` (C, `TEST-WS`) |
+| `session_events` | `f4f69208-9daf-4c3c-ae90-6c3d4c95854b`, `226d553d-663a-4c7f-94dc-934cb999f5dc` |
+| `telemetry_samples` | `0488a2d2-065a-4238-acaa-5dc251707a23` `3504870e-f30e-4b8b-b178-8df7b9f4df98` `6d469739-3d87-4081-9b31-8dd8d6ae024f` `713ff587-ed3a-43da-9aab-c9da48726f05` `99098af2-7fce-477b-8cfc-c81a45d12c26` |
+| `analysis_windows` | `4e9d1eec-4565-5162-8bc3-e07aaf0158d2`, `ea83a2a5-2aee-5f72-802a-02b1a94ef4db` |
+| `analysis_findings` | `27591916-2dce-544c-a844-9883fada6fec`, `c22f40e3-c56a-5f42-bfa1-8784eaeac64d`, `ec5ea49d-2740-52a6-ae65-776159e0e7da` |
+
+No observations, no screenshots, no Storage objects. Totals now: 5 users (plus the real account), 4 devices,
+5 sessions, 16 events, 45 telemetry rows, 8 screenshots, 4 observations, 8 Storage objects, 2 analysis
+windows, 3 findings.
+
+Cleanup of this set (only with approval, scoped to the IDs above, never by table): `analysis_findings` →
+`analysis_windows` → telemetry, events → session → device → `workspace_members` → employees → workspace E →
+tenant E → the three Auth users through the Auth admin interface. Re-take the inventory first.
