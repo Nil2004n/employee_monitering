@@ -319,8 +319,12 @@ public final class StatusReport {
                 + " · " + a.get("eventsProcessed") + " processed · " + a.get("droppedEvents") + " dropped · "
                 + a.get("windowsFinalized") + " windows · coverage "
                 + (a.get("coverageRatio") instanceof Number c ? Math.round(c.doubleValue() * 1000) / 10.0 + "%" : "n/a"));
-        line(out, "  analysis uploads", m.get("analysisWindowsPending") + " windows waiting, "
-                + m.get("analysisWindowsConfirmed") + " confirmed since the agent started");
+        if (m.get("analysisWindowsPending") != null) {
+            line(out, "  analysis uploads", m.get("analysisWindowsPending") + " windows waiting, "
+                    + m.get("analysisWindowsConfirmed") + " confirmed since the agent started");
+        } else {
+            line(out, "  analysis uploads", "unknown: local evidence storage is not available");
+        }
         if (a.get("findings") instanceof java.util.List<?> fs) {
             if (fs.isEmpty()) {
                 line(out, "  findings", "none (device logs only; no productivity assessment is made)");

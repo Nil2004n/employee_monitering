@@ -29,6 +29,36 @@ deterministic rules, encrypted persistence, upload, CLI (`keyring monitor`,
   agent idles near 0.25% of a core. Whole-process figures during the run (about 2.5%)
   are dominated by collectors and upload, not by analysis. RSS 69 MB idle to 100 MB
   after a run and upload; not attributed to analysis (JIT and upload buffers).
+- **Final verification, local real-machine checks (2026-12-02):**
+  - *Preflight (read-only):* project ref `peicgddznzeumuftieok`
+    (`https://peicgddznzeumuftieok.supabase.co`; the display name is not available to the
+    tools used here). Remote history = 5 versions `20261130115433`, `…115448`, `…115503`,
+    `…115516`, `20261130121006`; all prerequisites of the new migration are present.
+    All 7 schema-fingerprint hashes of the live project equal a local build of those 5
+    migrations. Remote is PostgreSQL 17.12; the local tests ran on 18.4.
+  - *Non-adm account:* **pending.** This machine has one account (`kali`, in `adm` and
+    `sudo`; `sudo` needs a password). No group was added or removed. Substitute run: the
+    real `journalctl` against journal files this user cannot read ("No journal files were
+    opened due to insufficient permissions", exit 1). The packaged agent showed both
+    sources `PERMISSION_DENIED`, coverage 0%, evidence `insufficient`, findings
+    `LOG-SOURCE-UNAVAILABLE` and `LOG-COVERAGE-INCOMPLETE`, and 0 events counted although a
+    readable crash was written. A missing `journalctl` showed `UNAVAILABLE` the same way.
+    Missing access never appeared as zero errors or complete coverage. This does not
+    replace a test as a genuine non-`adm` user.
+  - *Monitoring dialog (synthetic Xvfb desktop, real packaged window, clicks by xdotool):*
+    open -> disclosure text matched the configured source and approved app; **Cancel** ->
+    nothing persisted, agent OFF; open -> **OK** -> `monitoring.json` `enabled=true`,
+    `disclosure=log-monitoring/1`; clock-in by clicking the window; **Turn off** ->
+    persisted `enabled=false` at once, session unaffected; an event written while off was
+    not ingested; **re-enable** (dialog, OK) -> 0 events counted for the disabled period;
+    a new event counted; clock-out by clicking. Server-side (mock) totals: 2 crashes
+    (first running period + after re-enable), none for events written before clock-in or
+    while disabled; no canary strings in uploaded rows. The window's status text matched
+    the agent's at each step. Cosmetic: the disclosure's hard line breaks wrap oddly in
+    the dialog.
+  - *Defect found and fixed:* `keyring monitor status` printed `null windows waiting`
+    when local evidence storage was unavailable; it now says so. 186/186 tests pass.
+  - *Not done yet:* migration apply and the live check (awaiting approval).
 - **Limits:** results upload after clock-out only (delayed by decision); an
   employee can inject journal entries, so findings are not tamper-proof; approved
   application names match exactly.
@@ -43,6 +73,7 @@ deterministic rules, encrypted persistence, upload, CLI (`keyring monitor`,
 | macOS runtime, incl. screen-recording permission | a Mac |
 | Migration filename reconciliation (`0001`–`0004`) | approval; not performed |
 | Apply `20261202140000_analysis_windows_findings.sql`, then a live analysis upload | approval; passes locally |
+| Non-`adm` account check of the journal sources | a second ordinary account on a real machine (none here; no sudo) |
 
 ## Changes after the closeout (2026-12-02, local only; nothing remote)
 - Renamed the product from `xyz` to **KeyRing**: command `keyring` (window
