@@ -12,8 +12,9 @@ Before real employees use it:
    not yet been created and used end to end through the application.
 2. Each target OS other than Linux/X11 is unrun.
 3. Data retention, disclosure and consent are undecided.
-4. Open sign-up and the unused GitHub provider are still enabled on the project
-   (dashboard actions, README §7).
+4. The GitHub provider is still enabled on the project (dashboard action,
+   README §7). Open sign-up is intentionally left for the Phase 3 employee
+   sign-up page; this tool has sign-in and clock-in only.
 
 Before Phase 3 manager features:
 5. No manager role or read policies exist.

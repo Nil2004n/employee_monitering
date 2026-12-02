@@ -174,11 +174,14 @@ migration versions (`status.md`).
 ### Create an employee (human actions)
 1. Dashboard → Authentication → Users → **Add user** → *Create new user*: enter
    an email and a password and tick **Auto Confirm User**.
-2. Recommended: Authentication → Sign In / Providers → turn **off** "Allow new
-   users to sign up", and switch off every provider except Email (for example
-   GitHub, if you enabled it earlier). The project's public settings showed
-   sign-up open on 2026-12-02. A self-registered account has no workspace and
-   so sees no data, but it is clutter and an unneeded door.
+2. Authentication → Sign In / Providers: switch off every provider except
+   Email (GitHub in particular; also delete the GitHub OAuth app and clear its
+   secret in Supabase). **Sign-up is deliberately left as it is**: registering
+   employees is the job of the employee web page planned for the next phase.
+   This tool only signs in and clocks in; it has no registration. Until that
+   page exists, an account someone self-registers has no workspace and so sees
+   no data, but it is clutter; turn "Allow new users to sign up" off if you do
+   not want any, and create employees in the dashboard (step 1).
 3. Give that user a workspace (SQL Editor; change the email, run once):
    ```sql
    with t as (insert into tenants(name) values ('Dev') returning id),
@@ -203,7 +206,8 @@ migration versions (`status.md`).
    `config/keyring.sample.properties` with the project URL and the
    **publishable** key (`make config SUPABASE_URL=... SUPABASE_KEY=...`).
 
-An account that was created earlier through GitHub or Google has no password.
+An account that was created earlier through GitHub or Google has no password,
+and once that provider is off it cannot sign in again.
 Either create a new user as above, or open that user in the dashboard and use
 *Send password recovery*. A sign-in already stored on a machine keeps working.
 
@@ -240,6 +244,9 @@ For a new project, apply the migrations in numeric order first. Never apply
 | `profile path is too long` | choose a shorter `KEYRING_HOME` |
 
 ## 9. Not included
+
+Sign-up and account management (the employee web page, next phase): this tool
+only signs in (`keyring login`) and clocks in and out.
 
 Manager or employee websites, workspace administration, Git/project
 integrations, analytics, billing, signing, notarization, installers and

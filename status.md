@@ -11,7 +11,7 @@ or that no remote writes were made.
 | Item | Blocked on |
 |---|---|
 | Email sign-in with a real (non-test) account, then membership, refresh and upload through the application | a password for the real account (or a new user) and a workspace row (README §7; remote write) |
-| Disable open sign-up and unused sign-in providers | dashboard action by the owner |
+| Disable the GitHub provider (and delete its OAuth app) | dashboard action by the owner (no tool available here can change it) |
 | Live isolation between two employees of one workspace | approval to create one more remote fixture (passes locally) |
 | Windows runtime | a Windows machine |
 | macOS runtime, incl. screen-recording permission | a Mac |
@@ -46,8 +46,9 @@ or that no remote writes were made.
 - Migration history: five rows, the last `20261130121006_revoke_client_truncate`.
   Client TRUNCATE grants: 0. Security advisor: only leaked-password protection.
 - Providers (public settings): email on, GitHub **on**, Google off; sign-up
-  **open** (`disable_signup=false`). Recommended in the dashboard: turn sign-up
-  off and switch off GitHub (README §7). Not done.
+  **open** (`disable_signup=false`). Decision by the owner (2026-12-02): disable
+  GitHub; leave sign-up for the Phase 3 employee sign-up page, since the tool
+  offers only sign-in and clock-in. GitHub not yet disabled (README §7).
 - A third Auth user exists that is **not a test fixture**: created through the
   application's GitHub sign-in on 2026-11-30, no password, no employee row, so
   no workspace and no uploads. It is the owner's real account: do not delete.
