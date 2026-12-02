@@ -1,7 +1,7 @@
 # status.md — Phase 2 closed out 2026-11-30
 
 **PHASE 2: IMPLEMENTATION COMPLETE; LINUX AND LIVE UPLOAD PATH VERIFIED;
-BROWSER LOGIN, SAME-WORKSPACE LIVE ISOLATION AND WINDOWS/macOS PENDING.**
+REAL-ACCOUNT SIGN-IN, SAME-WORKSPACE LIVE ISOLATION AND WINDOWS/macOS PENDING.**
 
 Everything above the "Historical records" line is current. It supersedes every
 older statement below that the project is empty, that migrations are unapplied,
@@ -10,11 +10,49 @@ or that no remote writes were made.
 ## Pending (not verified)
 | Item | Blocked on |
 |---|---|
-| Real browser login, then membership, refresh and upload through it | GitHub provider disabled (re-checked at closeout); setup in README §7 |
+| Email sign-in with a real (non-test) account, then membership, refresh and upload through the application | a password for the real account (or a new user) and a workspace row (README §7; remote write) |
+| Disable open sign-up and unused sign-in providers | dashboard action by the owner |
 | Live isolation between two employees of one workspace | approval to create one more remote fixture (passes locally) |
 | Windows runtime | a Windows machine |
 | macOS runtime, incl. screen-recording permission | a Mac |
 | Migration filename reconciliation (`0001`–`0004`) | approval; not performed |
+
+## Changes after the closeout (2026-12-02, local only; nothing remote)
+- Renamed the product from `xyz` to **KeyRing**: command `keyring` (window
+  `keyring-ui`), Java package `com.keyring`, profile `~/.keyring-agent`,
+  `keyring.properties`, `KEYRING_HOME`, unit `keyring-agent.service`, key store
+  service `keyring-agent`, encrypted-file marker `KRG1`. The synthetic Supabase
+  accounts keep their `xyz-live-` names; applied migrations were not edited.
+- Short commands: `keyring start|stop|restart|ui|logs`, `clock-in CODE`,
+  `break REASON`; `stop` now waits for the agent to exit.
+- `Makefile`: `make start|stop|status|login|clock-in|...`, `make keyring`
+  (installs `secret-tool`), `make link` (user) and `make install` (system-wide).
+  Guards refuse rebuilds or installs while an agent runs.
+- Sign-in is **email and password only** (`keyring login you@example.com`,
+  hidden prompt, `--password-stdin`, or the window's form). Browser/OAuth code,
+  PKCE, the loopback listener and the provider/redirect settings were removed.
+- Fixed: `keyring ui` opened no window (packaged launchers must not inherit
+  `_JPACKAGE_LAUNCHER`); `status` crashed on an unreachable display; tests read
+  the developer's real profile (now isolated); a stored sign-in is no longer
+  described as plaintext.
+- Verification: `mvn -B clean test` 129/129; `sh supabase/tests/run_local.sh`
+  passes; rebuilt package exercised on temporary profiles (start/stop/restart,
+  break text with shell metacharacters, window, install into a temporary prefix,
+  wrong password against the real project, hidden prompt in a pseudo-terminal).
+- Not verified: a successful email sign-in typed into the application with a
+  real account (none exists yet); the install into the real `/opt`.
+
+## Live project observed read-only (2026-12-02)
+- Migration history: five rows, the last `20261130121006_revoke_client_truncate`.
+  Client TRUNCATE grants: 0. Security advisor: only leaked-password protection.
+- Providers (public settings): email on, GitHub **on**, Google off; sign-up
+  **open** (`disable_signup=false`). Recommended in the dashboard: turn sign-up
+  off and switch off GitHub (README §7). Not done.
+- A third Auth user exists that is **not a test fixture**: created through the
+  application's GitHub sign-in on 2026-11-30, no password, no employee row, so
+  no workspace and no uploads. It is the owner's real account: do not delete.
+  It is evidence that the browser sign-in completed once live (token exchange,
+  encrypted storage); the flow has since been removed.
 
 ## Remote changes made on 2026-11-30
 Authorization: the owner's instruction "apply migrations 0001-0004 to Supabase
@@ -62,21 +100,23 @@ Verified after applying:
 - [x] Cross-tenant and anonymous isolation: 46/46; earlier sessions intact.
 - [x] Local: `run_local.sh` passes with all migrations (69 PASS, 7 EDIT,
       3 LIMIT).
-- Not re-run: server sign-out/revocation, browser login, same-workspace live
+- Not re-run: server sign-out/revocation, same-workspace live
   check. TRUNCATE refusal was checked remotely by privilege lookup only, not by
   attempting it.
 - Security advisor unchanged (leaked-password protection only).
 
 ## Live checks performed (first run)
 Sign-in used the EMAIL password grant from a test harness, handed to the agent
-over its normal local channel. The app itself offers only browser OAuth.
+over its normal local channel. At that time the application offered only browser
+OAuth; email and password sign-in was added afterwards and OAuth removed
+(2026-12-02), so this harness login is now the same request the application sends.
 
 - [x] Membership lookup and workspace binding with a real token.
 - [x] Real token refresh (agent given an expired token; server rotated it).
 - [x] Packaged agent session: 5 events and times match local to the millisecond.
 - [x] 19/19 telemetry rows; none during the break.
 - [x] 3/3 screenshots (synthetic display): row and object sizes and sha256 match;
-      `xyz fetch-shot` verified; local evidence removed after confirmation.
+      `KeyRing fetch-shot` verified; local evidence removed after confirmation.
 - [x] Observation upload (GPU "unsupported" from the agent; nested synthetic
       data from the harness).
 - [x] Unreachable server keeps records; replay of an identical pending session
@@ -87,7 +127,7 @@ over its normal local channel. The app itself offers only browser OAuth.
       object read/write/list denied; no public URL; owner cannot delete.
 - [x] Server sign-out → refresh rejected → AUTH_REQUIRED, session kept pending.
 
-Not covered live: browser login, a real network drop during upload,
+Not covered live: a sign-in typed into the application by a real user, a real network drop during upload,
 same-workspace isolation. The harness that ran these checks is not in the repo.
 
 ## Proposed live same-workspace check (needs approval; nothing created)
@@ -115,8 +155,8 @@ REFERENCES, TRIGGER, MAINTAIN. `service_role` holds no SELECT/INSERT/UPDATE/
 DELETE on the application tables.
 
 ## Local tests
-- `mvn -B clean test` at closeout → 132 run, 0 failures (no application code
-  changed since).
+- `mvn -B clean test` at closeout → 132 run, 0 failures at closeout; 129 run, 0 failures after
+  the 2026-12-02 changes below.
 - `sh supabase/tests/run_local.sh` → TRUNCATE 11/11 tables without `0005`,
   0/11 with it; same-workspace suite 69 PASS, 7 EDIT, 3 LIMIT either way. Local
   stubs stand in for Supabase's auth, storage and API layers.
@@ -142,20 +182,20 @@ foreign keys (INFO); 18 policies re-evaluate `auth.uid()` per row (WARN).
 ## Platform and test matrix
 | Platform | Unit/integration | Agent | Screenshots | Key store | Package | Autostart |
 |---|---|---|---|---|---|---|
-| Kali 2026.2 x86_64, X11 (Xvfb for captures) | 132/132 | pass | pass (synthetic) | real, isolated | pass | files verified; transient unit pass; real login NOT run |
+| Kali 2026.2 x86_64, X11 (Xvfb for captures) | 129/129 | pass | pass (synthetic) | real, isolated | pass | files verified; transient unit pass; real login NOT run |
 | Linux Wayland | status logic only | not run | reported unsupported | - | - | - |
 | Linux aarch64 | - | not run | - | - | profile only | - |
 | Windows | command/parse logic only, on Linux | NOT RUN | NOT RUN | NOT RUN | NOT RUN | file content only |
 | macOS x86_64/arm64 | command/parse logic only, on Linux | NOT RUN | NOT RUN | NOT RUN | NOT RUN | file content only |
 
 Command: `JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 mvn -B test`
-(Maven 3.10.0, JDK 21.0.11-ea) → 132 run, 0 failures, 0 errors, 0 skipped.
+(Maven 3.10.0, JDK 21.0.11-ea) → 129 run, 0 failures, 0 errors, 0 skipped (2026-12-02).
 
 ## Platform checks still to run (each on a real machine)
 1. `mvn test`, `java scripts/Package.java`; start the packaged agent.
 2. clock-in → status → close window → samples continue → kill agent → restart →
    paused → `recover` → clock-out.
-3. `xyz status` shows encryption on; files under `screenshots/` start `XYZ1`.
+3. `KeyRing status` shows encryption on; files under `screenshots/` start `KRG1`.
    Repeat with the key store locked.
 4. Screenshot with each display selected; on macOS with Screen Recording
    permission both granted and denied.
@@ -185,6 +225,13 @@ Command: `JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 mvn -B test`
 ---
 
 # Historical records (superseded where they conflict with the above)
+
+Browser (OAuth) sign-in existed first, for GitHub and briefly Google; it was
+removed on 2026-12-02 and email and password is the only sign-in. References to
+browser sign-in, GitHub or the redirect URL below are historical.
+
+The product was later renamed from `xyz` to KeyRing; the records below keep
+the names in use when they were written.
 
 ## Milestone E — independent agent: implemented, demonstrated on Linux (2026-11-30)
 Behaviour:

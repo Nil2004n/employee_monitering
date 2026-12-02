@@ -16,7 +16,7 @@ import java.util.stream.Stream;
  *
  *   java scripts/Package.java
  *
- * No installer, signing or notarization. Output: dist/xyz-agent-VERSION-OS-ARCH/
+ * No installer, signing or notarization. Output: dist/keyring-agent-VERSION-OS-ARCH/
  * plus an archive of it. Nothing outside target/ and dist/ is changed.
  */
 public class Package {
@@ -33,7 +33,7 @@ public class Package {
             throw new IllegalStateException("run from the repository root");
         }
         String pom = Files.readString(root.resolve("pom.xml"));
-        String version = pom.split("<artifactId>xyz-agent</artifactId>")[1]
+        String version = pom.split("<artifactId>keyring-agent</artifactId>")[1]
                 .split("<version>")[1].split("</version>")[0].trim();
         String os = WINDOWS ? "windows" : MAC ? "macos" : "linux";
         String arch = System.getProperty("os.arch").replace("amd64", "x86_64");
@@ -43,8 +43,8 @@ public class Package {
         Path input = root.resolve("target/package-input");
         run(root, mvn, "-q", "dependency:copy-dependencies", "-DincludeScope=runtime",
                 "-DoutputDirectory=" + input);
-        Files.copy(root.resolve("target/xyz-agent-" + version + ".jar"),
-                input.resolve("xyz-agent.jar"), StandardCopyOption.REPLACE_EXISTING);
+        Files.copy(root.resolve("target/keyring-agent-" + version + ".jar"),
+                input.resolve("keyring-agent.jar"), StandardCopyOption.REPLACE_EXISTING);
         // JavaFX goes on the module path; the empty platform-neutral jars are dropped.
         Path javafx = Files.createDirectories(input.resolve("javafx"));
         try (Stream<Path> jars = Files.list(input)) {
@@ -58,27 +58,27 @@ public class Package {
             }
         }
 
-        Path ui = root.resolve("target/xyz-ui.properties");
-        Files.writeString(ui, "main-class=com.xyz.ui.MainApp\n"
+        Path ui = root.resolve("target/keyring-ui.properties");
+        Files.writeString(ui, "main-class=com.keyring.ui.MainApp\n"
                 + "java-options=--enable-native-access=javafx.graphics "
                 + "--module-path=$APPDIR/javafx --add-modules=javafx.controls\n"
                 + (WINDOWS ? "win-console=false\n" : ""));
 
-        String name = "xyz-agent-" + version + "-" + os + "-" + arch;
+        String name = "keyring-agent-" + version + "-" + os + "-" + arch;
         Path dist = root.resolve("dist");
         Path staging = root.resolve("target/app-image");
         delete(staging);
         delete(dist.resolve(name));
         Files.createDirectories(dist);
         List<String> jpackage = new ArrayList<>(List.of(tool("jpackage"),
-                "--type", "app-image", "--name", "xyz", "--dest", staging.toString(),
-                "--input", input.toString(), "--main-jar", "xyz-agent.jar",
-                "--main-class", "com.xyz.cli.Main",
+                "--type", "app-image", "--name", "keyring", "--dest", staging.toString(),
+                "--input", input.toString(), "--main-jar", "keyring-agent.jar",
+                "--main-class", "com.keyring.cli.Main",
                 "--app-version", version.replaceAll("-.*", "").replaceFirst("^0\\.", "1."),
                 "--add-modules", MODULES,
                 // Keeps bin/java: the agent is started with the bundled runtime.
                 "--jlink-options", "--strip-debug --no-man-pages --no-header-files",
-                "--add-launcher", "xyz-ui=" + ui));
+                "--add-launcher", "keyring-ui=" + ui));
         if (WINDOWS) {
             jpackage.add("--win-console");
         }
@@ -90,16 +90,16 @@ public class Package {
         }
         Path out = Files.createDirectories(dist.resolve(name));
         Files.move(image, out.resolve(image.getFileName()));
-        Files.copy(root.resolve("config/xyz.sample.properties"),
-                out.resolve("xyz.sample.properties"));
-        String launcher = MAC ? "xyz.app/Contents/MacOS/xyz" : WINDOWS ? "xyz\\xyz.exe"
-                : "xyz/bin/xyz";
+        Files.copy(root.resolve("config/keyring.sample.properties"),
+                out.resolve("keyring.sample.properties"));
+        String launcher = MAC ? "keyring.app/Contents/MacOS/keyring" : WINDOWS ? "keyring\\keyring.exe"
+                : "keyring/bin/keyring";
         Files.writeString(out.resolve("README.txt"), """
-                xyz agent %s - %s %s development package (unsigned, not an installer)
+                KeyRing agent %s - %s %s development package (unsigned, not an installer)
                 Bundled Java runtime; no system Java needed.
 
                 Command line : %s
-                Window       : the xyz-ui launcher beside it
+                Window       : the keyring-ui launcher beside it
 
                 Install  : move this folder to a permanent location, then
                            <launcher> agent install     (start at login)
@@ -108,7 +108,7 @@ public class Package {
                 Upgrade  : agent stop, replace this folder at the same path, agent start.
                 Uninstall: <launcher> agent stop && <launcher> agent uninstall, delete folder.
 
-                Settings, unsent records and sign-in live in ~/.xyz-agent and the OS key
+                Settings, unsent records and sign-in live in ~/.keyring-agent and the OS key
                 store. Upgrade and uninstall never delete them. Do not remove either while
                 records are waiting to upload; see the repository README.
                 Linux needs libsecret-tools and an unlocked desktop keyring; X11 session.

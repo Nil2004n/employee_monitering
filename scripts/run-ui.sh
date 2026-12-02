@@ -5,4 +5,4 @@ cd "$(dirname "$0")/.."
 . scripts/classpath.sh
 exec "$JAVA" --enable-native-access=javafx.graphics --module-path "$CP" \
   --add-modules javafx.controls,javafx.graphics,javafx.base \
-  -cp "$CP" com.xyz.ui.MainApp "$@"
+  -cp "$CP" com.keyring.ui.MainApp "$@"

@@ -1,5 +1,6 @@
 target/
 *.class
+keyring.properties
 xyz.properties
 .DS_Store
 dependency-reduced-pom.xml
@@ -12,5 +13,7 @@ dist/
 auth.json
 auth.enc
 *.key
+.keyring-agent/
 .xyz-agent/
 .claude/settings.local.json
+key.txt

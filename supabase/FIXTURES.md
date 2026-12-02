@@ -5,6 +5,11 @@ Inventory taken read-only on 2026-11-30, extended after the post-`0005` re-run. 
 repository; the passwords were deleted locally after the checks.
 "A" and "B" are the employees of two different tenants.
 
+## Not a fixture
+Auth user `5bf8293b-77bf-4c6c-ab6a-bb86f83f8824` (created 2026-11-30 through
+GitHub sign-in, no password, no employee row) is a real account. It is not
+listed below and must be excluded from any cleanup.
+
 ## Identity and organization rows
 | Table | A | B |
 |---|---|---|

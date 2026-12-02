@@ -7,21 +7,29 @@ intentionally untracked. **Phase 3 has not been started.**
 
 ## Blockers
 Before real employees use it:
-1. Browser sign-in is unverified (enable GitHub, README §7). It is the only
-   sign-in the application offers.
+1. Sign-in (email and password only) has been verified live only with the
+   synthetic test users through a harness; a real, non-test employee account has
+   not yet been created and used end to end through the application.
 2. Each target OS other than Linux/X11 is unrun.
 3. Data retention, disclosure and consent are undecided.
+4. Open sign-up and the unused GitHub provider are still enabled on the project
+   (dashboard actions, README §7).
 
 Before Phase 3 manager features:
-4. No manager role or read policies exist.
-5. Employees can edit their own records (see below).
-6. A screenshot row may point at a colleague's object: validate that
+5. No manager role or read policies exist.
+6. Employees can edit their own records (see below).
+7. A screenshot row may point at a colleague's object: validate that
    `object_path` starts with the owner's auth UID and session, in the database,
    before any viewer trusts it.
 
 Before using the Supabase CLI against the project:
-7. Rename migration files `0001`–`0004` to the remote versions (`status.md`);
+8. Rename migration files `0001`–`0004` to the remote versions (`status.md`);
    no `db push` until `migration list` matches.
+
+## Day-to-day (see README)
+`make start`, then `keyring login you@example.com`, `keyring clock-in DEV-WS`,
+`keyring status`, `keyring clock-out`. Tests: `make test` (129) and
+`make db-test`. Package: `make package`; `make link` puts `keyring` on the PATH.
 
 ## Awaiting approval (prepared, not performed)
 - The file rename in item 7.
@@ -64,7 +72,7 @@ append-only audit of every change plus server receive times.
 - No silent resume after interruption; no invented coverage.
 - Delete local evidence only after server confirmation.
 - No plaintext fallback for tokens or evidence; never auto-replace a lost key.
-- Mock or harness results are not live or browser verification.
+- Mock or harness results are not live verification.
 - No remote writes without approval. Applied migrations are never edited.
 
 ## Server contract for Phase 3 (deployed 2026-11-30)
@@ -84,7 +92,8 @@ Tables: `tenants`, `workspaces`, `employees`, `workspace_members`, `devices`,
 
 ## Next steps
 1. Reconcile migration filenames.
-2. Enable GitHub; verify the browser flow with the real application.
+2. Create a real employee user, link a workspace (README §7), and verify
+   `keyring login`, upload and refresh with it. Disable open sign-up.
 3. Run the live same-workspace check and the Windows/macOS checklists.
 
 `0005` (client TRUNCATE revoke) was applied and the live upload and

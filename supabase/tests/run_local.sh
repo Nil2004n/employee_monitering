@@ -5,7 +5,7 @@
 set -e
 cd "$(dirname "$0")/.."
 PGBIN="${PGBIN:-/usr/lib/postgresql/18/bin}"
-WORK="$(mktemp -d /tmp/xyz-pg.XXXXXX)"   # short path: socket length limit
+WORK="$(mktemp -d /tmp/keyring-pg.XXXXXX)"   # short path: socket length limit
 trap '"$PGBIN/pg_ctl" -D "$WORK/data" -m immediate stop >/dev/null 2>&1; rm -rf "$WORK"' EXIT
 "$PGBIN/initdb" -D "$WORK/data" -U postgres -A trust >/dev/null
 "$PGBIN/pg_ctl" -D "$WORK/data" -o "-k $WORK -c listen_addresses=''" -l "$WORK/log" start >/dev/null

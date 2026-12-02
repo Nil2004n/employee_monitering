@@ -1,0 +1,298 @@
+package com.keyring.daemon;
+
+import com.keyring.agent.Session;
+import com.keyring.agent.SessionState;
+import com.keyring.auth.AuthState;
+import com.keyring.auth.Membership;
+import com.keyring.auth.SupabaseConfig;
+import com.keyring.collect.CollectorEngine;
+import com.keyring.collect.EvidenceStore;
+import com.keyring.collect.RobotScreenshots;
+import com.keyring.collect.ScreenshotProvider;
+import com.keyring.sync.AppContext;
+import com.keyring.sync.Outbox;
+import com.keyring.sync.Recovery;
+
+import java.io.IOException;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * One description of local state for every frontend. Built by the agent for
+ * its clients, and by the CLI itself when no agent is running. Read-only.
+ */
+public final class StatusReport {
+    private StatusReport() {}
+
+    /** For the CLI without an agent: loads the stored sign-in first. */
+    public static Map<String, Object> buildLocal(AppContext ctx) throws IOException {
+        ctx.auth().current();
+        return build(ctx);
+    }
+
+    public static Map<String, Object> build(AppContext ctx) throws IOException {
+        Map<String, Object> m = new LinkedHashMap<>();
+        Session s;
+        try {
+            s = ctx.agent().status();
+        } catch (IOException e) {
+            s = Session.idle();
+            m.put("recovery", e.getMessage() + ". Run keyring recover to set it aside.");
+        }
+        SupabaseConfig config = ctx.config();
+        AuthState login = ctx.auth().cached(); // never block on a keyring
+        m.put("connection", config == null
+                ? "not configured (local mode)" : hostOf(config.url()));
+        m.put("identity", login == null ? "not signed in"
+                : (login.email() == null ? login.userId()
+                : login.email() + " (" + login.userId() + ")")
+                + (login.isExpired() ? " (expired: refresh on next upload)" : ""));
+        m.put("signedIn", login != null);
+        if (login != null && ctx.auth().signInNeeded()) {
+            m.put("identity", m.get("identity") + " — sign-in needed (keyring login)");
+        }
+        if (login != null && ctx.offlineExpiry(login.userId()) != null) {
+            m.put("authorization", ctx.offlineExpiry(login.userId()));
+        }
+        String memberships = null;
+        if (login != null) {
+            List<Membership> cached = ctx.memberships().load(login.userId());
+            memberships = cached.isEmpty() ? "none cached (login refreshes)"
+                    : String.join(", ", cached.stream().map(Membership::workspaceCode).toList());
+        }
+        m.put("memberships", memberships);
+
+        boolean exists = !"none".equals(s.sessionId());
+        m.put("state", s.state().name());
+        m.put("active", s.isActive());
+        m.put("sessionId", exists ? s.sessionId() : null);
+        m.put("workspace", exists ? s.workspaceCode() : null);
+        m.put("clockIn", exists && s.clockInTime() != null ? s.clockInEpochMilli() : null);
+        m.put("clockOut", s.clockOutEpochMilli());
+        m.put("breakReason", s.state() == SessionState.ON_BREAK ? s.breakReason() : null);
+
+        Recovery.Notice notice = Recovery.pending(ctx.store().dir());
+        boolean relevant = notice != null
+                && ("?".equals(notice.sessionId())
+                || (s.isActive() && notice.sessionId().equals(s.sessionId())));
+        m.put("recoveryNeeded", relevant && !notice.acknowledged());
+        if (!m.containsKey("recovery")) m.put("recovery", !relevant ? null : "?".equals(notice.sessionId())
+                ? "local recovery state is unreadable (recovery.json kept)"
+                : notice.acknowledged() ? "acknowledged; collection resumes while running"
+                : safeSummary(ctx, notice));
+
+        var hb = CollectorEngine.readHeartbeat(ctx.store().dir());
+        boolean collectorUp = hb.isPresent() && hb.get().active();
+        m.put("collectorActive", collectorUp);
+        m.put("collectorPid", collectorUp ? hb.get().pid() : null);
+        m.put("collectorLastTick", collectorUp ? hb.get().lastTickEpochMilli() : null);
+        m.put("collectorError", hb.isPresent() ? hb.get().lastError() : null);
+
+        if (ctx.auth().problem() != null) {
+            m.put("authorization", ctx.auth().problem());
+        }
+        evidence(ctx, s, m);
+        uploads(ctx, s, m);
+        return m;
+    }
+
+    private static String safeSummary(AppContext ctx, Recovery.Notice notice) {
+        return Recovery.summarize(notice, ctx.evidence());
+    }
+
+    private static void evidence(AppContext ctx, Session s, Map<String, Object> m) {
+        try {
+            if (ctx.protector() != null && ctx.protector().problem() != null) {
+                throw new IOException(ctx.protector().problem());
+            }
+            EvidenceStore evidence = ctx.evidence();
+            int samples = 0;
+            int pendingShots = 0;
+            int totalShots = 0;
+            String lastSample = "none yet";
+            String lastCapture = "none yet";
+            for (String sid : evidence.sessionsWithEvidence()) {
+                var list = evidence.pendingSamples(sid);
+                samples += list.size();
+                if (sid.equals(s.sessionId()) && !list.isEmpty()) {
+                    var latest = list.get(list.size() - 1);
+                    lastSample = (latest.cpuPct() == null ? "cpu n/a"
+                            : String.format("cpu %.0f%%", latest.cpuPct()))
+                            + (latest.memUsedBytes() == null || latest.memTotalBytes() == null
+                            ? ", mem n/a" : ", mem " + latest.memUsedBytes() / 1048576
+                            + "/" + latest.memTotalBytes() / 1048576 + "MB")
+                            + (latest.error() == null ? "" : " (" + latest.error() + ")");
+                }
+                var all = evidence.allShots(sid);
+                totalShots += all.size();
+                for (var shot : all) {
+                    if (!"done".equals(shot.uploadState())) {
+                        pendingShots++;
+                    }
+                    if (sid.equals(s.sessionId())) {
+                        lastCapture = Instant.ofEpochMilli(shot.atEpochMilli()) + " "
+                                + shot.widthPx() + "x" + shot.heightPx() + " "
+                                + shot.uploadState() + (shot.lastError() == null
+                                ? "" : " (" + shot.lastError() + ")");
+                    }
+                }
+            }
+            long max = ctx.config() == null ? 256L * 1024L * 1024L : ctx.config().maxStoreBytes();
+            int damaged = 0;
+            for (String sid : evidence.sessionsWithEvidence()) {
+                damaged += evidence.damagedRecords(sid);
+            }
+            m.put("damagedRecords", damaged);
+            m.put("encryption", ctx.protector() == null ? "off"
+                    : "on (key in " + ctx.protector().backend() + ")");
+            m.put("samplesPending", samples);
+            m.put("lastSample", lastSample);
+            m.put("shotsPending", pendingShots);
+            m.put("shotsTotal", totalShots);
+            m.put("lastCapture", lastCapture);
+            m.put("storageBytes", evidence.storageBytes());
+            m.put("storageMaxBytes", max);
+        } catch (IOException | RuntimeException e) {
+            m.put("evidenceError", String.valueOf(e.getMessage()));
+        }
+        float quality = ctx.config() == null ? 0.7f : ctx.config().shotQuality();
+        ScreenshotProvider.Probe probe = new RobotScreenshots(quality).probe();
+        m.put("screenshotProvider", probe.status().name().toLowerCase()
+                + (probe.error() == null ? "" : " (" + probe.error() + ")"));
+    }
+
+    private static void uploads(AppContext ctx, Session s, Map<String, Object> m) {
+        Outbox outbox = ctx.outbox();
+        Outbox.PendingResult pending = outbox.pendingLenient();
+        m.put("pendingSessions", pending.pendings().size());
+        m.put("partialSessions", (int) pending.pendings().stream()
+                .filter(p -> outbox.isPartial(p.session().sessionId())).count());
+        m.put("corruptSnapshots", pending.errors().size());
+        if (!"none".equals(s.sessionId()) && s.clockOutEpochMilli() != null) {
+            boolean waiting = pending.pendings().stream()
+                    .anyMatch(p -> p.session().sessionId().equals(s.sessionId()));
+            m.put("sessionUpload", outbox.isUploaded(s.sessionId()) ? "confirmed by server"
+                    : waiting && outbox.isPartial(s.sessionId())
+                    ? "partial (times confirmed by server; evidence pending)"
+                    : waiting ? "pending (nothing confirmed yet)"
+                    : s.employeeId() == null ? "local-only (recorded before sign-in)"
+                    : "awaiting snapshot (keyring upload regenerates)");
+        }
+        Outbox.LastUpload last = outbox.lastUpload();
+        Outbox.Failure failure = outbox.lastFailure();
+        boolean failed = failure != null
+                && (last == null || failure.atEpochMilli() >= last.atEpochMilli());
+        m.put("uploadState", outbox.uploadInProgress() ? "in-progress"
+                : failed ? "failed"
+                : last == null ? "idle (nothing confirmed yet)" : "ok (last run clean)");
+        m.put("lastUpload", last == null ? null
+                : last.sessionId() + " at " + Instant.ofEpochMilli(last.atEpochMilli()));
+        if (failed) {
+            m.put("lastFailure", (failure.sessionId() == null ? "" : failure.sessionId() + " ")
+                    + "at " + Instant.ofEpochMilli(failure.atEpochMilli())
+                    + ": " + failure.message());
+            m.put("nextAction", Outbox.suggestAction(failure.message()));
+        } else if (!pending.pendings().isEmpty() && ctx.auth().cached() == null) {
+            m.put("nextAction", "run keyring login, then keyring upload");
+        }
+    }
+
+    /** Plain-text rendering used by {@code keyring status}. */
+    public static String render(Map<String, Object> m) {
+        StringBuilder out = new StringBuilder();
+        if (m.get("agent") instanceof Map<?, ?> agent) {
+            line(out, "agent", "running (pid " + agent.get("pid") + ")");
+        } else {
+            line(out, "agent", "not running (start with keyring agent start)");
+        }
+        line(out, "supabase", m.get("connection"));
+        line(out, "identity", m.get("identity"));
+        optional(out, "memberships", m.get("memberships"));
+        optional(out, "authorization", m.get("authorization"));
+        line(out, "state", m.get("state"));
+        if (m.get("sessionId") != null) {
+            line(out, "session", m.get("sessionId"));
+            line(out, "workspace", m.get("workspace"));
+            if (m.get("clockIn") instanceof Number in) {
+                line(out, "clock-in", Instant.ofEpochMilli(in.longValue()));
+                boolean ongoing = !(m.get("clockOut") instanceof Number);
+                long end = ongoing ? System.currentTimeMillis()
+                        : ((Number) m.get("clockOut")).longValue();
+                long secs = Duration.ofMillis(end - in.longValue()).getSeconds();
+                line(out, "elapsed", String.format("%d:%02d:%02d", secs / 3600,
+                        (secs % 3600) / 60, secs % 60) + (ongoing ? " (ongoing)" : " (final)"));
+            }
+            optional(out, "break", m.get("breakReason"));
+            line(out, "collection", "RUNNING".equals(m.get("state")) ? "allowed" : "paused");
+            optional(out, "upload", m.get("sessionUpload"));
+        } else {
+            out.append("no session on this machine yet.\n");
+        }
+        line(out, "pending uploads", m.get("pendingSessions")
+                + (m.get("partialSessions") instanceof Number n && n.intValue() > 0
+                ? " (" + n + " partial)" : ""));
+        if (m.get("sync") instanceof Map<?, ?> sync) {
+            line(out, "sync", sync.get("state") + " - " + sync.get("detail")
+                    + (sync.get("retryAt") == null ? "" : " (retry at " + sync.get("retryAt") + ")"));
+        }
+        if (m.get("corruptSnapshots") instanceof Number c && c.intValue() > 0) {
+            line(out, "corrupt snapshots", c + " (kept under outbox/pending for inspection)");
+        }
+        line(out, "upload state", m.get("uploadState"));
+        line(out, "last upload", m.get("lastUpload") == null ? "n/a" : m.get("lastUpload"));
+        optional(out, "last failure", m.get("lastFailure"));
+        optional(out, "next action", m.get("nextAction"));
+        optional(out, "recovery", m.get("recovery"));
+        if (Boolean.TRUE.equals(m.get("collectorActive"))) {
+            Object tick = m.get("collectorLastTick");
+            line(out, "collector", "running (pid " + m.get("collectorPid") + ", last tick "
+                    + (tick instanceof Number t && t.longValue() > 0
+                    ? Instant.ofEpochMilli(t.longValue()) : "?")
+                    + (m.get("collectorError") == null ? "" : " [! " + m.get("collectorError") + "]")
+                    + ")");
+        } else {
+            line(out, "collector", "not running"
+                    + (Boolean.TRUE.equals(m.get("active")) ? " (this interval is not recorded)" : ""));
+        }
+        if (m.get("collectors") instanceof Map<?, ?> collectors) {
+            collectors.forEach((kind, state) -> line(out, kind.toString(), state));
+        }
+        if (m.get("evidenceError") != null) {
+            line(out, "evidence", "unreadable: " + m.get("evidenceError"));
+        } else {
+            optional(out, "encryption", m.get("encryption"));
+            if (m.get("damagedRecords") instanceof Number d && d.intValue() > 0) {
+                line(out, "damaged records", d + " (kept for diagnosis, not uploaded)");
+            }
+            line(out, "telemetry", m.get("samplesPending") + " pending samples · last: "
+                    + m.get("lastSample"));
+            line(out, "screenshots", m.get("shotsPending") + "/" + m.get("shotsTotal")
+                    + " pending · last: " + m.get("lastCapture")
+                    + " · provider " + m.get("screenshotProvider"));
+            line(out, "evidence storage", m.get("storageBytes") + " / "
+                    + m.get("storageMaxBytes") + " bytes");
+        }
+        return out.toString();
+    }
+
+    private static void line(StringBuilder out, String key, Object value) {
+        out.append(key).append(": ").append(value).append('\n');
+    }
+
+    private static void optional(StringBuilder out, String key, Object value) {
+        if (value != null) {
+            line(out, key, value);
+        }
+    }
+
+    private static String hostOf(String url) {
+        try {
+            return java.net.URI.create(url).getHost();
+        } catch (Exception e) {
+            return url;
+        }
+    }
+}

@@ -1,11 +1,11 @@
-# xyz employee agent — Phase 2
+# KeyRing employee agent — Phase 2
 
 A Java employee application: a background agent that records work sessions and
 evidence inside the employee's own desktop session, with a CLI and a JavaFX
 window as its clients, and automatic upload to Supabase.
 
 **Status:** verified on Linux/X11, including live uploads and tenant isolation
-against the Supabase project. Browser sign-in, Windows and macOS verification
+against the Supabase project. Sign-in with a real (non-test) account, Windows and macOS verification
 are pending (see `status.md`).
 
 ## 1. Requirements
@@ -21,45 +21,53 @@ are pending (see `status.md`).
 
 On Debian-like systems: `sudo apt install libsecret-tools`. Without a usable
 key store the agent still records session times, but stores no evidence and
-cannot keep a sign-in; it says so in `xyz status`.
+cannot keep a sign-in; it says so in `keyring status`.
 
 ## 2. Build and test
 
 ```sh
 export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64   # any JDK 21+
-mvn test                       # 132 tests
+mvn test                       # 129 tests
 sh scripts/dist.sh             # Linux/macOS package with bundled runtime
 java scripts\Package.java      # the same on Windows
 ```
 
-Output: `dist/xyz-agent-<version>-<os>-<arch>/` and an archive of it. Packages
+Output: `dist/keyring-agent-<version>-<os>-<arch>/` and an archive of it. Packages
 are unsigned development builds, not installers. Build on the OS you target.
 
 | OS | Command-line launcher inside the package | Window |
 |---|---|---|
-| Linux | `xyz/bin/xyz` | `xyz/bin/xyz-ui` |
-| macOS | `xyz.app/Contents/MacOS/xyz` | `.../MacOS/xyz-ui` |
-| Windows | `xyz\xyz.exe` | `xyz\xyz-ui.exe` |
+| Linux | `keyring/bin/keyring` | `keyring/bin/keyring-ui` |
+| macOS | `keyring.app/Contents/MacOS/keyring` | `.../MacOS/keyring-ui` |
+| Windows | `keyring\keyring.exe` | `keyring\keyring-ui.exe` |
 
 From the source tree on Linux/macOS use `scripts/run-cli.sh` and
 `scripts/run-ui.sh`.
 
 ## 3. Daily use
 
+Shortcut: `make help` lists tasks (`make keyring` installs the key-store tool,
+`make start`, `make login EMAIL=...`, `make clock-in WS=...`, `make stop`).
+
+Add the `keyring` command first: `make link` (your user, no sudo; points at the
+build in `dist/`) or `make install` (all users, sudo). Then `keyring start`,
+`keyring stop`, `keyring restart`, `keyring ui`, `keyring logs`,
+`keyring clock-in CODE`, `keyring break Lunch`, and the commands below.
+
 ```sh
-xyz agent start                 # background agent (the window also starts it)
-xyz login                       # browser sign-in, handed to the agent
-xyz clock-in --workspace TEST-WS
-xyz status                      # session, collectors, evidence, sync
-xyz break -m "Lunch"            # collection pauses
-xyz resume
-xyz clock-out                   # local and immediate; upload follows automatically
-xyz recover                     # acknowledge an interruption
-xyz upload [session-id]         # retry now
-xyz shots | xyz fetch-shot <id> [--out file]
-xyz agent status | stop
-xyz agent install | uninstall   # start at login
-xyz collect                     # foreground diagnostic collector, only without an agent
+keyring start                       # background agent (the window also starts it)
+keyring login you@example.com       # email and password, handed to the agent
+keyring clock-in --workspace TEST-WS
+keyring status                      # session, collectors, evidence, sync
+keyring break -m "Lunch"            # collection pauses
+keyring resume
+keyring clock-out                   # local and immediate; upload follows automatically
+keyring recover                     # acknowledge an interruption
+keyring upload [session-id]         # retry now
+keyring shots | keyring fetch-shot <id> [--out file]
+keyring stop | restart | logs | ui
+keyring agent install | uninstall   # start at login
+keyring collect                     # foreground diagnostic collector, only without an agent
 ```
 
 Exit codes: 0 ok · 2 usage · 3 state conflict or agent not running ·
@@ -70,14 +78,14 @@ locally; `clock-in`, `resume` and `recover` need the agent.
 
 ## 4. Behaviour
 
-**Agent.** One per profile (`XYZ_HOME`, default `~/.xyz-agent`), owning the only
+**Agent.** One per profile (`KEYRING_HOME`, default `~/.keyring-agent`), owning the only
 collector. Clients connect over a Unix domain socket restricted to the same OS
 user; there is no network listener apart from the short-lived `127.0.0.1`
 sign-in callback. Closing the window changes nothing.
 
 **Recovery.** After any agent start with an open session — crash, reboot,
 logout, stop — and after more than 2 minutes of silence while collecting
-(suspend, stall, clock jump), collection stays paused until `xyz recover` or the
+(suspend, stall, clock jump), collection stays paused until `keyring recover` or the
 window button. Nothing is recorded for the gap; acknowledging adds a
 `RECOVERY_ACK` event to the session.
 
@@ -100,7 +108,7 @@ contents. An unavailable measurement says nothing about activity.
 **Synchronization.** Closed sessions upload automatically (open sessions wait for
 clock-out). Session times and events go first, then evidence. States:
 `pending` → `partial` (times confirmed) → confirmed. Failures retry from 5 s up
-to 5 min with jitter. `AUTH_REQUIRED` waits for `xyz login`; no browser opens by
+to 5 min with jitter. `AUTH_REQUIRED` waits for `keyring login`; no sign-in prompt appears by
 itself. Local evidence is deleted only after the server confirms the session.
 
 **Offline authorization.** Cached workspace membership permits clock-in and
@@ -134,9 +142,9 @@ before collection can continue.
 - **Upgrade:** `agent stop`, replace the package at the same path, `agent start`.
   Records from earlier versions are encrypted at the next start.
 - **Uninstall:** `agent stop`, `agent uninstall`, delete the package. The profile
-  and keyring entry stay. Delete them only after `xyz status` shows nothing
+  and keyring entry stay. Delete them only after `keyring status` shows nothing
   pending; doing so earlier destroys unsent records.
-- **Locked keyring:** unlock it (normally by logging in), then `xyz recover`.
+- **Locked keyring:** unlock it (normally by logging in), then `keyring recover`.
 - **Lost key** (keyring reset or deleted): encrypted records cannot be
   recovered, and no new key is created while they exist. To start over, stop the
   agent and move `telemetry/`, `screenshots/`, `auth.enc` and `keys/` into a
@@ -144,11 +152,11 @@ before collection can continue.
 
 ## 6. Startup integration
 
-| OS | Installed by `xyz agent install` | Restart on crash |
+| OS | Installed by `keyring agent install` | Restart on crash |
 |---|---|---|
-| Linux | `~/.config/systemd/user/xyz-agent.service` plus an XDG autostart entry that passes the display to it | yes (systemd) |
-| macOS | `~/Library/LaunchAgents/com.xyz.agent.plist` (GUI session only) | yes (launchd) |
-| Windows | `xyz-agent.cmd` in the user's Startup folder | no |
+| Linux | `~/.config/systemd/user/keyring-agent.service` plus an XDG autostart entry that passes the display to it | yes (systemd) |
+| macOS | `~/Library/LaunchAgents/com.keyring.agent.plist` (GUI session only) | yes (launchd) |
+| Windows | `keyring-agent.cmd` in the user's Startup folder | no |
 
 Everything is per user and needs no administrator rights. Install from the
 package's permanent location. If the Linux desktop ignores XDG autostart, use
@@ -157,34 +165,55 @@ resumes an unacknowledged session.
 
 ## 7. Supabase setup
 
-State on 2026-11-30: all five migrations **applied**; private `evidence`
-bucket; synthetic test data kept (`supabase/FIXTURES.md`); GitHub provider
-**disabled**. Do not run `supabase db push`: repository filenames do not yet
-match the recorded migration versions (`status.md`).
+State on 2026-12-02: all five migrations **applied**; private `evidence` bucket;
+synthetic test data kept (`supabase/FIXTURES.md`). Sign-in is **email and
+password only**; there is no browser or OAuth sign-in. Do not run
+`supabase db push`: repository filenames do not yet match the recorded
+migration versions (`status.md`).
 
-### Enable browser sign-in (human actions)
-1. GitHub → Settings → Developer settings → OAuth Apps → **New OAuth App**.
-   Homepage URL: any URL you control (for development
-   `http://127.0.0.1:43721`). **Authorization callback URL:**
-   `https://<project-ref>.supabase.co/auth/v1/callback`. Create it, then
-   generate a client secret.
-2. Supabase dashboard → Authentication → Sign In / Providers → **GitHub**:
-   enable, paste the client ID and secret, save. The secret goes only here:
-   never in this repository, a chat, or `xyz.properties`.
-3. Authentication → URL Configuration → Redirect URLs → add exactly
-   `http://127.0.0.1:43721/callback`.
-4. On the test machine, `~/.xyz-agent/xyz.properties` from
-   `config/xyz.sample.properties`: project URL and **publishable** key.
+### Create an employee (human actions)
+1. Dashboard → Authentication → Users → **Add user** → *Create new user*: enter
+   an email and a password and tick **Auto Confirm User**.
+2. Recommended: Authentication → Sign In / Providers → turn **off** "Allow new
+   users to sign up", and switch off every provider except Email (for example
+   GitHub, if you enabled it earlier). The project's public settings showed
+   sign-up open on 2026-12-02. A self-registered account has no workspace and
+   so sees no data, but it is clutter and an unneeded door.
+3. Give that user a workspace (SQL Editor; change the email, run once):
+   ```sql
+   with t as (insert into tenants(name) values ('Dev') returning id),
+   w as (insert into workspaces(tenant_id, code, name)
+         select id, 'DEV-WS', 'Dev' from t returning id, tenant_id),
+   e as (insert into employees(tenant_id, auth_user_id, email)
+         select w.tenant_id, u.id, u.email from w, auth.users u
+         where u.email = 'you@example.com' returning id)
+   insert into workspace_members(workspace_id, employee_id)
+   select w.id, e.id from w, e;
+   ```
+   For another user in the existing workspace (not yet tested):
+   ```sql
+   with w as (select id, tenant_id from workspaces where code = 'DEV-WS'),
+   e as (insert into employees(tenant_id, auth_user_id, email)
+         select w.tenant_id, u.id, u.email from w, auth.users u
+         where u.email = 'second@example.com' returning id)
+   insert into workspace_members(workspace_id, employee_id)
+   select w.id, e.id from w, e;
+   ```
+4. On the machine: `~/.keyring-agent/keyring.properties` from
+   `config/keyring.sample.properties` with the project URL and the
+   **publishable** key (`make config SUPABASE_URL=... SUPABASE_KEY=...`).
+
+An account that was created earlier through GitHub or Google has no password.
+Either create a new user as above, or open that user in the dashboard and use
+*Send password recovery*. A sign-in already stored on a machine keeps working.
 
 ### Verify with the real application
-5. `xyz agent start`, then `xyz login`; finish in the browser. Expected the
-   first time: signed in, **no workspace memberships**.
-6. In the Auth users list copy the new user's UUID. With approval, add an
-   `employees` row (`auth_user_id` = UUID) and a `workspace_members` row.
-7. `xyz login` again → `xyz status` shows the workspace. Clock in, wait for a
-   screenshot of a non-sensitive screen, clock out, confirm
-   `upload: confirmed by server`, and `xyz fetch-shot <id>`.
-8. Refresh: with `auth.persist-tokens=true`, leave the agent signed in for more
+5. `keyring start`, then `keyring login you@example.com` and type the password
+   (hidden). The window offers the same email and password form.
+6. `keyring status` shows the workspace. Clock in, wait for a screenshot of a
+   non-sensitive screen, clock out, confirm `upload: confirmed by server`, and
+   `keyring fetch-shot <id>`.
+7. Refresh: with `auth.persist-tokens=true`, leave the agent signed in for more
    than the token lifetime (default 1 hour), record another session and confirm
    it uploads without signing in again.
 
@@ -196,19 +225,19 @@ For a new project, apply the migrations in numeric order first. Never apply
 
 | Symptom | Next action |
 |---|---|
-| `the xyz agent is not running` | `xyz agent start`; see `agent.log` in the profile |
-| `a collector is already running` | stop `xyz collect` before starting the agent |
-| `keyring ... locked` / `did not answer` | unlock it, then `xyz recover` |
+| `the KeyRing agent is not running` | `keyring start`; see `agent.log` in the profile |
+| `a collector is already running` | stop `keyring collect` before starting the agent |
+| `keyring ... locked` / `did not answer` | unlock it, then `keyring recover` |
 | `... secret-tool ... not available` | install `libsecret-tools` |
-| `sync: AUTH_REQUIRED` | `xyz login` |
+| `sync: AUTH_REQUIRED` | `keyring login` |
 | `sync: BLOCKED` | check membership and server policies |
 | `partial` that never completes | are all migrations applied? |
-| `collection paused until acknowledged` | `xyz recover`, or clock out |
-| `session.json unreadable` | `xyz recover` moves it to `quarantine/` |
+| `collection paused until acknowledged` | `keyring recover`, or clock out |
+| `session.json unreadable` | `keyring recover` moves it to `quarantine/` |
 | screenshots `unsupported` | use an Xorg session with a display |
 | `capture is a single colour` | unlock the screen; check screen-recording permission |
 | `disk almost full` / `limit reached` | free space, or let uploads finish |
-| `profile path is too long` | choose a shorter `XYZ_HOME` |
+| `profile path is too long` | choose a shorter `KEYRING_HOME` |
 
 ## 9. Not included
 

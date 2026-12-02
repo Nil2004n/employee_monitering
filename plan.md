@@ -41,7 +41,10 @@
 - [x] `0005` applied; live upload and cross-tenant checks re-passed.
 
 Blockers (pending)
-- [ ] Browser sign-in (GitHub provider disabled).
+- [x] Renamed to KeyRing; `keyring` command, `make` tasks, `make link`/`install`.
+- [x] Sign-in is email and password only (browser OAuth removed 2026-12-02; it
+      was exercised once live by the owner with GitHub on 2026-11-30).
+- [ ] Real (non-test) employee account created, linked and used end to end.
 - [ ] Live same-workspace isolation (needs approval).
 - [ ] Windows and macOS runtime.
 - [ ] Migration filename reconciliation for `0001`–`0004` (needs approval).
@@ -53,18 +56,18 @@ collectors, real login/reboot and suspend checks, signing (Phase 8).
 
 ### Milestone A — buildable project, window, shared agent, local clock in/out
 - [x] Maven project builds on dev OS (`mvn test`, `mvn package`).
-- [x] Shared `AgentService` owns session state (`src/main/java/com/xyz/agent/`).
+- [x] Shared `AgentService` owns session state (`src/main/java/com/keyring/agent/`).
 - [x] JavaFX window: sign-in stub, workspace field, clock in/out, break/resume,
       state + elapsed, collection/screenshot/connection/upload indicators, errors.
-- [x] CLI (`xyz status|login|clock-in|break|resume|clock-out`) on same logic.
-- [x] Local persistence (`~/.xyz-agent/session.json`, 0600) + file-lock coordination.
+- [x] CLI (`keyring status|login|clock-in|break|resume|clock-out`) on same logic.
+- [x] Local persistence (`~/.keyring-agent/session.json`, 0600) + file-lock coordination.
 - [x] Duplicate clock-in rejected; clock-out idempotent; invalid break/resume rejected.
 - [x] Restart reloads open session honestly (no invented stop time).
 - [x] Window close explains background continuation; never auto clock-out.
 - [x] UI + CLI same-session proven (screenshot test under Xvfb).
 
 ### Milestone B — auth + provisioned workspace/device + session upload
-- [x] Supabase browser sign-in (GitHub PKCE) with state validation; memory-only
+- [x] Supabase browser sign-in (GitHub PKCE; removed 2026-12-02, email and password only) with state validation; memory-only
       tokens by default, explicit opt-in 0600 file mode (keyring = later hardening).
 - [x] Membership fetch/cache; workspace validation at clock-in; pre-login sessions
       stay local-only and are never attributed on later login.
@@ -107,12 +110,12 @@ collectors, real login/reboot and suspend checks, signing (Phase 8).
       per-session confirmed-vs-pending; no total success after partial failure.
 - [x] Overlapping uploads refused via `upload.lock` (stale-safe, OS-released).
 - [x] Restart/recovery: unfinished sessions keep real start, no invented end;
-      collection pauses until explicit `xyz recover`/UI acknowledgement; gap
+      collection pauses until explicit `KeyRing recover`/UI acknowledgement; gap
       explicitly not coverage; clock-out clears; corrupt snapshots/state kept
       and reported, never silently deleted.
 - [x] Close dialogs match reality (own collector stops / separate continues /
       no-collector warning) with Cancel; RUNNING-without-collector warning.
-- [x] Runnable dev distribution `dist/xyz-agent-<v>-linux-x86_64/` (launchers
+- [x] Runnable dev distribution `dist/keyring-agent-<v>-linux-x86_64/` (launchers
       forward args, work outside repo, Java 21+ check, no secrets).
 - [x] Tests: 76 run, 0 failures (18 new D tests); controlled local demo
       (failure → restart → retained pending → truthful status → recover).

@@ -4,4 +4,4 @@
 set -e
 cd "$(dirname "$0")/.."
 . scripts/classpath.sh
-exec "$JAVA" -cp "$CP" com.xyz.cli.Main "$@"
+exec "$JAVA" -cp "$CP" com.keyring.cli.Main "$@"
