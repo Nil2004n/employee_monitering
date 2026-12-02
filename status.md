@@ -10,7 +10,7 @@ or that no remote writes were made.
 ## Pending (not verified)
 | Item | Blocked on |
 |---|---|
-| Email sign-in with a real (non-test) account, then membership, refresh and upload through the application | a password for the real account (or a new user) and a workspace row (README §7; remote write) |
+| Email sign-in with a real (non-test) account, then upload through the application | a password for the real account (or a new user); its workspace now exists (`DEV-WS`) |
 | Disable the GitHub provider (and delete its OAuth app) | dashboard action by the owner (no tool available here can change it) |
 | Live isolation between two employees of one workspace | approval to create one more remote fixture (passes locally) |
 | Windows runtime | a Windows machine |
@@ -52,6 +52,9 @@ or that no remote writes were made.
 - A third Auth user exists that is **not a test fixture**: created through the
   application's GitHub sign-in on 2026-11-30, no password, no employee row, so
   no workspace and no uploads. It is the owner's real account: do not delete.
+  **Update, 2026-12-02 (at the owner's request):** tenant `Dev`, workspace
+  `DEV-WS`, employee and membership rows were added for it (IDs in
+  `supabase/FIXTURES.md`), so it now has a workspace. It still has no password.
   It is evidence that the browser sign-in completed once live (token exchange,
   encrypted storage); the flow has since been removed.
 

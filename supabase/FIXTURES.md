@@ -8,7 +8,11 @@ repository; the passwords were deleted locally after the checks.
 ## Not a fixture
 Auth user `5bf8293b-77bf-4c6c-ab6a-bb86f83f8824` (created 2026-11-30 through
 GitHub sign-in, no password, no employee row) is a real account. It is not
-listed below and must be excluded from any cleanup.
+listed below and must be excluded from any cleanup. On 2026-12-02 it was given
+(at the owner's request) a tenant `Dev` `4cc9b38e-9698-4394-9682-d1acce620a5c`,
+workspace `DEV-WS` `cadc8963-de19-4b97-a6a5-28af363cf42d`, employee
+`37176b78-0ec9-4c18-a57f-806ac3b50b57` and the membership linking them. These are
+real records, not fixtures.
 
 ## Identity and organization rows
 | Table | A | B |
