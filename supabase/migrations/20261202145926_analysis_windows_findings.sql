@@ -1,5 +1,6 @@
 -- On-device log analysis results: derived aggregates and findings only.
--- NOT APPLIED. Needs explicit approval before any remote run.
+-- APPLIED 2026-12-02 as version 20261202145926 (project peicgddznzeumuftieok). Do not edit; add a new migration.
+-- (The comments below were not sent to the server.)
 --
 -- Contains no raw log content by design. The agent uploads counts, categories,
 -- approved application names, measurements, coverage, and fixed-template

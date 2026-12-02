@@ -20,7 +20,7 @@ deterministic rules, encrypted persistence, upload, CLI (`keyring monitor`,
   during a break or after clock-out, ciphertext at rest, no upload while the server
   was down, automatic retry, no duplicates on a second upload, and none of the canary
   secrets in what the server received.
-- **Not verified:** migration `20261202140000` is **not applied** (needs approval);
+- **Not verified:** migration `20261202145926` is **not applied** (needs approval);
   no live upload of analysis; the system journal with a non-`adm` account; Windows
   and macOS (reported unsupported); the window dialog was compiled but not clicked
   through.
@@ -72,7 +72,7 @@ deterministic rules, encrypted persistence, upload, CLI (`keyring monitor`,
 | Windows runtime | a Windows machine |
 | macOS runtime, incl. screen-recording permission | a Mac |
 | Migration filename reconciliation (`0001`–`0004`) | approval; not performed |
-| Apply `20261202140000_analysis_windows_findings.sql`, then a live analysis upload | approval; passes locally |
+| Apply `20261202145926_analysis_windows_findings.sql`, then a live analysis upload | approval; passes locally |
 | Non-`adm` account check of the journal sources | a second ordinary account on a real machine (none here; no sudo) |
 
 ## Changes after the closeout (2026-12-02, local only; nothing remote)

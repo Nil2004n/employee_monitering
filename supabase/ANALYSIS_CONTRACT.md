@@ -1,6 +1,6 @@
 # Log analysis: result schema and data contract
 
-Version `log-rules/1`. Migration `20261202140000_analysis_windows_findings.sql`
+Version `log-rules/1`. Migration `20261202145926_analysis_windows_findings.sql`
 (**prepared and tested locally; not applied to any remote project**).
 
 ## What this is

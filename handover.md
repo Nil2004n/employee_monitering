@@ -60,7 +60,7 @@ See `supabase/ANALYSIS_CONTRACT.md`. Entry points: `analysis/AnalysisWorker`
 (gating, windows, persistence), `analysis/JournalSource` (adapter),
 `analysis/Rules`, `AppContext.onSessionClosed` (finalizes before the outbox
 snapshot, so upload cannot race it), `Uploader.uploadAnalysis`. Migration
-`20261202140000` is unapplied. Rules to keep: no score or ranking, no inference
+`20261202145926` is unapplied. Rules to keep: no score or ranking, no inference
 from low CPU or missing logs, raw text never leaves `JournalSource`/the parser,
 new approved identifiers only by the employee's config.
 

@@ -252,7 +252,7 @@ For a new project, apply the migrations in numeric order first. Never apply
 | `... secret-tool ... not available` | install `libsecret-tools` |
 | `sync: AUTH_REQUIRED` | `keyring login` |
 | `sync: BLOCKED` | check membership and server policies |
-| `partial` that never completes | are all migrations applied? (analysis needs `20261202140000`, not yet applied) |
+| `partial` that never completes | are all migrations applied? (analysis needs `20261202145926`, not yet applied) |
 | `log monitoring: ... PERMISSION_DENIED` | the account cannot read that journal; join `adm` (your decision) or use `logs.sources=user` |
 | `log monitoring: ... UNAVAILABLE` | `journalctl` missing or this OS is not supported yet |
 | `collection paused until acknowledged` | `keyring recover`, or clock out |
