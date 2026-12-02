@@ -4,7 +4,7 @@ A Java employee application: a background agent that records work sessions and
 evidence inside the employee's own desktop session, with a CLI and a JavaFX
 window as its clients, and automatic upload to Supabase.
 
-**Status:** verified on Linux/X11, including live uploads and tenant isolation
+**Status:** the log-monitoring milestone is closed (`status.md`). Verified on Linux/X11, including live uploads and tenant isolation
 against the Supabase project. Sign-in with a real (non-test) account, Windows and macOS verification
 are pending (see `status.md`).
 

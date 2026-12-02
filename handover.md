@@ -1,7 +1,9 @@
 # handover.md — Phase 2 closeout → Phase 3
 
-State: IMPLEMENTATION COMPLETE; LINUX AND LIVE UPLOAD PATH VERIFIED; BROWSER
-LOGIN, SAME-WORKSPACE LIVE ISOLATION AND WINDOWS/macOS PENDING. Details:
+State: IMPLEMENTATION COMPLETE; LINUX AND LIVE UPLOAD PATH VERIFIED; REAL-ACCOUNT
+SIGN-IN, WINDOWS/macOS AND THE LISTED LIVE GAPS PENDING. The **log-monitoring and
+on-device analysis milestone is closed** (2026-12-02): Linux local/mock tests and
+executed live upload, isolation and replay checks passed, with the remaining gaps in
 `status.md`. Branch `main`, local commits only, nothing pushed. `.mcp.json` is
 intentionally untracked. **Phase 3 has not been started.**
 
@@ -19,7 +21,7 @@ Before real employees use it:
 
 Before Phase 3 manager features:
 5. No manager role or read policies exist.
-6. Employees can edit their own records (see below).
+6. Employees can edit their own records, including their analysis windows and findings (see below).
 7. A screenshot row may point at a colleague's object: validate that
    `object_path` starts with the owner's auth UID and session, in the database,
    before any viewer trusts it.
@@ -30,13 +32,15 @@ Before using the Supabase CLI against the project:
 
 ## Day-to-day (see README)
 `make start`, then `keyring login you@example.com`, `keyring clock-in DEV-WS`,
-`keyring status`, `keyring clock-out`. Tests: `make test` (129) and
+`keyring status`, `keyring clock-out`; `keyring monitor on|off|status` and
+`keyring findings` for log monitoring. Tests: `make test` (186) and
 `make db-test`. Package: `make package`; `make link` puts `keyring` on the PATH.
 
 ## Awaiting approval (prepared, not performed)
 - The file rename in item 7.
-- Cleanup of the new synthetic data (`supabase/FIXTURES.md`, "Added for the analysis check").
-- Deleting the synthetic data (`supabase/FIXTURES.md`); currently kept.
+- Deleting the synthetic data (`supabase/FIXTURES.md`, including "Added for the analysis
+  check"); currently kept. Scope every delete to the listed IDs.
+- A migration revoking MAINTAIN (and REFERENCES, TRIGGER for `anon`) on the 10 older tables.
 
 ## Deferred improvements (not blocking)
 Foreign-key indexes; `(select auth.uid())` in policies; revoke client
@@ -55,8 +59,21 @@ function that makes accepted records immutable (identical replays succeed,
 differing ones are rejected); database triggers doing the same; or an
 append-only audit of every change plus server receive times.
 
-## Log monitoring (2026-12-02)
-See `supabase/ANALYSIS_CONTRACT.md`. Entry points: `analysis/AnalysisWorker`
+## Log monitoring (2026-12-02; milestone closed)
+Closed with the status recorded in `status.md` ("Milestone closed"). **Phase 3 reads these results:
+start with `supabase/ANALYSIS_CONTRACT.md`.** The Phase 3 screens (manager web platform; employee
+read-only area; session and time views, telemetry, screenshots, analysis findings) must keep three things
+visibly apart:
+1. *Technical device and application observations* (crashes, restarts, resource pressure, connectivity,
+   suspend), shown as observations with their evidence quality and limitations.
+2. *Monitoring gaps and unavailable sources* (`LOG-COVERAGE-*`, `LOG-SOURCE-UNAVAILABLE`,
+   `LOG-DROPPED-EVENTS`, partial windows, coverage below 1): missing data is never "no problems".
+3. *Employee output*, which these logs do **not** establish. `LOG-OUTPUT-NOT-AVAILABLE` says so; no score,
+   rank or efficiency figure may be derived from them.
+Findings are device-reported and owner-editable (an owner can edit their own rows and can re-attach a
+finding to another window of the same session), not tamper-proof; label them accordingly.
+
+Entry points: `analysis/AnalysisWorker`
 (gating, windows, persistence), `analysis/JournalSource` (adapter),
 `analysis/Rules`, `AppContext.onSessionClosed` (finalizes before the outbox
 snapshot, so upload cannot race it), `Uploader.uploadAnalysis`. Migration
@@ -106,7 +123,10 @@ Tables: `tenants`, `workspaces`, `employees`, `workspace_members`, `devices`,
 1. Reconcile migration filenames.
 2. Create a real employee user, link a workspace (README §7), and verify
    `keyring login`, upload and refresh with it. Disable open sign-up.
-3. Run the live same-workspace check and the Windows/macOS checklists.
+3. Run the remaining verification (`status.md`, "Pending"): Windows/macOS, a genuine non-`adm` account,
+   live system-journal coverage, live inserts by a same-workspace peer into the older tables.
+   (Live same-workspace reads, updates and deletes were run on 2026-12-02.)
+4. Phase 3.
 
 `0005` (client TRUNCATE revoke) was applied and the live upload and
 cross-tenant checks passed again afterwards.

@@ -7,7 +7,70 @@ Everything above the "Historical records" line is current. It supersedes every
 older statement below that the project is empty, that migrations are unapplied,
 or that no remote writes were made.
 
-## Log monitoring and on-device analysis (2026-12-02, local only; nothing remote)
+## Milestone closed: local system-log monitoring and on-device analysis (2026-12-02)
+**IMPLEMENTATION COMPLETE — LINUX LOCAL/MOCK TESTS AND EXECUTED LIVE UPLOAD, ISOLATION,
+AND REPLAY CHECKS PASSED; REMAINING VERIFICATION GAPS DOCUMENTED.**
+This does not claim that the whole product, every platform, or every check is verified.
+
+**What the milestone provides**
+- Linux journal monitoring that is off until the employee enables it (`keyring monitor on`, or the
+  window's dialog) after a disclosure.
+- Processing only while a session is RUNNING. In the demonstrated scenarios nothing from before
+  clock-in, from a break, or from a disabled period was ingested.
+- Local, incremental filtering, aggregation and deterministic rule-based analysis; no model and no
+  cloud inference.
+- Pending results encrypted at rest, uploaded through the existing outbox **after clock-out**.
+  Server availability is therefore delayed; this is not real-time server reporting. During a session
+  the latest findings are visible on the device only.
+- Explainable findings with evidence, input coverage and limitations. No raw log upload, no
+  productivity score, no ranking of employees.
+
+**Evidence, kept by scope (counts are not summed into one total)**
+- *Local / mock:* 186/186 Maven tests; 99 local SQL isolation checks; a demonstration with synthetic
+  journal entries, a packaged agent and a mock server (encrypted pending results, retry after
+  reconnect, duplicate-safe replay); the monitoring dialog clicked through on a synthetic Xvfb desktop;
+  permission-denied and unavailable-source reporting tested with an unreadable journal and a missing
+  `journalctl`, **not** through a genuine non-`adm` account.
+- *Live (project `peicgddznzeumuftieok`, migration `20261202145926`):* the real packaged agent uploaded
+  2 windows and 3 findings; persisted counts matched (3 crashes, 6 errors) and reported coverage matched
+  the agent's 25.5 s observation window; no tested canary, hostname, path, URL or raw text in any
+  analysis row. Authorization checks with ordinary client tokens: 46 read checks; 98 UPDATE/DELETE
+  attempts; 24 forged inserts and 14 prohibited rebind checks; replay (4 checks) recorded separately from
+  authorization. After restoring the one intentional change, all 14 compared table hashes matched the
+  pre-attack snapshot, with no unexpected objects and no forged rows. Privileges on the new tables, by
+  `has_table_privilege`: `authenticated` holds INSERT, SELECT and UPDATE only; `anon` holds none of the
+  checked privileges; neither role holds DELETE, TRUNCATE, REFERENCES, TRIGGER or MAINTAIN on them. Full
+  scopes and classifications are in "Live verification of log analysis" below.
+
+**Permitted owner edit.** Under the current contract an owner may re-attach a finding to another
+compatible window of the same session. This happened live (a finding moved to the session-summary window).
+It was an owner update, not cross-employee access; it was restored with a conditional update (finding id and
+expected current `window_id`) and checked against the original table snapshot. The contract was not
+weakened and no immutability rule or migration was added. Findings are device-reported, owner-editable and
+not tamper-proof.
+
+**Pending (not failed)**
+- A genuine non-`adm` account.
+- Live system-journal coverage.
+- Real-application sign-in with the owner's real account (clock-in, upload, refresh).
+- Windows and macOS runtime verification.
+- Live forged inserts into the older tables.
+- Storage cross-access: not exercised in this milestone. Earlier Storage results (Phase 2) are preserved
+  below and were not rerun here.
+
+**Least-privilege follow-up (separate; no change authorized by this closure).** On the 10 older application
+tables, `anon` and `authenticated` hold MAINTAIN, and `anon` also holds REFERENCES and TRIGGER.
+
+**Cleanup record.** Test processes were stopped; only the private test keyring session and the Xvfb display
+created for the verification were terminated; the temporary plaintext credential files were deleted;
+database fixtures remain (inventory in `supabase/FIXTURES.md`); this analysis verification created no
+Storage objects.
+
+**Next:** Phase 3 (manager web platform and employee read-only area). See `handover.md` and
+`supabase/ANALYSIS_CONTRACT.md`. Phase 3 has not been started.
+
+### Milestone detail
+(Local and mock results first; the live results follow in "Live verification of log analysis".)
 Implemented in `com.keyring.analysis`: journal adapter, session-gated worker,
 deterministic rules, encrypted persistence, upload, CLI (`keyring monitor`,
 `keyring findings`) and window controls. Result schema and data contract:
@@ -165,7 +228,8 @@ the plaintext credential files were deleted. Database fixtures and rows stay.
 |---|---|
 | Clock-in, upload and refresh through the application with the real account | the owner running a session; sign-in and workspace now work (`DEV-WS`) |
 | Disable the GitHub provider (and delete its OAuth app) | dashboard action by the owner (no tool available here can change it) |
-| Live isolation between two employees of one workspace | approval to create one more remote fixture (passes locally) |
+| Live isolation between two employees of one workspace, older tables | reads, updates and deletes were run live on 2026-12-02; inserts remain (row below) |
+| Live system-journal coverage | a monitored session on a machine that reads the system journal under a non-`adm` account |
 | Windows runtime | a Windows machine |
 | macOS runtime, incl. screen-recording permission | a Mac |
 | Migration filename reconciliation (`0001`–`0004`) | approval; not performed |

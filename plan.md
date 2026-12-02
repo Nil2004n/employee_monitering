@@ -27,15 +27,18 @@
 7. **Phase 7 — super-admin and billing.**
 8. **Phase 8 — production hardening, signing, auto-update.**
 
-## Endpoint milestone — local log monitoring and on-device analysis (2026-12-02)
+## Endpoint milestone — local log monitoring and on-device analysis (2026-12-02) — CLOSED
+Implementation complete; Linux local/mock tests and executed live upload, isolation and replay checks
+passed; remaining verification gaps are listed in `status.md`. Next: Phase 3.
 - [x] A: Linux journal adapter, cursors, rotation, boot change, oversize/malformed, bounded queues, RUNNING-only gating.
 - [x] B: deterministic rules, windows (5 s refresh, 60 s final, partial at break/clock-out/stop), explainable findings, no score.
-- [x] C: encrypted local persistence, outbox upload (delayed until clock-out), migration and RLS tests (local only).
+- [x] C: encrypted local persistence, outbox upload (delayed until clock-out), migration and RLS tests (local, then live).
 - [x] D: `keyring monitor` / `keyring findings`, window controls, docs.
 - [x] Apply the migration remotely (`20261202145926`) and verify a live upload and isolation (partly: see `status.md` for what was not run).
 - [ ] Open-session upload (needs an uploader for open sessions).
 - [ ] Windows Event Log and macOS unified-log adapters.
-- [ ] Manager view of these results (Phase 3).
+- [ ] Manager view of these results (Phase 3; see `handover.md` for what the views must keep apart).
+- [ ] Open verification: genuine non-`adm` account; live system-journal coverage; Windows/macOS; live inserts into older tables by a peer.
 
 ## Phase 2 checklist — closed out 2026-11-30 with verification pending
 

@@ -103,3 +103,14 @@ rows are written with the employee's own credentials. This data is a **record
 from the device, not proof**. It is not tamper-proof and must not be used alone
 for a consequential decision. Coverage and dropped counts are included so a
 reader can see what the rules did not see.
+
+## For anyone presenting these results (Phase 3)
+Keep three things apart on every screen and export:
+1. **Technical device and application observations**: counted facts (`kind=observation`) and
+   coincidence-worded interpretations (`kind=interpretation`), each with its `evidence_quality`,
+   `evidence` and `limitations`.
+2. **Monitoring gaps and unavailable sources**: `coverage` below 1, partial windows, `LOG-COVERAGE-*`,
+   `LOG-SOURCE-UNAVAILABLE`, `LOG-DROPPED-EVENTS`. Show them as "not observed", never as zero events.
+3. **Employee output**, which these logs do not establish. `LOG-OUTPUT-NOT-AVAILABLE` marks this. Do not
+   compute or display a productivity score, a ranking or an efficiency figure from this data.
+Results reach the server only after clock-out, so a viewer sees finished sessions, not live status.

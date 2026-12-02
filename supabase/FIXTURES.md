@@ -115,3 +115,8 @@ windows, 3 findings.
 Cleanup of this set (only with approval, scoped to the IDs above, never by table): `analysis_findings` →
 `analysis_windows` → telemetry, events → session → device → `workspace_members` → employees → workspace E →
 tenant E → the three Auth users through the Auth admin interface. Re-take the inventory first.
+
+Closure record for the analysis verification: the agent and test processes were stopped; only the private
+test keyring session and the Xvfb display created for it were terminated; the temporary plaintext credential
+files were deleted; all database rows above remain; this verification created no Storage objects (the
+Storage objects listed earlier in this file belong to earlier runs and were not touched).
