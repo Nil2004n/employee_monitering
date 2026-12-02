@@ -7,9 +7,10 @@ intentionally untracked. **Phase 3 has not been started.**
 
 ## Blockers
 Before real employees use it:
-1. Sign-in (email and password only) has been verified live only with the
-   synthetic test users through a harness; a real, non-test employee account has
-   not yet been created and used end to end through the application.
+1. Email and password sign-in works through the application with the owner's
+   real account (workspace `DEV-WS`); that account's password is weak and should
+   be replaced. A full clock-in → upload → refresh session with it has not yet
+   been run.
 2. Each target OS other than Linux/X11 is unrun.
 3. Data retention, disclosure and consent are undecided.
 4. The GitHub provider is still enabled on the project (dashboard action,

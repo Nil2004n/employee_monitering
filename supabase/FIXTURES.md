@@ -12,7 +12,8 @@ listed below and must be excluded from any cleanup. On 2026-12-02 it was given
 (at the owner's request) a tenant `Dev` `4cc9b38e-9698-4394-9682-d1acce620a5c`,
 workspace `DEV-WS` `cadc8963-de19-4b97-a6a5-28af363cf42d`, employee
 `37176b78-0ec9-4c18-a57f-806ac3b50b57` and the membership linking them. These are
-real records, not fixtures.
+real records, not fixtures. A password was set on the account on 2026-12-02 (not
+recorded here).
 
 ## Identity and organization rows
 | Table | A | B |

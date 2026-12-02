@@ -10,7 +10,7 @@ or that no remote writes were made.
 ## Pending (not verified)
 | Item | Blocked on |
 |---|---|
-| Email sign-in with a real (non-test) account, then upload through the application | a password for the real account (or a new user); its workspace now exists (`DEV-WS`) |
+| Clock-in, upload and refresh through the application with the real account | the owner running a session; sign-in and workspace now work (`DEV-WS`) |
 | Disable the GitHub provider (and delete its OAuth app) | dashboard action by the owner (no tool available here can change it) |
 | Live isolation between two employees of one workspace | approval to create one more remote fixture (passes locally) |
 | Windows runtime | a Windows machine |
@@ -54,7 +54,12 @@ or that no remote writes were made.
   no workspace and no uploads. It is the owner's real account: do not delete.
   **Update, 2026-12-02 (at the owner's request):** tenant `Dev`, workspace
   `DEV-WS`, employee and membership rows were added for it (IDs in
-  `supabase/FIXTURES.md`), so it now has a workspace. It still has no password.
+  `supabase/FIXTURES.md`), so it now has a workspace. Later the same day a
+  password was set on it at the owner's request (a weak, owner-chosen one that is
+  not recorded here; the owner was advised to replace it). `keyring login` with
+  that account then succeeded through the application (workspace listed, sign-in
+  stored encrypted), and a wrong password was refused: the first email sign-in
+  with a real account.
   It is evidence that the browser sign-in completed once live (token exchange,
   encrypted storage); the flow has since been removed.
 
