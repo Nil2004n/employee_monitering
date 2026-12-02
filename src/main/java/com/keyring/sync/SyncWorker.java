@@ -42,12 +42,18 @@ public final class SyncWorker implements AutoCloseable {
      * @param base             first retry delay
      * @param max              longest retry delay
      * @param membershipMaxAge refresh cached authorization when older than this
+     * @param emptyRecheck     an EMPTY workspace list is re-checked this often, so a
+     *                         workspace granted just after the last check appears soon
      */
     public record Policy(Duration poll, Duration base, Duration max,
-                         Duration membershipMaxAge) {
+                         Duration membershipMaxAge, Duration emptyRecheck) {
+        public Policy(Duration poll, Duration base, Duration max, Duration membershipMaxAge) {
+            this(poll, base, max, membershipMaxAge, Duration.ofMinutes(5));
+        }
+
         public static Policy standard() {
             return new Policy(Duration.ofSeconds(10), Duration.ofSeconds(5),
-                    Duration.ofMinutes(5), Duration.ofHours(6));
+                    Duration.ofMinutes(5), Duration.ofHours(6), Duration.ofMinutes(5));
         }
     }
 
@@ -270,8 +276,13 @@ public final class SyncWorker implements AutoCloseable {
 
     private boolean membershipsStale(AuthState login) {
         Long fetched = ctx.memberships().fetchedAt(login.userId());
-        return fetched == null || Math.abs(System.currentTimeMillis() - fetched)
-                > policy.membershipMaxAge().toMillis();
+        if (fetched == null) {
+            return true;
+        }
+        long age = Math.abs(System.currentTimeMillis() - fetched);
+        Duration limit = ctx.memberships().load(login.userId()).isEmpty()
+                ? policy.emptyRecheck() : policy.membershipMaxAge();
+        return age > limit.toMillis();
     }
 
     private void fail(State s, String message) {

@@ -303,4 +303,37 @@ class SyncWorkerTest {
         assertEquals(1, fake.observations.size());
         assertTrue(fake.observations.get("o1").contains("interfaces"));
     }
+
+    @Test
+    void anEmptyWorkspaceListIsRecheckedSoonNotAfterHours() throws Exception {
+        AppContext ctx = context(fake.baseUrl());
+        signIn(ctx, 3_600_000);
+        ctx.memberships().save("user-1", List.of()); // checked just before the workspace was granted
+        Path cache = dir.resolve("membership.json");
+        String json = Files.readString(cache);
+        SyncWorker w = worker(ctx, 0.5);
+
+        long oneMinute = System.currentTimeMillis() - Duration.ofMinutes(1).toMillis();
+        Files.writeString(cache, json.replaceFirst("\"fetchedAt\":\\d+", "\"fetchedAt\":" + oneMinute));
+        w.runDue();
+        assertTrue(ctx.memberships().load("user-1").isEmpty(), "too soon to ask again");
+
+        long tenMinutes = System.currentTimeMillis() - Duration.ofMinutes(10).toMillis();
+        Files.writeString(cache, json.replaceFirst("\"fetchedAt\":\\d+", "\"fetchedAt\":" + tenMinutes));
+        w.runDue();
+        assertEquals("TEST-WS", ctx.memberships().load("user-1").get(0).workspaceCode());
+    }
+
+    @Test
+    void aNonEmptyListKeepsTheLongInterval() throws Exception {
+        AppContext ctx = context(fake.baseUrl());
+        signIn(ctx, 3_600_000); // one workspace cached
+        Path cache = dir.resolve("membership.json");
+        String json = Files.readString(cache);
+        long tenMinutes = System.currentTimeMillis() - Duration.ofMinutes(10).toMillis();
+        Files.writeString(cache, json.replaceFirst("\"fetchedAt\":\\d+", "\"fetchedAt\":" + tenMinutes));
+        fake.memberships.clear(); // would empty the cache if it were asked
+        worker(ctx, 0.5).runDue();
+        assertEquals(1, ctx.memberships().load("user-1").size());
+    }
 }
