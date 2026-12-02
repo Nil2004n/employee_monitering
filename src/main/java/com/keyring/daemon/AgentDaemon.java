@@ -81,6 +81,7 @@ public final class AgentDaemon implements AutoCloseable {
     private ProcessLock instanceLock;
     private CollectorEngine engine;
     private SyncWorker sync;
+    private com.keyring.analysis.AnalysisWorker analysis;
     private ServerSocketChannel server;
     private Path socket;
     private Thread acceptor;
@@ -118,6 +119,11 @@ public final class AgentDaemon implements AutoCloseable {
         }
         engine = engines.create(ctx);
         engine.startScheduler(); // refuses while a foreground "keyring collect" owns the profile
+        analysis = new com.keyring.analysis.AnalysisWorker(ctx.store(), ctx.monitoring(), ctx.evidence(),
+                com.keyring.analysis.LogSources.forConfig(ctx.config()),
+                s -> ctx.collectionBinding(s).bound(), com.keyring.analysis.AnalysisOptions.defaults(),
+                ctx.config() == null ? 256L * 1024 * 1024 : ctx.config().maxStoreBytes(),
+                System::currentTimeMillis, System::nanoTime);
         socket = AgentSocket.path(home);
         Files.deleteIfExists(socket); // stale: we hold the instance lock
         server = ServerSocketChannel.open(StandardProtocolFamily.UNIX);
@@ -131,6 +137,12 @@ public final class AgentDaemon implements AutoCloseable {
         acceptor = new Thread(this::acceptLoop, "keyring-agent-accept");
         acceptor.setDaemon(true);
         acceptor.start();
+        // Before any upload: a window left by a crash is finalized, and a closing session
+        // finalizes its analysis before its pending-upload record exists.
+        analysis.recoverLeftovers();
+        ctx.onSessionClosed(analysis::finalizeSession);
+        engine.onSample(analysis::onSample);
+        analysis.start();
         sync.start();
         workers.execute(() -> ctx.auth().current()); // load a stored sign-in early
         // After the socket is up: a locked keyring must not delay start-up.
@@ -269,6 +281,7 @@ public final class AgentDaemon implements AutoCloseable {
             case "clock-in": {
                 String ws = Json.str(req, "workspace");
                 Session s = ctx.agent().clockIn(ws, ctx.employeeFor(ws == null ? "" : ws.trim()));
+                analysis.wake(); // baseline at clock-in, not up to a poll later
                 return ok("clocked in: session " + s.sessionId() + " workspace "
                         + s.workspaceCode() + (s.employeeId() == null
                         ? " (local-only: not signed in)" : ""), Map.of());
@@ -279,6 +292,7 @@ public final class AgentDaemon implements AutoCloseable {
             }
             case "resume": {
                 Session s = ctx.agent().resume();
+                analysis.wake();
                 return ok("resumed: session " + s.sessionId()
                         + (unacknowledged(s)
                         ? " (collection still paused: run keyring recover)" : ""), Map.of());
@@ -292,6 +306,33 @@ public final class AgentDaemon implements AutoCloseable {
                 return recover();
             case "upload":
                 return upload(Json.str(req, "session"));
+            case "monitor-disclosure": {
+                Map<String, Object> d = new LinkedHashMap<>();
+                d.put("text", com.keyring.analysis.LogSources.disclosure(ctx.config()));
+                d.put("version", com.keyring.analysis.MonitoringSettings.DISCLOSURE_VERSION);
+                return ok("disclosure", d);
+            }
+            case "monitor-set": {
+                if (Boolean.TRUE.equals(req.get("enabled"))) {
+                    // Consent is only valid for the exact text that was shown.
+                    if (!com.keyring.analysis.MonitoringSettings.DISCLOSURE_VERSION
+                            .equals(Json.str(req, "disclosure"))) {
+                        return fail(2, "log monitoring is enabled only after its disclosure is shown "
+                                + "and accepted (keyring monitor on)");
+                    }
+                    java.util.Set<String> sources = com.keyring.analysis.LogSources.configuredSources(ctx.config());
+                    if (sources.isEmpty()) {
+                        return fail(2, "no log source is configured (logs.sources)");
+                    }
+                    ctx.monitoring().enable(sources, System.currentTimeMillis());
+                    analysis.wake();
+                    return ok("log monitoring is ON for " + String.join(", ", sources)
+                            + ". It reads logs only while a session is running.", Map.of());
+                }
+                ctx.monitoring().disable(System.currentTimeMillis());
+                analysis.wake();
+                return ok("log monitoring is OFF. Nothing more is read.", Map.of());
+            }
             case "fetch-shot":
                 return ok(Retrieval.fetch(ctx, Json.str(req, "shotId"), Json.str(req, "out")),
                         Map.of());
@@ -327,6 +368,7 @@ public final class AgentDaemon implements AutoCloseable {
         data.put("agent", agent);
         data.put("sync", sync.status());
         data.put("collectors", engine.probeStates());
+        data.put("analysis", analysis.status());
         data.put("displayIndex", com.keyring.collect.Collectors.displayTarget(ctx).get());
         return data;
     }
@@ -451,6 +493,9 @@ public final class AgentDaemon implements AutoCloseable {
         }
         if (engine != null) {
             engine.stop();
+        }
+        if (analysis != null) {
+            analysis.close(); // finalizes the window in progress
         }
         if (sync != null) {
             sync.close();

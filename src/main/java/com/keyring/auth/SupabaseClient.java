@@ -249,6 +249,22 @@ public final class SupabaseClient {
                                  String status, String source, Map<String, Object> data,
                                  String detail) {}
 
+    /**
+     * Derived analysis rows (windows first, then findings). Needs the analysis
+     * migration. Rows are built by the uploader from aggregates; no log content
+     * can be in them.
+     */
+    public void upsertAnalysis(String accessToken, String table, List<Map<String, Object>> rows)
+            throws AuthException, IOException {
+        if (rows.isEmpty()) {
+            return;
+        }
+        if (!table.equals("analysis_windows") && !table.equals("analysis_findings")) {
+            throw new IllegalArgumentException("unexpected table");
+        }
+        upsert("/rest/v1/" + table + "?on_conflict=id", com.keyring.util.JsonOut.write(rows), accessToken);
+    }
+
     /** Screenshot metadata upsert (stable client IDs). */
     public void upsertScreenshots(String accessToken, List<ShotRow> rows)
             throws AuthException, IOException {

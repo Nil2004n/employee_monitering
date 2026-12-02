@@ -169,6 +169,12 @@ public final class Main {
                 case "recover": {
                     return print(client.call("recover"));
                 }
+                case "monitor": {
+                    return monitor(ctx, client, args);
+                }
+                case "findings": {
+                    return findings(ctx, client);
+                }
                 case "collect": {
                     return collect(ctx, args);
                 }
@@ -203,6 +209,100 @@ public final class Main {
             System.err.println("storage error: " + e.getMessage());
             return 1;
         }
+    }
+
+    /** {@code keyring monitor [status|on|off]}: explicit, visible log monitoring. */
+    static int monitor(AppContext ctx, AgentClient client, String[] args) throws IOException {
+        String sub = args.length >= 2 ? args[1] : "status";
+        boolean running = client.isRunning();
+        switch (sub) {
+            case "status": {
+                Map<String, Object> data = statusData(ctx, client);
+                System.out.print(StatusReport.renderMonitoring(data));
+                return 0;
+            }
+            case "on": {
+                String text = running
+                        ? String.valueOf(client.call("monitor-disclosure").data().get("text"))
+                        : com.keyring.analysis.LogSources.disclosure(ctx.config());
+                System.out.println(text);
+                if (!Arrays.asList(args).contains("--yes")) {
+                    Console console = System.console();
+                    if (console == null) {
+                        System.err.println("error: no terminal to confirm in; read the text above and "
+                                + "run: keyring monitor on --yes");
+                        return 2;
+                    }
+                    String answer = console.readLine("Type 'yes' to enable log monitoring: ");
+                    if (answer == null || !answer.trim().equalsIgnoreCase("yes")) {
+                        System.out.println("not enabled.");
+                        return 0;
+                    }
+                }
+                if (running) {
+                    Map<String, Object> request = new LinkedHashMap<>();
+                    request.put("enabled", true);
+                    request.put("disclosure", com.keyring.analysis.MonitoringSettings.DISCLOSURE_VERSION);
+                    return print(client.call("monitor-set", request));
+                }
+                java.util.Set<String> sources = com.keyring.analysis.LogSources.configuredSources(ctx.config());
+                if (sources.isEmpty()) {
+                    System.err.println("error: no log source is configured (logs.sources).");
+                    return 2;
+                }
+                ctx.monitoring().enable(sources, System.currentTimeMillis());
+                System.out.println("log monitoring is ON. The agent is not running: it takes effect when the "
+                        + "agent runs and a session is running (keyring start).");
+                return 0;
+            }
+            case "off": {
+                if (running) {
+                    Map<String, Object> request = new LinkedHashMap<>();
+                    request.put("enabled", false);
+                    return print(client.call("monitor-set", request));
+                }
+                ctx.monitoring().disable(System.currentTimeMillis());
+                System.out.println("log monitoring is OFF.");
+                return 0;
+            }
+            default:
+                System.err.println("usage: keyring monitor [status|on [--yes]|off]");
+                return 2;
+        }
+    }
+
+    /** {@code keyring findings}: the latest explainable results, with their limits. */
+    @SuppressWarnings("unchecked")
+    static int findings(AppContext ctx, AgentClient client) throws IOException {
+        Map<String, Object> data = statusData(ctx, client);
+        if (!(data.get("analysis") instanceof Map<?, ?> a)) {
+            System.out.println("no analysis is running (the agent is not running, or monitoring is off).");
+            return 0;
+        }
+        java.util.List<Map<String, Object>> fs = (java.util.List<Map<String, Object>>) ((Map<String, Object>) a).get("findings");
+        if (fs == null || fs.isEmpty()) {
+            System.out.println("no findings. This is device-log analysis only: it makes no productivity "
+                    + "assessment, and an absence of findings is not a statement about your work.");
+            return 0;
+        }
+        for (Map<String, Object> f : fs) {
+            System.out.println("[" + f.get("kind") + " · " + f.get("severity") + " · evidence "
+                    + f.get("evidence_quality") + "] " + f.get("explanation"));
+            System.out.println("    limits: " + f.get("limitations"));
+        }
+        return 0;
+    }
+
+    private static Map<String, Object> statusData(AppContext ctx, AgentClient client) throws IOException {
+        try {
+            AgentClient.Reply reply = client.call("status");
+            if (reply.ok()) {
+                return reply.data();
+            }
+        } catch (AgentClient.NotRunning e) {
+            // fall through to local state
+        }
+        return StatusReport.buildLocal(ctx);
     }
 
     private static int print(AgentClient.Reply reply) {
@@ -637,6 +737,8 @@ public final class Main {
         System.out.println("  break REASON | resume      pause and continue collection");
         System.out.println("  clock-out                  finish; upload follows automatically");
         System.out.println("  recover                    acknowledge an interrupted session");
+        System.out.println("  monitor [on|off|status]    log monitoring (off until you enable it)");
+        System.out.println("  findings                   latest explainable results of log monitoring");
         System.out.println("  upload [session-id]        retry pending uploads now");
         System.out.println("  shots | fetch-shot ID      local and uploaded screenshots");
         System.out.println("  agent install | uninstall  start at login");

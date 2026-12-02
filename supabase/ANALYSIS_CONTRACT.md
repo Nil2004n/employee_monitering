@@ -1,0 +1,92 @@
+# Log analysis: result schema and data contract
+
+Version `log-rules/1`. Migration `20261202140000_analysis_windows_findings.sql`
+(**prepared and tested locally; not applied to any remote project**).
+
+## What this is
+While a work session is **RUNNING** and the employee has turned log monitoring
+on, the agent reads approved system logs, combines them with its own telemetry,
+analyses them **on the device** with fixed rules (no model, no cloud inference),
+and uploads only the derived results below. No manager dashboard exists yet; this
+document is the contract for building one.
+
+## Linux journal source (the only implemented source)
+- `journalctl` run as the employee, as a bounded subprocess (argument list, no
+  shell; time, line and byte limits; locale pinned). It can read only what the
+  employee's account may read: the user journal always, the system journal only if
+  the account is in `adm`/`systemd-journal`. No privilege escalation.
+- Selected entries only: systemd message IDs for coredumps, abnormal exits, unit
+  failures, restarts, sleep/resume, OOM kills; priority 0-3; NetworkManager and
+  systemd-networkd connectivity messages. Nothing else is requested.
+- Windows and macOS: reported `unavailable: not supported on this operating
+  system yet`. No claim is made about them.
+
+## Boundaries (enforced, tested)
+Nothing is read before the employee enables monitoring **and** a session is
+running. Reading stops at a break and at clock-out (final drain bounded by the
+boundary time). Nothing is back-filled after a break, resume, restart, recovery
+or reconnect: each interval starts at "now". A pending recovery notice blocks it.
+Disabling takes effect at once.
+
+## Never read or kept
+Keystrokes, clipboard, passwords, shell history, terminal contents, messages,
+email, document or browser contents, URLs and query strings, command-line
+arguments, tokens, cookies, environment. Only an allowlist of journal fields is
+requested. The message text is used on the device for classification by fixed
+patterns and is then discarded. **Application names are uploaded only if the
+employee listed them** (`logs.approved-apps`, exact lowercase match); anything
+else is counted as `OTHER_ERROR` with no name. Limitation: exact match means an
+approved name that is itself a username or a path-like label would be uploaded.
+
+## Uploaded tables
+`analysis_windows` (one row per closed window, plus one `session` summary row) and
+`analysis_findings` (children of a window). Written by the employee's device with
+the employee's own sign-in; the server binds each row to the session's employee,
+workspace, tenant and device. Rows are upserted by stable id, so a retry never
+duplicates and a replay never double-counts.
+
+| Window field | Meaning |
+|---|---|
+| `id`, `session_id` | stable id (hash of session, interval, window start); session |
+| `scope` | `window` (about 60 s, wall-minute aligned) or `session` (summary) |
+| `window_start`, `window_end` | UTC instants |
+| `analysis_version` | `log-rules/1` |
+| `partial`, `end_reason` | ended early: break, clock-out, agent stop, interruption |
+| `measurements` | counts per category, approved-app counts, resource samples, blocker time (union of overlapping intervals; never double-counted), late/duplicate/filtered/malformed/oversize/stale/dropped counts, clock-skew notes |
+| `coverage` | observed time (monotonic), ratio 0-1, per-source state, wall-vs-monotonic gaps |
+
+| Finding field | Meaning |
+|---|---|
+| `id`, `window_id`, `session_id` | stable ids |
+| `rule_id` | `LOG-CRASH-REPEAT`, `LOG-RESTART-LOOP`, `LOG-APP-ERROR-BURST`, `LOG-RESOURCE-PRESSURE`, `LOG-PRESSURE-WITH-ERRORS`, `LOG-CONNECTIVITY-INTERRUPTION`, `LOG-SYSTEM-SUSPEND`, `LOG-COVERAGE-INCOMPLETE`, `LOG-SOURCE-UNAVAILABLE`, `LOG-DROPPED-EVENTS`, `LOG-OUTPUT-NOT-AVAILABLE`, `LOG-COVERAGE-SESSION` |
+| `kind` | `observation` (counted fact) or `interpretation` (worded as coincidence, never cause) |
+| `dimension` | `device_efficiency`, `work_pattern`, `monitoring_quality`, `output` |
+| `severity` | `info`, `notice`, `warning` |
+| `identifier` | an approved application name, or null |
+| `evidence_quality` | `sufficient` (coverage >= 0.9 and complete), `limited` (>= 0.5), `insufficient`. Rule-based; **not a probability** |
+| `evidence`, `coverage` | the supporting counts/values and the input coverage |
+| `explanation`, `limitations` | fixed-template plain language; at most 1000 characters each |
+
+## What is deliberately absent
+No productivity score, rank, or "efficiency %". Low CPU, idle time or missing logs
+never produce a finding about the employee's work. Task efficiency is reported as
+`LOG-OUTPUT-NOT-AVAILABLE`: insufficient evidence, because logs say nothing about
+output. Findings describe the **device**: crashes, restarts, pressure, outages,
+suspends, and how complete the observation was.
+
+## Upload timing (decision)
+**Delayed**: analysis uploads after clock-out with the rest of the session, through
+the existing outbox and uploader (closed sessions only). Open-session upload
+would need an uploader that handles open sessions; not built. Until then the
+latest findings are visible on the device (`keyring findings`, the window) during
+the session. Results wait encrypted locally (AES-GCM, `telemetry/<session>/analysis.jsonl`;
+the open-window snapshot is `analysis-open.json`) and are deleted only after the
+server confirms the whole session. Storage is capped; a full store drops new
+windows and says so in the status.
+
+## Trust
+Log entries can be produced by the employee's own processes (`logger`) and the
+rows are written with the employee's own credentials. This data is a **record
+from the device, not proof**. It is not tamper-proof and must not be used alone
+for a consequential decision. Coverage and dropped counts are included so a
+reader can see what the rules did not see.

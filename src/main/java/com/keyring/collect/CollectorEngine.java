@@ -63,6 +63,7 @@ public final class CollectorEngine {
     private volatile boolean wasRunning = false;
     private volatile boolean pausedForRecovery = false;
     private volatile String lastError;
+    private volatile java.util.function.Consumer<TelemetrySample> sampleListener;
     private java.util.List<com.keyring.collect.probe.Probe> probeList = java.util.List.of();
     private java.util.concurrent.Executor probeExecutor; // null = own single thread
     private java.util.concurrent.ExecutorService ownProbeThread;
@@ -99,6 +100,14 @@ public final class CollectorEngine {
                                     java.util.concurrent.Executor executor) {
         probeList = java.util.List.copyOf(probes);
         probeExecutor = executor;
+    }
+
+    /**
+     * Receives each telemetry sample after it was stored, so on-device analysis can
+     * correlate it with log events. Must not block; exceptions are ignored.
+     */
+    public void onSample(java.util.function.Consumer<TelemetrySample> listener) {
+        this.sampleListener = listener;
     }
 
     /** Latest status per optional collector. */
@@ -383,6 +392,14 @@ public final class CollectorEngine {
             if (!commitWhileRunning(session, gen, () -> evidence.appendSample(sample))) {
                 lastError = "sample discarded: session changed or collector stopped";
                 return;
+            }
+            java.util.function.Consumer<TelemetrySample> listener = sampleListener;
+            if (listener != null) {
+                try {
+                    listener.accept(sample);
+                } catch (RuntimeException ignored) {
+                    // Analysis must never disturb collection.
+                }
             }
             if (reading.error() != null
                     && (reading.cpuLoad01() != null || reading.memTotalBytes() != null)) {

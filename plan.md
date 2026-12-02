@@ -27,6 +27,16 @@
 7. **Phase 7 — super-admin and billing.**
 8. **Phase 8 — production hardening, signing, auto-update.**
 
+## Endpoint milestone — local log monitoring and on-device analysis (2026-12-02)
+- [x] A: Linux journal adapter, cursors, rotation, boot change, oversize/malformed, bounded queues, RUNNING-only gating.
+- [x] B: deterministic rules, windows (5 s refresh, 60 s final, partial at break/clock-out/stop), explainable findings, no score.
+- [x] C: encrypted local persistence, outbox upload (delayed until clock-out), migration and RLS tests (local only).
+- [x] D: `keyring monitor` / `keyring findings`, window controls, docs.
+- [ ] Apply the migration remotely and verify a live upload (approval).
+- [ ] Open-session upload (needs an uploader for open sessions).
+- [ ] Windows Event Log and macOS unified-log adapters.
+- [ ] Manager view of these results (Phase 3).
+
 ## Phase 2 checklist — closed out 2026-11-30 with verification pending
 
 - [x] E: independent agent, clients, recovery, startup adapters (Linux).

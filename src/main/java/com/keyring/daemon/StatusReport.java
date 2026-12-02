@@ -94,6 +94,8 @@ public final class StatusReport {
         if (ctx.auth().problem() != null) {
             m.put("authorization", ctx.auth().problem());
         }
+        com.keyring.analysis.MonitoringSettings.State monitoring = ctx.monitoring().load();
+        m.put("monitoringEnabled", monitoring.enabled());
         evidence(ctx, s, m);
         uploads(ctx, s, m);
         return m;
@@ -148,6 +150,12 @@ public final class StatusReport {
             m.put("damagedRecords", damaged);
             m.put("encryption", ctx.protector() == null ? "off"
                     : "on (key in " + ctx.protector().backend() + ")");
+            int analysisPending = 0;
+            for (String sid : evidence.sessionsWithEvidence()) {
+                analysisPending += evidence.analysisWindowCount(sid);
+            }
+            m.put("analysisWindowsPending", analysisPending);
+            m.put("analysisWindowsConfirmed", ctx.uploader().analysisWindowsConfirmed());
             m.put("samplesPending", samples);
             m.put("lastSample", lastSample);
             m.put("shotsPending", pendingShots);
@@ -260,6 +268,7 @@ public final class StatusReport {
         if (m.get("collectors") instanceof Map<?, ?> collectors) {
             collectors.forEach((kind, state) -> line(out, kind.toString(), state));
         }
+        renderMonitoring(out, m);
         if (m.get("evidenceError") != null) {
             line(out, "evidence", "unreadable: " + m.get("evidenceError"));
         } else {
@@ -276,6 +285,55 @@ public final class StatusReport {
                     + m.get("storageMaxBytes") + " bytes");
         }
         return out.toString();
+    }
+
+    /** Just the log-monitoring part of the status (for "keyring monitor"). */
+    public static String renderMonitoring(Map<String, Object> m) {
+        StringBuilder out = new StringBuilder();
+        renderMonitoring(out, m);
+        return out.toString();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void renderMonitoring(StringBuilder out, Map<String, Object> m) {
+        boolean enabled = Boolean.TRUE.equals(m.get("monitoringEnabled"));
+        if (!(m.get("analysis") instanceof Map<?, ?> raw)) {
+            line(out, "log monitoring", (enabled ? "ON, but the agent is not running" : "OFF")
+                    + (enabled ? "" : " (enable: keyring monitor on)"));
+            return;
+        }
+        Map<String, Object> a = (Map<String, Object>) raw;
+        boolean on = Boolean.TRUE.equals(a.get("enabled"));
+        line(out, "log monitoring", (on ? "ON" : "OFF (enable: keyring monitor on)") + " - "
+                + a.get("state") + ", " + a.get("reason"));
+        if (!on) {
+            return;
+        }
+        if (a.get("sources") instanceof Map<?, ?> src && !src.isEmpty()) {
+            src.forEach((id, s) -> line(out, "  source " + id, ((Map<?, ?>) s).get("state") + " ("
+                    + ((Map<?, ?>) s).get("detail") + ")"));
+        }
+        Object last = a.get("lastEventAt");
+        line(out, "  activity", "last event " + (last instanceof Number n
+                ? Instant.ofEpochMilli(n.longValue()) : "none yet (no events is normal)")
+                + " · " + a.get("eventsProcessed") + " processed · " + a.get("droppedEvents") + " dropped · "
+                + a.get("windowsFinalized") + " windows · coverage "
+                + (a.get("coverageRatio") instanceof Number c ? Math.round(c.doubleValue() * 1000) / 10.0 + "%" : "n/a"));
+        line(out, "  analysis uploads", m.get("analysisWindowsPending") + " windows waiting, "
+                + m.get("analysisWindowsConfirmed") + " confirmed since the agent started");
+        if (a.get("findings") instanceof java.util.List<?> fs) {
+            if (fs.isEmpty()) {
+                line(out, "  findings", "none (device logs only; no productivity assessment is made)");
+            }
+            for (Object f : fs.stream().limit(3).toList()) {
+                Map<?, ?> fm = (Map<?, ?>) f;
+                line(out, "  finding", "[" + fm.get("kind") + ", evidence " + fm.get("evidence_quality") + "] "
+                        + fm.get("explanation"));
+            }
+        }
+        if (a.get("error") != null) {
+            line(out, "  problem", a.get("error") + " -> " + a.get("nextAction"));
+        }
     }
 
     private static void line(StringBuilder out, String key, Object value) {

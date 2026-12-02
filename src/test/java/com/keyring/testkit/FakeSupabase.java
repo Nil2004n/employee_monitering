@@ -37,6 +37,8 @@ public final class FakeSupabase implements AutoCloseable {
     public final Map<String, String> events = new LinkedHashMap<>();
     public final Map<String, String> telemetry = new LinkedHashMap<>();
     public final Map<String, String> observations = new LinkedHashMap<>();
+    public final Map<String, String> analysisWindows = new LinkedHashMap<>();
+    public final Map<String, String> analysisFindings = new LinkedHashMap<>();
     public final Map<String, String> shotMeta = new LinkedHashMap<>();
     public final Map<String, byte[]> objects = new LinkedHashMap<>();
     public int sessionWrites = 0;
@@ -128,6 +130,12 @@ public final class FakeSupabase implements AutoCloseable {
                     requireAuth(exchange);
                     writeResult(exchange, telemetry, false);
                     telemetryWrites++;
+                } else if (path.equals("/rest/v1/analysis_windows")) {
+                    requireAuth(exchange);
+                    writeResult(exchange, analysisWindows, false);
+                } else if (path.equals("/rest/v1/analysis_findings")) {
+                    requireAuth(exchange);
+                    writeResult(exchange, analysisFindings, false);
                 } else if (path.equals("/rest/v1/observations")) {
                     requireAuth(exchange);
                     writeResult(exchange, observations, false);

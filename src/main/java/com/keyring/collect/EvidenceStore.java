@@ -26,7 +26,7 @@ import java.util.Set;
  * Files persist across restarts; a session's files vanish only after the
  * server confirms the full upload.
  */
-public final class EvidenceStore {
+public final class EvidenceStore implements com.keyring.analysis.AnalysisStore {
     private final Path telemetryDir; // telemetry/<sessionId>/samples.jsonl
     private final Path shotsDir; // screenshots/<sessionId>/{<shotId>.jpg,shots.jsonl}
     private final Path indexFile; // shots-index.jsonl (id -> session/path/sha, append-only)
@@ -147,7 +147,8 @@ public final class EvidenceStore {
     public synchronized int damagedRecords(String sessionId) throws IOException {
         List<Shot> shots = new ArrayList<>();
         return readSamples(sessionId, new ArrayList<>()) + readShots(sessionId, shots)
-                + readObservations(sessionId, new ArrayList<>());
+                + readObservations(sessionId, new ArrayList<>())
+                + readAnalysis(sessionId, new ArrayList<>());
     }
 
     // ---- optional collectors ----
@@ -181,6 +182,91 @@ public final class EvidenceStore {
             }
         }
         return damaged;
+    }
+
+    // ---- derived analysis (log monitoring): aggregates and findings only ----
+
+    @Override
+    public synchronized void appendAnalysisWindow(String sessionId, String json) throws IOException {
+        Path dir = telemetryDir.resolve(sessionId);
+        String line = encode(json, "analysis/" + sessionId);
+        ensureDir(dir);
+        Durable.appendLine(dir.resolve("analysis.jsonl"), line);
+    }
+
+    @Override
+    public synchronized List<String> analysisWindows(String sessionId) throws IOException {
+        List<String> out = new ArrayList<>();
+        readAnalysis(sessionId, out);
+        return out;
+    }
+
+    private int readAnalysis(String sessionId, List<String> out) throws IOException {
+        int damaged = 0;
+        for (String line : lines(telemetryDir.resolve(sessionId).resolve("analysis.jsonl"))) {
+            String json = decode(line, "analysis/" + sessionId);
+            if (json == null) {
+                damaged++;
+            } else {
+                out.add(json);
+            }
+        }
+        return damaged;
+    }
+
+    @Override
+    public synchronized void writeAnalysisOpen(String sessionId, String json) throws IOException {
+        Path dir = telemetryDir.resolve(sessionId);
+        byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+        byte[] stored = protector == null ? bytes : protector.seal(bytes, "analysis-open/" + sessionId);
+        ensureDir(dir);
+        Durable.write(dir.resolve("analysis-open.json"), stored);
+    }
+
+    @Override
+    public synchronized String readAnalysisOpen(String sessionId) throws IOException {
+        Path file = telemetryDir.resolve(sessionId).resolve("analysis-open.json");
+        if (!Files.isRegularFile(file)) {
+            return null;
+        }
+        byte[] stored = Files.readAllBytes(file);
+        try {
+            if (!DataProtector.isSealed(stored)) {
+                return new String(stored, StandardCharsets.UTF_8);
+            }
+            requireProtector();
+            return new String(protector.open(stored, "analysis-open/" + sessionId), StandardCharsets.UTF_8);
+        } catch (KeyUnavailableException e) {
+            throw e;
+        } catch (IOException damaged) {
+            return null; // left in place for diagnosis
+        }
+    }
+
+    @Override
+    public synchronized void clearAnalysisOpen(String sessionId) throws IOException {
+        Files.deleteIfExists(telemetryDir.resolve(sessionId).resolve("analysis-open.json"));
+    }
+
+    @Override
+    public synchronized List<String> sessionsWithAnalysisOpen() throws IOException {
+        List<String> out = new ArrayList<>();
+        if (!Files.isDirectory(telemetryDir)) {
+            return out;
+        }
+        try (DirectoryStream<Path> ds = Files.newDirectoryStream(telemetryDir)) {
+            for (Path p : ds) {
+                if (Files.isRegularFile(p.resolve("analysis-open.json"))) {
+                    out.add(p.getFileName().toString());
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Number of readable finalized analysis windows in a session (summary records excluded by callers). */
+    public synchronized int analysisWindowCount(String sessionId) throws IOException {
+        return analysisWindows(sessionId).size();
     }
 
     // ---- screenshots ----
@@ -381,6 +467,9 @@ public final class EvidenceStore {
         Path keep = quarantineDir.resolve(sessionId);
         if (badSamples > 0) {
             preserve(telemetryDir.resolve(sessionId).resolve("samples.jsonl"), keep);
+        }
+        if (readAnalysis(sessionId, new ArrayList<>()) > 0) {
+            preserve(telemetryDir.resolve(sessionId).resolve("analysis.jsonl"), keep);
         }
         if (readObservations(sessionId, new ArrayList<>()) > 0) {
             preserve(telemetryDir.resolve(sessionId).resolve("observations.jsonl"), keep);

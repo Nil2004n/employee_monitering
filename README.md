@@ -27,7 +27,7 @@ cannot keep a sign-in; it says so in `keyring status`.
 
 ```sh
 export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64   # any JDK 21+
-mvn test                       # 129 tests
+mvn test                       # 186 tests
 sh scripts/dist.sh             # Linux/macOS package with bundled runtime
 java scripts\Package.java      # the same on Windows
 ```
@@ -63,6 +63,8 @@ keyring break -m "Lunch"            # collection pauses
 keyring resume
 keyring clock-out                   # local and immediate; upload follows automatically
 keyring recover                     # acknowledge an interruption
+keyring monitor [on|off|status]     # log monitoring (see Collection)
+keyring findings                    # latest explainable results
 keyring upload [session-id]         # retry now
 keyring shots | keyring fetch-shot <id> [--out file]
 keyring stop | restart | logs | ui
@@ -105,6 +107,19 @@ finish after a boundary are discarded.
 Never collected: keystrokes, clipboard, passwords, packet contents, repository
 contents. An unavailable measurement says nothing about activity.
 
+**Log monitoring (off by default; Linux journal only).** `keyring monitor on`
+shows exactly what will be read and asks you to confirm; `keyring monitor off`
+stops it at once; `keyring monitor` and `keyring findings` show state, sources and
+permissions, last event, coverage, dropped events, the latest findings, pending
+and confirmed uploads, and what to do about a problem. While a session is
+RUNNING the agent reads selected journal entries (crashes, service failures,
+restarts, resource pressure, connectivity, suspend), analyses them on this
+computer with fixed rules, and keeps only derived counts and findings. It reads
+nothing before you turn it on, during breaks, after clock-out, or for the gap
+after a restart. Raw log text is discarded; application names are kept only if
+you list them in `logs.approved-apps`. Results upload after clock-out, with the
+session. It makes no productivity assessment. Details: `supabase/ANALYSIS_CONTRACT.md`.
+
 **Synchronization.** Closed sessions upload automatically (open sessions wait for
 clock-out). Session times and events go first, then evidence. States:
 `pending` → `partial` (times confirmed) → confirmed. Failures retry from 5 s up
@@ -124,6 +139,8 @@ reaches the server, or when that period ends. It is **not** instant revocation.
 | `auth.enc` (only with `auth.persist-tokens=true`) | same; default sign-in is memory-only |
 | `keys/key.id` | fingerprint of the key, never the key |
 | `session.json`, `outbox/`, `recovery.json`, logs | owner-only, **not encrypted**, so clock-out never needs the key; includes break reasons |
+| `telemetry/<session>/analysis*.json*` | AES-256-GCM, like other evidence |
+| `monitoring.json` | owner-only, not encrypted; the log-monitoring choice and the disclosure version you accepted |
 | `quarantine/` | damaged records kept for diagnosis (as stored) |
 | `retrieved-*.jpg` | plaintext copies you asked `fetch-shot` for |
 
@@ -235,7 +252,9 @@ For a new project, apply the migrations in numeric order first. Never apply
 | `... secret-tool ... not available` | install `libsecret-tools` |
 | `sync: AUTH_REQUIRED` | `keyring login` |
 | `sync: BLOCKED` | check membership and server policies |
-| `partial` that never completes | are all migrations applied? |
+| `partial` that never completes | are all migrations applied? (analysis needs `20261202140000`, not yet applied) |
+| `log monitoring: ... PERMISSION_DENIED` | the account cannot read that journal; join `adm` (your decision) or use `logs.sources=user` |
+| `log monitoring: ... UNAVAILABLE` | `journalctl` missing or this OS is not supported yet |
 | `collection paused until acknowledged` | `keyring recover`, or clock out |
 | `session.json unreadable` | `keyring recover` moves it to `quarantine/` |
 | screenshots `unsupported` | use an Xorg session with a display |

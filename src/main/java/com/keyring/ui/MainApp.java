@@ -67,6 +67,8 @@ public final class MainApp extends Application {
     private boolean displayLoaded;
     private Label collectionLabel;
     private Label screenshotLabel;
+    private Label monitorLabel;
+    private Button monitorBtn;
     private Label connectionLabel;
     private Label pendingLabel;
     private Label lastUploadLabel;
@@ -93,6 +95,9 @@ public final class MainApp extends Application {
         startAgentBtn = new Button("Start agent");
         collectionLabel = wrapped();
         screenshotLabel = wrapped();
+        monitorLabel = wrapped();
+        monitorBtn = new Button("Log monitoring…");
+        monitorBtn.setOnAction(e -> toggleMonitoring());
         connectionLabel = wrapped();
         pendingLabel = wrapped();
         lastUploadLabel = wrapped();
@@ -175,6 +180,8 @@ public final class MainApp extends Application {
         grid.add(new Label("Display:"), 0, r);
         grid.add(new javafx.scene.layout.HBox(8, displayField, displayApplyBtn), 1, r++);
         grid.add(screenshotLabel, 0, r++, 2, 1);
+        grid.add(monitorLabel, 0, r++, 2, 1);
+        grid.add(monitorBtn, 0, r++, 2, 1);
         grid.add(connectionLabel, 0, r++, 2, 1);
         grid.add(pendingLabel, 0, r++, 2, 1);
         grid.add(lastUploadLabel, 0, r++, 2, 1);
@@ -252,6 +259,39 @@ public final class MainApp extends Application {
     /** How to obtain a sign-in. */
     private interface SignIn {
         AuthState obtain(SupabaseConfig config) throws Exception;
+    }
+
+    /** Off to on goes through the disclosure; on to off is immediate. */
+    private void toggleMonitoring() {
+        Object a = snapshot.get("analysis");
+        boolean on = a instanceof Map<?, ?> m && Boolean.TRUE.equals(m.get("enabled"));
+        if (on) {
+            send("monitor-set", Map.of("enabled", false));
+            return;
+        }
+        actions.execute(() -> {
+            String text;
+            String version;
+            try {
+                AgentClient.Reply reply = agent.call("monitor-disclosure");
+                text = String.valueOf(reply.data().get("text"));
+                version = String.valueOf(reply.data().get("version"));
+            } catch (Exception e) {
+                Platform.runLater(() -> errorLabel.setText("Error: " + e.getMessage()));
+                return;
+            }
+            String shown = text;
+            String ver = version;
+            Platform.runLater(() -> {
+                Alert alert = new Alert(Alert.AlertType.CONFIRMATION, shown, ButtonType.OK, ButtonType.CANCEL);
+                alert.setHeaderText("Turn on log monitoring?");
+                alert.getDialogPane().setMinWidth(560);
+                var choice = alert.showAndWait();
+                if (choice.isPresent() && choice.get() == ButtonType.OK) {
+                    send("monitor-set", Map.of("enabled", true, "disclosure", ver));
+                }
+            });
+        });
     }
 
     private void runLogin(SignIn method) {
@@ -349,6 +389,10 @@ public final class MainApp extends Application {
         }
         screenshotLabel.setText("Screenshots: " + text(s, "screenshotProvider")
                 + " · last " + text(s, "lastCapture") + others);
+        monitorLabel.setText(monitoringText(s));
+        boolean monitoringOn = s.get("analysis") instanceof Map<?, ?> an && Boolean.TRUE.equals(an.get("enabled"));
+        monitorBtn.setText(monitoringOn ? "Turn off log monitoring" : "Turn on log monitoring…");
+        monitorBtn.setDisable(!up);
         pendingLabel.setText(s.get("evidenceError") != null
                 ? "Local evidence unreadable: " + s.get("evidenceError")
                 : "Pending uploads: " + text(s, "pendingSessions") + " sessions · "
@@ -376,6 +420,33 @@ public final class MainApp extends Application {
                 + "recorded coverage." : "";
         warnLabel.setText(warn);
         show(warnLabel, !warn.isEmpty());
+    }
+
+    /** Whether monitoring is active, why not, and the latest findings. No log content is shown. */
+    private static String monitoringText(Map<String, Object> s) {
+        if (!(s.get("analysis") instanceof Map<?, ?> a)) {
+            return "Log monitoring: unknown (agent not running)";
+        }
+        if (!Boolean.TRUE.equals(a.get("enabled"))) {
+            return "Log monitoring: OFF. Nothing is read.";
+        }
+        StringBuilder sb = new StringBuilder("Log monitoring: ON · " + a.get("state") + " (" + a.get("reason") + ")");
+        if (a.get("sources") instanceof Map<?, ?> src) {
+            src.forEach((id, st) -> sb.append("\n  ").append(id).append(": ").append(((Map<?, ?>) st).get("state")));
+        }
+        sb.append("\n  ").append(a.get("eventsProcessed")).append(" events · ")
+                .append(a.get("droppedEvents")).append(" dropped · coverage ")
+                .append(a.get("coverageRatio") instanceof Number c ? Math.round(c.doubleValue() * 1000) / 10.0 + "%" : "n/a");
+        if (a.get("findings") instanceof java.util.List<?> fs) {
+            if (fs.isEmpty()) {
+                sb.append("\n  No findings (device logs only; no productivity assessment).");
+            }
+            fs.stream().limit(2).forEach(f -> sb.append("\n  • ").append(((Map<?, ?>) f).get("explanation")));
+        }
+        if (a.get("error") != null) {
+            sb.append("\n  Problem: ").append(a.get("error")).append(" → ").append(a.get("nextAction"));
+        }
+        return sb.toString();
     }
 
     private static void show(javafx.scene.Node node, boolean visible) {

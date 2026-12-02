@@ -86,6 +86,16 @@ public final class AppContext {
 
     public DataProtector protector() { return protector; }
 
+    private com.keyring.analysis.MonitoringSettings monitoring;
+
+    /** The employee's choice about log monitoring (off until explicitly enabled). */
+    public synchronized com.keyring.analysis.MonitoringSettings monitoring() {
+        if (monitoring == null) {
+            monitoring = new com.keyring.analysis.MonitoringSettings(store.dir());
+        }
+        return monitoring;
+    }
+
     private void checkWorkspace(String workspaceCode) throws AgentException {
         AuthState login = auth.current();
         if (login == null) {
@@ -105,7 +115,19 @@ public final class AppContext {
                 + "the editable field alone never authorizes upload.");
     }
 
+    private volatile java.util.function.Consumer<Session> closeListener = s -> { };
+
+    /** Runs synchronously when a session closes, before the pending upload record exists. */
+    public void onSessionClosed(java.util.function.Consumer<Session> listener) {
+        this.closeListener = listener;
+    }
+
     private void snapshotClosed(Session done) throws IOException {
+        try {
+            closeListener.accept(done); // analysis finalizes first; its failure never blocks clock-out
+        } catch (RuntimeException ignored) {
+            // Best effort by design.
+        }
         Recovery.clear(store.dir());
         outbox.ensureSnapshot(done, bindingFor(done, auth.cached()));
     }

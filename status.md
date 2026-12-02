@@ -7,6 +7,32 @@ Everything above the "Historical records" line is current. It supersedes every
 older statement below that the project is empty, that migrations are unapplied,
 or that no remote writes were made.
 
+## Log monitoring and on-device analysis (2026-12-02, local only; nothing remote)
+Implemented in `com.keyring.analysis`: journal adapter, session-gated worker,
+deterministic rules, encrypted persistence, upload, CLI (`keyring monitor`,
+`keyring findings`) and window controls. Result schema and data contract:
+`supabase/ANALYSIS_CONTRACT.md`.
+- **Verified locally:** `mvn test` 186/186 (new: 46 analysis unit tests, 8 uploader
+  tests against the mock server, 1 end-to-end test of the real agent with a scripted
+  journalctl); `sh supabase/tests/run_local.sh` passes (99 isolation checks incl.
+  `analysis_isolation.sql`). A demonstration with real `logger --journald` entries,
+  a packaged agent and a mock server showed: nothing read before clock-in, none
+  during a break or after clock-out, ciphertext at rest, no upload while the server
+  was down, automatic retry, no duplicates on a second upload, and none of the canary
+  secrets in what the server received.
+- **Not verified:** migration `20261202140000` is **not applied** (needs approval);
+  no live upload of analysis; the system journal with a non-`adm` account; Windows
+  and macOS (reported unsupported); the window dialog was compiled but not clicked
+  through.
+- **Overhead measured** (demo, 2 s sampling, about 1 minute with 3 crashes and 8 errors):
+  analysis thread about 30 ms CPU; the `journalctl` children about 30 ms; the whole
+  agent idles near 0.25% of a core. Whole-process figures during the run (about 2.5%)
+  are dominated by collectors and upload, not by analysis. RSS 69 MB idle to 100 MB
+  after a run and upload; not attributed to analysis (JIT and upload buffers).
+- **Limits:** results upload after clock-out only (delayed by decision); an
+  employee can inject journal entries, so findings are not tamper-proof; approved
+  application names match exactly.
+
 ## Pending (not verified)
 | Item | Blocked on |
 |---|---|
@@ -16,6 +42,7 @@ or that no remote writes were made.
 | Windows runtime | a Windows machine |
 | macOS runtime, incl. screen-recording permission | a Mac |
 | Migration filename reconciliation (`0001`–`0004`) | approval; not performed |
+| Apply `20261202140000_analysis_windows_findings.sql`, then a live analysis upload | approval; passes locally |
 
 ## Changes after the closeout (2026-12-02, local only; nothing remote)
 - Renamed the product from `xyz` to **KeyRing**: command `keyring` (window

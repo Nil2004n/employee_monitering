@@ -55,6 +55,15 @@ function that makes accepted records immutable (identical replays succeed,
 differing ones are rejected); database triggers doing the same; or an
 append-only audit of every change plus server receive times.
 
+## Log monitoring (2026-12-02)
+See `supabase/ANALYSIS_CONTRACT.md`. Entry points: `analysis/AnalysisWorker`
+(gating, windows, persistence), `analysis/JournalSource` (adapter),
+`analysis/Rules`, `AppContext.onSessionClosed` (finalizes before the outbox
+snapshot, so upload cannot race it), `Uploader.uploadAnalysis`. Migration
+`20261202140000` is unapplied. Rules to keep: no score or ranking, no inference
+from low CPU or missing logs, raw text never leaves `JournalSource`/the parser,
+new approved identifiers only by the employee's config.
+
 ## Code map
 | Package | Responsibility |
 |---|---|
@@ -62,6 +71,7 @@ append-only audit of every change plus server receive times.
 | `cli`, `ui` | clients |
 | `agent` | session state machine and `session.json` |
 | `collect`, `collect.probe` | scheduler, evidence store, sensors, probes |
+| `analysis` | log sources, rules engine, windows, worker, monitoring consent |
 | `sync` | outbox, uploader, sync worker |
 | `auth` | Supabase client, sign-in, membership cache |
 | `secure` | OS key store and encryption |

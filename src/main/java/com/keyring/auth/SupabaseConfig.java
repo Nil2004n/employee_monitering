@@ -32,12 +32,19 @@ public final class SupabaseConfig {
     private final long maxStoreBytes;
     private final int offlineMaxDays;
     private final java.util.Set<String> collectors;
+    private final java.util.Set<String> logSources;
+    private final java.util.Set<String> approvedApps;
+    private final String journalctl;
     private final Path source;
 
     private SupabaseConfig(String url, String anonKey, boolean persistTokens,
                            int sampleSec, int shotSec, int displayIndex,
                            float shotQuality, long maxStoreBytes, int offlineMaxDays,
-                           java.util.Set<String> collectors, Path source) {
+                           java.util.Set<String> collectors, java.util.Set<String> logSources,
+                           java.util.Set<String> approvedApps, String journalctl, Path source) {
+        this.logSources = logSources;
+        this.approvedApps = approvedApps;
+        this.journalctl = journalctl;
         this.offlineMaxDays = offlineMaxDays;
         this.collectors = collectors;
         this.url = url;
@@ -135,9 +142,37 @@ public final class SupabaseConfig {
                 collectors.add(c[0]);
             }
         }
+        java.util.Set<String> logSources = new java.util.LinkedHashSet<>();
+        String rawSources = trim(props.getProperty("logs.sources"));
+        for (String name : (rawSources == null ? "user" : rawSources).split(",")) {
+            String n = name.trim().toLowerCase();
+            if (n.isEmpty()) {
+                continue;
+            }
+            if (!n.equals("user") && !n.equals("system")) {
+                throw new ConfigException("logs.sources must list user and/or system in " + p + ".");
+            }
+            logSources.add(n);
+        }
+        java.util.Set<String> apps = new java.util.LinkedHashSet<>();
+        String rawApps = trim(props.getProperty("logs.approved-apps"));
+        if (rawApps != null) {
+            for (String app : rawApps.split(",")) {
+                String a = app.trim().toLowerCase();
+                if (a.isEmpty()) {
+                    continue;
+                }
+                if (!a.matches("[a-z0-9._@-]{1,64}")) {
+                    throw new ConfigException("logs.approved-apps holds an invalid name in " + p + ".");
+                }
+                apps.add(a);
+            }
+        }
+        String journalctl = trim(props.getProperty("logs.journalctl"));
         return new SupabaseConfig(url, key, persist,
                 sampleSec, shotSec, display, quality, maxMb * 1024L * 1024L,
-                offlineDays, java.util.Set.copyOf(collectors), p);
+                offlineDays, java.util.Set.copyOf(collectors), java.util.Set.copyOf(logSources),
+                java.util.Set.copyOf(apps), journalctl == null ? "journalctl" : journalctl, p);
     }
 
     private static int intProp(java.util.Properties props, Path p, String key,
@@ -189,5 +224,11 @@ public final class SupabaseConfig {
     public int offlineMaxDays() { return offlineMaxDays; }
     /** Enabled optional collectors (location is off unless requested). */
     public java.util.Set<String> collectors() { return collectors; }
+    /** Log sources the employee may enable: user and/or system (default: user). */
+    public java.util.Set<String> logSources() { return logSources; }
+    /** Applications whose names may appear in log findings; all others are only counted. */
+    public java.util.Set<String> approvedApps() { return approvedApps; }
+    /** The journalctl executable (advanced; default "journalctl"). */
+    public String journalctl() { return journalctl; }
     public Path source() { return source; }
 }

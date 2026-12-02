@@ -190,11 +190,13 @@ public final class Uploader {
                     int samples = uploadTelemetry(client, who.login(), sid);
                     int shots = uploadShots(client, who.login(), r.membership(), r.deviceId(), sid);
                     uploadObservations(client, who.login(), sid);
+                    int analysis = uploadAnalysis(client, who.login(), r.membership(), r.deviceId(), sid);
                     int damaged = evidence.damagedRecords(sid);
                     evidence.deleteSession(sid);
                     outbox.markUploaded(sid);
                     results.add(new Result(sid, true, false, "uploaded session " + sid
-                            + " (" + samples + " samples, " + shots + " screenshots)"
+                            + " (" + samples + " samples, " + shots + " screenshots"
+                            + (analysis == 0 ? "" : ", " + analysis + " analysis windows") + ")"
                             + (damaged == 0 ? "" : "; " + damaged
                             + " damaged local records kept under quarantine/")));
                 } catch (AuthException | IOException e) {
@@ -287,6 +289,89 @@ public final class Uploader {
             client.upsertTelemetry(login.accessToken(), rows);
         }
         return samples.size();
+    }
+
+    private final java.util.concurrent.atomic.AtomicLong analysisConfirmed = new java.util.concurrent.atomic.AtomicLong();
+
+    /** Analysis windows the server confirmed since this process started. */
+    public long analysisWindowsConfirmed() {
+        return analysisConfirmed.get();
+    }
+
+    /**
+     * Uploads derived on-device analysis: window aggregates, then findings, bound
+     * to the same tenant/workspace/employee/device as the session. Raw log
+     * content does not exist in these records. Retry-safe: ids are stable.
+     */
+    private int uploadAnalysis(SupabaseClient client, AuthState login, Membership m, String deviceId,
+                               String sessionId) throws AuthException, IOException {
+        com.keyring.analysis.AnalysisSummary.ensure(evidence, sessionId);
+        List<com.keyring.analysis.WindowRecord> windows = new ArrayList<>();
+        for (String json : evidence.analysisWindows(sessionId)) {
+            try {
+                windows.add(com.keyring.analysis.WindowRecord.fromJson(json));
+            } catch (IOException damaged) {
+                // Kept in quarantine by the evidence store; never uploaded.
+            }
+        }
+        if (windows.isEmpty()) {
+            return 0;
+        }
+        String now = Instant.now().toString();
+        List<java.util.Map<String, Object>> windowRows = new ArrayList<>();
+        List<java.util.Map<String, Object>> findingRows = new ArrayList<>();
+        for (com.keyring.analysis.WindowRecord w : windows) {
+            java.util.Map<String, Object> row = new java.util.LinkedHashMap<>();
+            row.put("id", w.id());
+            row.put("session_id", sessionId);
+            row.put("tenant_id", m.tenantId());
+            row.put("workspace_id", m.workspaceId());
+            row.put("employee_id", m.employeeId());
+            row.put("device_id", deviceId);
+            row.put("scope", w.scope());
+            row.put("window_start", iso(w.start()));
+            row.put("window_end", iso(w.end()));
+            row.put("analysis_version", com.keyring.analysis.WindowRecord.VERSION);
+            row.put("partial", w.partial());
+            row.put("end_reason", w.endReason());
+            row.put("measurements", w.measurements());
+            row.put("coverage", w.coverage());
+            row.put("updated_at", now);
+            windowRows.add(row);
+            for (com.keyring.analysis.Finding f : w.findings()) {
+                java.util.Map<String, Object> fr = new java.util.LinkedHashMap<>();
+                fr.put("id", f.id());
+                fr.put("window_id", w.id());
+                fr.put("session_id", sessionId);
+                fr.put("tenant_id", m.tenantId());
+                fr.put("workspace_id", m.workspaceId());
+                fr.put("employee_id", m.employeeId());
+                fr.put("rule_id", f.ruleId());
+                fr.put("kind", f.kind());
+                fr.put("dimension", f.dimension());
+                fr.put("severity", f.severity());
+                fr.put("analysis_version", f.analysisVersion());
+                fr.put("identifier", f.identifier());
+                fr.put("window_start", iso(f.windowStart()));
+                fr.put("window_end", iso(f.windowEnd()));
+                fr.put("evidence_quality", f.evidenceQuality());
+                fr.put("evidence", f.evidence());
+                fr.put("coverage", f.coverage());
+                fr.put("explanation", f.explanation());
+                fr.put("limitations", f.limitations());
+                findingRows.add(fr);
+            }
+        }
+        for (int i = 0; i < windowRows.size(); i += 50) {
+            client.upsertAnalysis(login.accessToken(), "analysis_windows",
+                    windowRows.subList(i, Math.min(i + 50, windowRows.size())));
+        }
+        for (int i = 0; i < findingRows.size(); i += 100) {
+            client.upsertAnalysis(login.accessToken(), "analysis_findings",
+                    findingRows.subList(i, Math.min(i + 100, findingRows.size())));
+        }
+        analysisConfirmed.addAndGet(windows.size());
+        return windows.size();
     }
 
     /** Sent last: if migration 0004 is missing, everything else is already stored. */
