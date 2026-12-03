@@ -58,7 +58,8 @@ stored consent until the matching disclosure is shown and accepted (`keyring app
 `id`, `session_id`, `tenant_id`, `workspace_id`, `employee_id`, `device_id`, `window_start`, `window_end`,
 `partial`, `end_reason`, `idle_enabled`, `apps_enabled`, `below_threshold_ms`, `idle_ms`, `unknown_ms`, `unobserved_ms`,
 `app_unknown_ms`, `fully_observed_ms`, `app_ms` (`{"<app id>": {below_threshold_ms, idle_ms, unclassified_ms}}`), `domains_enabled`,
-`browser_domain_unavailable_ms`, `domain_ms` (same shape, keyed by domain), `source`,
+`browser_domain_unavailable_ms`, `domain_ms` (same shape, keyed by domain), `browser_apps` (the already-mapped ids of
+applications that were browsers in the window, used for the domain-over-app rule in the rating), `source`,
 `source_state`, `app_source`, `app_source_state` (`ok|unsupported|denied|failed|mixed|none|off`),
 `idle_threshold_ms`, `sample_ms`, `activity_version`, `updated_at`. Ids are stable hashes of session, interval
 and window start, so retries and replays upsert and never double-count. Missing rows mean **not observed**.
