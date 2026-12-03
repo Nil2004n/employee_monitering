@@ -43,6 +43,11 @@ const rpc = (name, args) => request("/rest/v1/rpc/" + name, { method: "POST", bo
 export const hub = {
   workspaces: () => rpc("hub_my_workspaces"),
   people: (workspaceId) => rpc("hub_people", { p_workspace: workspaceId }),
+  join: (code) => rpc("hub_join", { p_code: code }),
+  joinInfo: (workspaceId) => rpc("hub_join_info", { p_workspace: workspaceId }),
+  joinSet: (workspaceId, enabled, rotate = false) => rpc("hub_join_set", { p_workspace: workspaceId, p_enabled: enabled, p_rotate: rotate }),
+  setRole: (workspaceId, employeeId, role) => rpc("hub_set_role", { p_workspace: workspaceId, p_employee: employeeId, p_role: role }),
+  removeMember: (workspaceId, employeeId) => rpc("hub_remove_member", { p_workspace: workspaceId, p_employee: employeeId }),
   announcements: (workspaceId) => rpc("hub_list_announcements", { p_workspace: workspaceId }),
   post: (workspaceId, title, body) => rpc("hub_post_announcement", { p_workspace: workspaceId, p_title: title, p_body: body }),
   update: (id, title, body) => rpc("hub_update_announcement", { p_id: id, p_title: title, p_body: body }),

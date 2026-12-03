@@ -38,7 +38,7 @@ try {
   // ---------- manager
   check("manager signs in and sees the workspace landing page", await p.waitFor(`${qa("workspace")}.length===2`));
   const cards = await p.eval(`${qa("workspace")}.map(c=>c.innerText.replace(/\\s+/g,' '))`);
-  check("landing lists Design Team as manager and Support Team as employee", cards.some((c) => /Design Team/.test(c) && /manager/.test(c)) && cards.some((c) => /Support Team/.test(c) && /employee/.test(c)), JSON.stringify(cards));
+  check("landing lists Design Team as Owner teacher and Support Team as Student", cards.some((c) => /Design Team/.test(c) && /Owner teacher/.test(c)) && cards.some((c) => /Support Team/.test(c) && /Student/.test(c)), JSON.stringify(cards));
   check("the clock-in code is shown as an agent code, not a join credential", cards.every((c) => /not a way to join/.test(c)));
   await p.shot(SHOTS, "2-landing-manager");
   await p.send("Page.reload");
@@ -69,7 +69,7 @@ try {
 
   // ---------- member
   p = await newPage(); await open(p); await signIn(p, "eli"); await p.waitFor(`!!${q("workspace-list")}`);
-  check("member sees only their own workspace", await p.eval(`${qa("workspace")}.length===1 && ${qa("role")}[0].textContent==='employee'`));
+  check("member sees only their own workspace", await p.eval(`${qa("workspace")}.length===1 && ${qa("role")}[0].textContent==='Student'`));
   await p.eval(`location.hash = '#/w/${DESIGN}'`);
   check("member reads the announcements", await p.waitFor(`${qa("announcement")}.length===2`));
   check("member sees no composer and no edit/delete controls", await p.eval(`!${q("composer")} && ${qa("edit")}.length===0 && ${qa("delete")}.length===0`));

@@ -58,3 +58,8 @@ export function safeLink(url) {
   const shown = u.host + (u.pathname + u.search).slice(0, 80);
   return h("a", { href: u.href, target: "_blank", rel: "noopener noreferrer nofollow", "data-testid": "work-link", text: shown });
 }
+
+// Classroom words for the stored roles (owner = primary teacher, manager = co-teacher, employee = student). Display only: the database decides what each may do.
+export const ROLE_LABEL = { owner: "Owner teacher", manager: "Teacher", employee: "Student" };
+export const roleLabel = (r) => ROLE_LABEL[r] || "Member";
+export const isTeacher = (r) => r === "owner" || r === "manager";

@@ -1,0 +1,15 @@
+{
+  "name": "keyring-web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "KeyRing web portal (Phase 3, local). Static ES modules, no build step and no dependencies; these scripts only wrap the existing dev tools.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "sh dev/up.sh",
+    "stop": "sh dev/down.sh",
+    "test": "sh dev/run_checks.sh",
+    "build:hosted-test": "python3 dev/render.py --mode hosted-test --out ${HOSTED_OUT:-/tmp/hub-hosted-test}",
+    "serve:hosted-test": "python3 dev/serve_static.py --dir ${HOSTED_OUT:-/tmp/hub-hosted-test} --port 8788"
+  }
+}

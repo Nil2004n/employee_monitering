@@ -5,7 +5,8 @@ import hashlib, json, os, secrets, sys
 out = sys.argv[1]
 USERS = [("maya@example.test", "00000000-0000-4000-8000-0000000000d1"), ("eli@example.test", "00000000-0000-4000-8000-0000000000d2"),
          ("ana@example.test", "00000000-0000-4000-8000-0000000000d3"), ("sam@example.test", "00000000-0000-4000-8000-0000000000d4"),
-         ("olive@example.test", "00000000-0000-4000-8000-0000000000d5"), ("nina@example.test", "00000000-0000-4000-8000-0000000000d6")]
+         ("olive@example.test", "00000000-0000-4000-8000-0000000000d5"), ("nina@example.test", "00000000-0000-4000-8000-0000000000d6"),
+         ("newt@example.test", "00000000-0000-4000-8000-0000000000d7")]
 users, pw = [], {}
 for email, uid in USERS:
     p = secrets.token_urlsafe(12); salt = os.urandom(16)

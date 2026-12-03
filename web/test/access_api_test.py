@@ -74,7 +74,7 @@ class Hub(unittest.TestCase):
     def test_20_manager_manages_announcements_in_their_workspace(self):
         m = self.t["maya"]
         s, ws = rpc(m, "hub_my_workspaces"); self.assertEqual(s, 200)
-        self.assertEqual({(w["name"], w["role"]) for w in ws}, {("Design Team", "manager"), ("Support Team", "employee")})
+        self.assertEqual({(w["name"], w["role"]) for w in ws}, {("Design Team", "owner"), ("Support Team", "employee")})
         s, ppl = rpc(m, "hub_people", p_workspace=DESIGN); self.assertEqual((s, len(ppl)), (200, 3))
         s, new_id = rpc(m, "hub_post_announcement", p_workspace=DESIGN, p_title="API test", p_body="posted by the manager")
         self.assertEqual(s, 200); self.assertRegex(new_id, r"^[0-9a-f-]{36}$")

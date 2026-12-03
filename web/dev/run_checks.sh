@@ -35,6 +35,12 @@ node "$HERE/../test/e2e_tasks.mjs" ${1:+"$1"} | tail -2
 echo "== portfolio draft, preview, publish, anonymous view, unpublish in real Chromium (fresh demo data)"
 "$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" 8787 >/dev/null
 node "$HERE/../test/e2e_portfolio.mjs" ${1:+"$1"} | tail -2
+echo "== Classroom roles, class code and membership: HTTP and real Chromium (fresh demo data)"
+"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" 8787 >/dev/null
+python3 "$HERE/../test/classroom_api_test.py" 2>&1 | grep -E "^(Ran|OK|FAILED|FAIL|ERROR)" || { python3 "$HERE/../test/classroom_api_test.py"; exit 1; }
+"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" 8787 >/dev/null
+node "$HERE/../test/e2e_classroom.mjs" ${1:+"$1"} | tail -2
+"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" 8787 >/dev/null
 echo "== markup-like input across the whole app in real Chromium"
 node "$HERE/../test/e2e_markup.mjs" | tail -2
 echo "== CSP header and meta in real Chromium (hosted-test configuration, no live API call)"
