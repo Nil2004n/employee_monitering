@@ -199,6 +199,12 @@ Maven 281 tests, Node 5, local SQL 202 PASS / 13 EDIT / 5 LIMIT. The two-session
 (local only; remote not checked) and housekeeping: `supabase/CLOCKIN_EVENTS_FIX.md`. The Phase A packet is revision 3
 and awaits fresh approval. This fix is kept out of any workspace or Phase 3 change set.
 
+### Phase 3a hosted-mode harness and step 0 (2026-12-03; local work plus a read-only recheck; nothing applied, no live API call)
+Step 0 of the packet (read-only recheck) was approved and done: the remote state is identical to revision 2 and there are no collisions; steps A to E are not approved. Built locally `web/test/hosted_e2e.mjs` (+ `agent_lookup.mjs`, `hosted_config.mjs`,
+`hosted_audit.mjs`, `hosted_api.mjs`) and `web/dev/hosted_rehearsal.sh`: explicit hosted mode pinned to `peicgddznzeumuftieok`, synthetic credentials only from a 0600 file, publishable key only, per-request audit, fail-closed on a wrong project, a rejected or missing credentials file or key, and on any
+declared-denied operation that succeeds. Rehearsed against a local database and mock gateway: 23/23 refusal tests, 69/69 harness checks, agent lookup identical at three checkpoints, write inventory unchanged (6 created, 2 edited, 2 deleted, 4 remain; 3 role updates). No real fixture password prepared.
+See `supabase/HUB_HOSTED_VERIFICATION_PACKET.md` (revision 2a). Fresh approval is required before step A.
+
 ### Phase 3a hosted-verification packet, revision 2 (2026-12-03; local work only; nothing applied, no live call)
 `supabase/HUB_HOSTED_VERIFICATION_PACKET.md` revised from `80cbd0c`. **CSP fixed:** one generated policy (`web/dev/render.py`) in the meta tag and the HTTP header; `hosted-test` allows only `'self'` and the
 reviewed project origin and a publishable key only; checked in real Chromium with no live call (28 checks: configured origin allowed, unrelated origins blocked, other directives still enforced, the old self-only meta shown to block the request).

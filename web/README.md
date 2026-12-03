@@ -50,5 +50,12 @@ request is intercepted and answered locally): the configured origin is allowed; 
 another port and another loopback port are blocked; eval, inline script, foreign scripts and foreign images are still refused; the app's own sign-in
 request goes to the configured origin with the publishable key only; the demo build blocks the project origin; and the previous self-only meta policy is shown to block the request.
 
+## Hosted-mode harness (rehearsed locally; **no live run has been made**)
+`test/hosted_e2e.mjs` is the step-D harness of `supabase/HUB_HOSTED_VERIFICATION_PACKET.md`. It never runs by default: it needs `--hosted --project peicgddznzeumuftieok --creds FILE` (a local file of mode exactly 0600
+holding the six synthetic identities; credentials are never accepted on the command line) and `HUB_PUBLISHABLE_KEY` in the environment (a publishable key only; `dev/render.py` refuses anything else). It signs in as the synthetic users, audits every request
+(pinned origin, publishable key, ordinary user tokens, allow-listed paths, no provisioning, declared-denied probes must be denied or the run stops), and prints only redacted output; it takes no screenshots or traces.
+`--mock-gateway http://127.0.0.1:PORT` answers the same requests from the local gateway (rehearsal); `HUB_HARNESS_NO_LIVE=1` makes live requests impossible. `dev/hosted_rehearsal.sh` runs the whole packet sequence locally
+(fixtures, migration, role updates, the packaged agent's membership lookup at three checkpoints, the harness) against a throwaway database. `test/agent_lookup.mjs` does one agent lookup.
+
 ## Not done
 Deployment, the hosting target (still an owner decision), and any live call. A service-role key must never appear in any configuration.

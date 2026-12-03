@@ -14,3 +14,7 @@ echo "== browser end-to-end (headless Chromium, demo configuration)"
 node "$HERE/../test/e2e.mjs" ${1:+"$1"} | tail -2
 echo "== CSP header and meta in real Chromium (hosted-test configuration, no live API call)"
 node "$HERE/../test/csp_browser.mjs" | tail -2
+echo "== hosted-mode harness: fail-closed unit and CLI tests (no network, placeholder credentials)"
+node --test "$HERE/../test/hosted_config_test.mjs" "$HERE/../test/hosted_cli_test.mjs" 2>&1 | grep -E "^ℹ (tests|pass|fail)"
+echo "== hosted-mode dress rehearsal (local database, mock gateway, packaged agent; no live call)"
+"$HERE/hosted_rehearsal.sh" 2>&1 | grep -E "IDENTICAL|summary:|harness exit|leaks in|REHEARSAL|FAIL"

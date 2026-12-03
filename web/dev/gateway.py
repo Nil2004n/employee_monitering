@@ -19,7 +19,8 @@ import render
 
 RPCS = {"hub_my_workspaces", "hub_people", "hub_list_announcements", "hub_post_announcement",
         "hub_update_announcement", "hub_delete_announcement"}
-TABLES = {"announcements", "workspaces", "workspace_members", "employees"}
+TABLES = {"announcements", "workspaces", "workspace_members", "employees", "work_sessions"}
+EMBED = re.compile(r"^workspace:workspaces\(id,code,name,tenant_id\)$")   # the agent's one embedded read (PostgREST resource embedding)
 IDENT = re.compile(r"^[a-z_][a-z0-9_]{0,40}$")
 WEB = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 STATIC = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/api.js": "api.js",
@@ -107,7 +108,7 @@ class Handler(BaseHTTPRequestHandler):
             if not rec or not check_password(rec, str(b.get("password", ""))):
                 return self.send(400, {"error_code": "invalid_credentials", "msg": "Invalid login credentials"})
             return self.send(200, {"access_token": make_jwt(self.server.secret, rec["id"], rec["email"]), "token_type": "bearer",
-                                   "expires_in": 3600, "user": {"id": rec["id"], "email": rec["email"]}})
+                                   "refresh_token": b64u(os.urandom(12)), "expires_in": 3600, "user": {"id": rec["id"], "email": rec["email"]}})
         if u.path.startswith("/rest/v1/rpc/"):
             fn = u.path.rsplit("/", 1)[1]
             if fn not in RPCS: return self.send(404, {"message": "no such function"})
@@ -138,7 +139,13 @@ class Handler(BaseHTTPRequestHandler):
         where = sql.SQL(" where ") + sql.SQL(" and ").join(conds) if conds else sql.SQL("")
         tbl = sql.Identifier("public", name)
         def rowsof(cur): return [dict(zip([c.name for c in cur.description], r)) for r in cur.fetchall()]
-        if method == "GET":
+        if method == "GET" and name == "workspace_members" and EMBED.match(q.get("select", [""])[0]):
+            # the agent's membership read: workspace_members with the embedded workspace, both under the caller's row-level security
+            mconds = sql.SQL(" and ").join(sql.SQL("{} = {}").format(sql.Identifier("m", k), sql.Placeholder()) for k in q if k not in ("select", "order"))
+            stmt = sql.SQL("select jsonb_build_object('workspace', jsonb_build_object('id', w.id, 'code', w.code, 'name', w.name, 'tenant_id', w.tenant_id)) "
+                           "from public.workspace_members m join public.workspaces w on w.id = m.workspace_id") + (sql.SQL(" where ") + mconds if q.keys() - {"select", "order"} else sql.SQL(""))
+            s, out = self.run(lambda cur: (cur.execute(stmt, params), [r[0] for r in cur.fetchall()])[1])
+        elif method == "GET":
             s, out = self.run(lambda cur: (cur.execute(sql.SQL("select * from {}{}").format(tbl, where), params), rowsof(cur))[1])
         else:
             b = self.body() if method != "DELETE" else {}
