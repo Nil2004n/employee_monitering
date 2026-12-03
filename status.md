@@ -85,7 +85,7 @@ remain a separate least-privilege follow-up, **not authorized**.
 Implemented in `activity/` and wired into the agent, CLI (`keyring activity on|off|status` and `keyring apps
 on|off|status`, two separate consents), evidence store, uploader and a prepared (**NOT applied**) migration.
 Contract: `supabase/ACTIVITY_CONTRACT.md` (`activity/2`). The JavaFX window has no control for it yet (CLI only).
-**Not started:** F5 category policy and rating, F6 screenshot completion (F2 browser domains follows below). No rating, category
+**Not started:** F5 category policy and rating (F2 browser domains and F6 screenshot reliability follow below). No rating, category
 or score exists anywhere in the code. Decisions: 5-minute default idle threshold; input recency = share of observed
 time below the threshold (no input counts, no native hook); gaps and failed sources are unknown, never idle;
 application names default to `allowlist` (unlisted ids become `OTHER` before storage, upload and diagnostics); `named` is an explicit opt-in whose disclosure and consent are version-matched.
@@ -138,6 +138,25 @@ update with local isolation tests. Domain naming defaults to `allowlist`.
   equalled the browser's app time.
 - **Not done / not verified:** Firefox, Edge, Brave and other Chromium builds; Google Chrome (branded) loading an
   unpacked extension; Windows, macOS, Wayland; a store-published extension id; a live upload.
+
+### Phase 2B-1 F6: screenshot reliability (2026-12-03; X11 only, local)
+Implemented (details and limits in `supabase/SCREENSHOTS.md`): a separate screenshots consent (`keyring screenshots
+on|off|status`, a fourth JavaFX button; **screenshots are now off until enabled**); display pinning with a pause when
+the selected display is gone or changed (never another display); explicit states (off, idle, ok, paused,
+unsupported, denied, failed) shown in status and the window; frame validation (empty, non-JPEG, no dimensions,
+checksum mismatch) and the existing blank-frame rejection; optional in-memory pixelation (`screenshot.blur-px`)
+before encoding with no unredacted fallback. Retention actually enforced: local deletion after confirmed upload and a
+local cap; **no server-side retention**.
+- **Tests:** 257 Maven tests, 0 failures (250 + 7 new reliability tests; the existing fixtures that used non-JPEG
+  bytes were updated because invalid frames are now rejected on purpose).
+- **Real X11 checks (Xvfb + `xfwm4`, AWT Robot, real engine across restarts):** an empty desktop was rejected as a
+  single-colour frame; a desktop with a window captured OK and the reported SHA-256 equalled `sha256sum` of the saved
+  file; pixelation at 12 px made the text unreadable (viewed); selecting display 1 on a one-screen server paused with
+  "no other display is captured instead" and stored nothing; the pinned display at 800x600 paused when the same
+  index came back as 1024x768 and resumed when 800x600 returned.
+- **Not verified:** a real multi-monitor layout (Java AWT could not start against an X server with two X screens here);
+  real screen lock and unlock on a desktop session (blank frames were simulated by an empty desktop); Wayland, macOS,
+  Windows; permission-denied on a real OS (simulated); a live upload.
 
 ### What is verified, by layer (kept separate, not summed; none re-run on 2026-12-03)
 - **Local, real machine, Linux/X11:** agent, CLI and JavaFX client, recovery, encryption, journal monitoring

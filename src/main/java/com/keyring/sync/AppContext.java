@@ -99,6 +99,7 @@ public final class AppContext {
     private com.keyring.activity.ActivitySettings activity;
     private com.keyring.activity.ActivitySettings apps;
     private com.keyring.activity.ActivitySettings domains;
+    private com.keyring.activity.ActivitySettings screenshots;
     private com.keyring.activity.DomainTracker domainTracker;
 
     /** The employee's choice about idle-time and input-recency monitoring (off until explicitly enabled). */
@@ -127,6 +128,15 @@ public final class AppContext {
                     config == null ? java.util.Set.of() : config.activityDomains());
         }
         return domains;
+    }
+
+    /** The employee's separate choice about screenshots (off until explicitly enabled). */
+    public synchronized com.keyring.activity.ActivitySettings screenshots() {
+        if (screenshots == null) {
+            screenshots = com.keyring.activity.ActivitySettings.screenshots(store.dir(),
+                    config == null ? 300 : config.shotSec(), config == null ? 0 : config.blurPx());
+        }
+        return screenshots;
     }
 
     /** Latest browser-extension report (memory only). */

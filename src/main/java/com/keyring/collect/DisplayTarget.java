@@ -32,6 +32,37 @@ public final class DisplayTarget {
         return index;
     }
 
+    /** The signature of the display this selection was pinned to, or null before the first capture. */
+    public String signature() {
+        try {
+            if (!Files.isRegularFile(file)) {
+                return null;
+            }
+            Properties props = new Properties();
+            try (var in = Files.newInputStream(file)) {
+                props.load(in);
+            }
+            String s = props.getProperty("screenshot.display.signature");
+            return s == null || s.isBlank() ? null : s.trim();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Pins the selection to a display signature (the first successful capture after a selection). */
+    public void pin(String signature) throws IOException {
+        Properties props = new Properties();
+        if (Files.isRegularFile(file)) {
+            try (var in = Files.newInputStream(file)) {
+                props.load(in);
+            }
+        }
+        props.setProperty("screenshot.display.signature", signature);
+        var out = new java.io.ByteArrayOutputStream();
+        props.store(out, "keyring collector target (owner-only)");
+        com.keyring.util.Durable.write(file, out.toByteArray());
+    }
+
     public void set(int index) throws IOException {
         if (index < 0 || index > 32) {
             throw new IOException("display index out of range: " + index);
@@ -43,6 +74,7 @@ public final class DisplayTarget {
             }
         }
         props.setProperty("screenshot.display", String.valueOf(index));
+        props.remove("screenshot.display.signature"); // an explicit new selection is pinned at its first capture
         var out = new java.io.ByteArrayOutputStream();
         props.store(out, "keyring collector target (owner-only)");
         com.keyring.util.Durable.write(file, out.toByteArray());

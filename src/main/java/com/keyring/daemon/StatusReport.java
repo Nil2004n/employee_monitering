@@ -99,6 +99,7 @@ public final class StatusReport {
         m.put("activityEnabled", ctx.activity().allowed());
         m.put("appsEnabled", ctx.apps().allowed());
         m.put("domainsEnabled", ctx.domains().allowed());
+        m.put("screenshotsEnabled", ctx.screenshots().allowed());
         evidence(ctx, s, m);
         uploads(ctx, s, m);
         return m;
@@ -329,6 +330,9 @@ public final class StatusReport {
         } else {
             line(out, "browser domain monitoring", "OFF (enable: keyring domains on)");
         }
+        line(out, "screenshots", (Boolean.TRUE.equals(m.get("screenshotsEnabled")) ? "ON" : "OFF (enable: keyring screenshots on)")
+                + (m.get("screenshotState") == null ? "" : " - capture " + m.get("screenshotState")
+                + (m.get("screenshotDetail") == null ? "" : ": " + m.get("screenshotDetail"))));
         line(out, "windows", a.get("windowsFinalized") + " stored, " + a.get("droppedWindows") + " dropped"
                 + (m.get("activityWindowsPending") == null ? "" : ", " + m.get("activityWindowsPending") + " waiting for upload"));
         line(out, "note", "unknown time is never counted as idle; input recency is not a count of inputs or a measure"

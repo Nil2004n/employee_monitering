@@ -26,6 +26,7 @@ public final class ActivitySettings {
     public static final String FEATURE_IDLE = "idle";
     public static final String FEATURE_APPS = "apps";
     public static final String FEATURE_DOMAINS = "domains";
+    public static final String FEATURE_SCREENSHOTS = "screenshots";
 
     public record State(boolean enabled, long enabledAtMs, Set<String> features, String disclosure) {
         public static State off() {
@@ -54,6 +55,30 @@ public final class ActivitySettings {
      */
     public static String appsVersion(String mode, Set<String> approved) {
         return version("app-usage/2", mode, approved);
+    }
+
+    /** Consent for screenshots; changing the interval or the redaction setting asks again. */
+    public static ActivitySettings screenshots(Path home, int intervalSec, int blurPx) {
+        return new ActivitySettings(home.resolve("screenshots.json"), FEATURE_SCREENSHOTS,
+                "screenshots/2:interval=" + intervalSec + ":blur=" + blurPx);
+    }
+
+    /** What the employee is shown before enabling screenshots. */
+    public static String screenshotsDisclosure(int intervalSec, int blurPx, String displayLabel) {
+        return "Screenshots capture an IMAGE OF YOUR SCREEN, ONLY while a work session is RUNNING: one every " + intervalSec
+                + " seconds\nof running time, of ONE display that you selected (" + displayLabel + "). Nothing is captured before you\n"
+                + "enable this, during breaks, after clock-out, or from any other display.\n\n"
+                + "The image contains whatever is visible on that display, which can include private or sensitive\n"
+                + "content. "
+                + (blurPx > 0 ? "Pixelation is ON (blocks of " + blurPx + " px) and is applied before the image is saved or sent; no\n"
+                + "unpixelated copy is kept. This reduces how readable text is; it does not promise that sensitive content\n"
+                + "is removed." : "Redaction is OFF (screenshot.blur-px=0); the image is stored as captured.") + "\n\n"
+                + "If the selected display disappears or changes, capture PAUSES; it never switches to another display.\n"
+                + "A blank frame (screen locked or off) or an unreadable image is discarded. Each image is checksummed.\n\n"
+                + "Images stay encrypted on this computer, upload after clock-out to a private store that only you can read\n"
+                + "(same account), and the local copy is deleted only after the server confirmed the upload. KeyRing does\n"
+                + "not yet delete images from the server on a schedule: no server-side retention period is enforced.\n"
+                + "They are device-reported and editable by you; they are not tamper-proof. You can turn this off at any time.\n";
     }
 
     /** Consent for browser domains (separate from applications and idle time). */

@@ -388,6 +388,26 @@ public final class AgentDaemon implements AutoCloseable {
                 return why == null ? ok("accepted", Map.of("accepted", true))
                         : ok("refused: " + why, Map.of("accepted", false));
             }
+            case "screenshots-disclosure": {
+                Map<String, Object> d = new LinkedHashMap<>();
+                d.put("text", screenshotsDisclosure(ctx));
+                d.put("version", ctx.screenshots().version());
+                return ok("disclosure", d);
+            }
+            case "screenshots-set": {
+                if (Boolean.TRUE.equals(req.get("enabled"))) {
+                    if (!ctx.screenshots().version().equals(Json.str(req, "disclosure"))) {
+                        return fail(2, "screenshots are enabled only after their disclosure is shown "
+                                + "and accepted (keyring screenshots on)");
+                    }
+                    ctx.screenshots().enable(System.currentTimeMillis());
+                    return ok("screenshots are ON for display "
+                            + com.keyring.collect.Collectors.displayTarget(ctx).get()
+                            + ". They are captured only while a session is running.", Map.of());
+                }
+                ctx.screenshots().disable();
+                return ok("screenshots are OFF. Nothing more is captured.", Map.of());
+            }
             case "domains-disclosure": {
                 Map<String, Object> d = new LinkedHashMap<>();
                 d.put("text", domainsDisclosure(ctx.config()));
@@ -467,7 +487,11 @@ public final class AgentDaemon implements AutoCloseable {
         data.put("sync", sync.status());
         data.put("collectors", engine.probeStates());
         data.put("analysis", analysis.status());
-        data.put("activity", activity.status());
+        Map<String, Object> act = new LinkedHashMap<>(activity.status());
+        act.put("screenshotsEnabled", ctx.screenshots().allowed());
+        data.put("activity", act);
+        data.put("screenshotState", engine == null ? "unknown" : engine.shotState().name().toLowerCase());
+        data.put("screenshotDetail", engine == null ? null : engine.shotDetail());
         data.put("displayIndex", com.keyring.collect.Collectors.displayTarget(ctx).get());
         return data;
     }
@@ -570,6 +594,17 @@ public final class AgentDaemon implements AutoCloseable {
     String activityDisclosure() {
         com.keyring.auth.SupabaseConfig cfg = ctx.config();
         return activityDisclosure(cfg);
+    }
+
+    static String screenshotsDisclosure(AppContext ctx) throws IOException {
+        return screenshotsDisclosureFor(ctx);
+    }
+
+    public static String screenshotsDisclosureFor(AppContext ctx) throws IOException {
+        com.keyring.auth.SupabaseConfig cfg = ctx.config();
+        int display = com.keyring.collect.Collectors.displayTarget(ctx).get();
+        return com.keyring.activity.ActivitySettings.screenshotsDisclosure(cfg == null ? 300 : cfg.shotSec(),
+                cfg == null ? 0 : cfg.blurPx(), "display " + display);
     }
 
     static String domainsDisclosure(com.keyring.auth.SupabaseConfig cfg) {

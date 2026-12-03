@@ -339,7 +339,7 @@ class MilestoneDTest {
         @Override
         public synchronized Capture capture(Display display) {
             captures++;
-            byte[] bytes = {1, 2, 3, 4};
+            byte[] bytes = {(byte) 0xff, (byte) 0xd8, 3, 4};
             return new Capture(UUID.randomUUID().toString(), System.currentTimeMillis(),
                     display.id(), 640, 480, RobotScreenshots.MIME_JPEG, bytes,
                     RobotScreenshots.sha256Hex(bytes), Outcome.OK, null);

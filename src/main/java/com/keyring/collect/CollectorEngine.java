@@ -37,8 +37,40 @@ public final class CollectorEngine {
         Outbox.Binding bindingFor(Session session);
     }
 
+    /**
+     * @param pin     where the selected display's signature is remembered (null: no pinning, tests)
+     * @param consent whether the employee enabled screenshots (null: allowed, tests)
+     */
     public record Options(int sampleSec, int shotSec, IntSupplier displayIndex,
-                          float quality, long maxStoreBytes) {}
+                          float quality, long maxStoreBytes, DisplayTarget pin,
+                          java.util.function.BooleanSupplier consent) {
+        public Options(int sampleSec, int shotSec, IntSupplier displayIndex, float quality, long maxStoreBytes) {
+            this(sampleSec, shotSec, displayIndex, quality, maxStoreBytes, null, null);
+        }
+    }
+
+    /** What the last screenshot attempt found, in one fixed word plus the reason. */
+    public enum ShotState { OFF, IDLE, OK, PAUSED, UNSUPPORTED, DENIED, FAILED }
+
+    private volatile ShotState shotState = ShotState.IDLE;
+    private volatile String shotDetail = "no capture attempted yet";
+
+    /** The state of screenshot capture: distinguishes paused, unsupported, denied and failed. */
+    public ShotState shotState() {
+        return shotState;
+    }
+
+    public String shotDetail() {
+        return shotDetail;
+    }
+
+    private void shot(ShotState state, String detail) {
+        shotState = state;
+        shotDetail = detail;
+        if (state != ShotState.OK && state != ShotState.OFF) {
+            lastError = "screenshots " + state.name().toLowerCase() + ": " + detail;
+        }
+    }
 
     static final String RECOVERY_MESSAGE =
             "recovered session: collection paused until acknowledged "
@@ -413,6 +445,10 @@ public final class CollectorEngine {
     }
 
     private void maybeCapture(Session session, long now, long gen, Outbox.Binding binding) {
+        if (options.consent() != null && !options.consent().getAsBoolean()) {
+            shot(ShotState.OFF, "screenshots are off (enable: keyring screenshots on)");
+            return; // nothing is captured, probed or scheduled without the employee's consent
+        }
         long intervalMs = Math.max(1, options.shotSec()) * 1000L;
         if (now - lastShotAt < intervalMs) {
             return;
@@ -423,33 +459,47 @@ public final class CollectorEngine {
         try {
             ScreenshotProvider.Probe probe = shots.probe();
             if (probe.status() != ScreenshotProvider.Outcome.OK) {
-                lastError = "screenshots " + probe.status().name().toLowerCase()
-                        + (probe.error() == null ? "" : ": " + probe.error());
+                shot(ShotState.valueOf(probe.status().name()), probe.error() == null ? "no detail" : probe.error());
                 return;
             }
             displays = probe.displays();
         } catch (Exception e) {
-            lastError = "display probe failed: " + e.getMessage();
+            shot(ShotState.FAILED, "display probe failed: " + e.getMessage());
             return;
         }
         if (displayIndex < 0 || displayIndex >= displays.size()) {
-            lastError = "display " + displayIndex + " out of range (have "
-                    + displays.size() + "); set screenshot.display";
+            // The selected display is gone. Never fall back to another one: pause and say so.
+            shot(ShotState.PAUSED, "selected display " + displayIndex + " is not present (have " + displays.size()
+                    + "); no other display is captured instead; select a display again");
+            return;
+        }
+        ScreenshotProvider.Display chosen = displays.get(displayIndex);
+        String pinned = options.pin() == null ? null : options.pin().signature();
+        if (pinned != null && !pinned.equals(chosen.signature())) {
+            shot(ShotState.PAUSED, "display " + displayIndex + " is no longer the one you selected (was " + pinned
+                    + ", now " + chosen.signature() + "); capture is paused until it matches or you select again");
             return;
         }
         ScreenshotProvider.Capture capture;
         try {
-            capture = shots.capture(displays.get(displayIndex));
+            capture = shots.capture(chosen);
         } catch (Exception e) {
-            lastError = "capture threw: " + e.getMessage();
+            shot(ShotState.FAILED, "capture threw: " + e.getMessage());
             return;
         }
-        if (capture == null || capture.outcome() != ScreenshotProvider.Outcome.OK
-                || capture.imageBytes() == null) {
-            lastError = "capture " + (capture == null ? "missing"
-                    : capture.outcome().name().toLowerCase())
-                    + (capture != null && capture.error() != null ? ": " + capture.error() : "");
+        if (capture == null) {
+            shot(ShotState.FAILED, "no capture result");
+            return;
+        }
+        if (capture.outcome() != ScreenshotProvider.Outcome.OK || capture.imageBytes() == null) {
+            shot(capture.outcome() == ScreenshotProvider.Outcome.OK ? ShotState.FAILED
+                    : ShotState.valueOf(capture.outcome().name()), capture.error() == null ? "no detail" : capture.error());
             return; // never store a blank/error image as evidence
+        }
+        String invalid = invalidFrame(capture);
+        if (invalid != null) {
+            shot(ShotState.FAILED, "invalid frame discarded: " + invalid);
+            return;
         }
         if (stopped || gen != generation) {
             lastError = "capture discarded: collector stopped mid-capture";
@@ -463,8 +513,8 @@ public final class CollectorEngine {
         try {
             long current = evidence.storageBytes();
             if (current + capture.imageBytes().length > options.maxStoreBytes()) {
-                lastError = "local evidence limit reached (" + current + " bytes); "
-                        + "capture skipped, upload with keyring upload to free space";
+                shot(ShotState.FAILED, "local evidence limit reached (" + current + " bytes); "
+                        + "capture skipped, upload with keyring upload to free space");
                 return;
             }
             String path = uid + "/" + session.sessionId() + "/" + capture.id() + ".jpg";
@@ -472,10 +522,37 @@ public final class CollectorEngine {
             if (!commitWhileRunning(session, gen,
                     () -> evidence.storeCapture(session.sessionId(), done, path))) {
                 lastError = "capture discarded: session changed during capture";
+                return;
             }
+            if (pinned == null && options.pin() != null) {
+                try {
+                    options.pin().pin(chosen.signature()); // the first capture after a selection pins it
+                } catch (IOException e) {
+                    lastError = "cannot remember the selected display: " + e.getMessage();
+                }
+            }
+            shot(ShotState.OK, "captured display " + displayIndex + " (" + chosen.signature() + ")");
         } catch (IOException e) {
-            lastError = "cannot store capture: " + e.getMessage();
+            shot(ShotState.FAILED, "cannot store capture: " + e.getMessage());
         }
+    }
+
+    /** Why a frame must not become evidence, or null: empty, not a JPEG, or a checksum that does not match. */
+    static String invalidFrame(ScreenshotProvider.Capture c) {
+        byte[] b = c.imageBytes();
+        if (b.length < 4) {
+            return "empty image";
+        }
+        if ((b[0] & 0xff) != 0xff || (b[1] & 0xff) != 0xd8) {
+            return "not a JPEG";
+        }
+        if (c.widthPx() <= 0 || c.heightPx() <= 0) {
+            return "no dimensions";
+        }
+        if (c.sha256Hex() == null || !c.sha256Hex().equals(RobotScreenshots.sha256Hex(b))) {
+            return "checksum does not match the image bytes";
+        }
+        return null;
     }
 
     private interface Write {

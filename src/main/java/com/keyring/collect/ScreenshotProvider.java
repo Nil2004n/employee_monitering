@@ -19,9 +19,22 @@ public interface ScreenshotProvider {
     Capture capture(Display display);
 
     /** One physical display. Bounds are in pixels. */
-    record Display(String id, int index, int widthPx, int heightPx, boolean primary) {
+    record Display(String id, int index, int widthPx, int heightPx, boolean primary, int xPx, int yPx) {
         public Display {
             Objects.requireNonNull(id);
+        }
+
+        public Display(String id, int index, int widthPx, int heightPx, boolean primary) {
+            this(id, index, widthPx, heightPx, primary, 0, 0);
+        }
+
+        /**
+         * What identifies this display besides its position in a list: size, origin and primary flag. If the
+         * display at the selected index no longer has this signature, it is a different display (or the
+         * layout changed) and capture pauses instead of silently using it.
+         */
+        public String signature() {
+            return widthPx + "x" + heightPx + "@" + xPx + "," + yPx + (primary ? ":primary" : "");
         }
     }
 

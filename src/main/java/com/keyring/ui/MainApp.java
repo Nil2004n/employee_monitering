@@ -73,6 +73,7 @@ public final class MainApp extends Application {
     private Button activityBtn;
     private Button appsBtn;
     private Button domainsBtn;
+    private Button shotsBtn;
     private Label connectionLabel;
     private Label pendingLabel;
     private Label lastUploadLabel;
@@ -109,6 +110,9 @@ public final class MainApp extends Application {
         appsBtn = new Button("Application monitoring…");
         appsBtn.setOnAction(e -> toggleConsent("appsEnabled", "apps-disclosure", "apps-set",
                 "Turn on application monitoring?"));
+        shotsBtn = new Button("Screenshots…");
+        shotsBtn.setOnAction(e -> toggleConsent("screenshotsEnabled", "screenshots-disclosure", "screenshots-set",
+                "Turn on screenshots?"));
         domainsBtn = new Button("Browser domain monitoring…");
         domainsBtn.setOnAction(e -> toggleConsent("domainsEnabled", "domains-disclosure", "domains-set",
                 "Turn on browser domain monitoring?"));
@@ -200,6 +204,7 @@ public final class MainApp extends Application {
         grid.add(activityBtn, 0, r++, 2, 1);
         grid.add(appsBtn, 0, r++, 2, 1);
         grid.add(domainsBtn, 0, r++, 2, 1);
+        grid.add(shotsBtn, 0, r++, 2, 1);
         grid.add(connectionLabel, 0, r++, 2, 1);
         grid.add(pendingLabel, 0, r++, 2, 1);
         grid.add(lastUploadLabel, 0, r++, 2, 1);
@@ -440,6 +445,8 @@ public final class MainApp extends Application {
             m.forEach((kind, state) -> others.append('\n').append(kind).append(": ").append(state));
         }
         screenshotLabel.setText("Screenshots: " + text(s, "screenshotProvider")
+                + (s.get("screenshotState") == null ? "" : " · capture " + text(s, "screenshotState")
+                + (s.get("screenshotDetail") == null ? "" : " (" + text(s, "screenshotDetail") + ")"))
                 + " · last " + text(s, "lastCapture") + others);
         monitorLabel.setText(monitoringText(s));
         boolean monitoringOn = s.get("analysis") instanceof Map<?, ?> an && Boolean.TRUE.equals(an.get("enabled"));
@@ -455,8 +462,11 @@ public final class MainApp extends Application {
         boolean domainsOn = Boolean.TRUE.equals(act.get("domainsEnabled"));
         domainsBtn.setText(domainsOn ? "Turn off browser domain monitoring" : "Turn on browser domain monitoring…");
         domainsBtn.setDisable(!up);
+        boolean shotsOn = Boolean.TRUE.equals(act.get("screenshotsEnabled"));
+        shotsBtn.setText(shotsOn ? "Turn off screenshots" : "Turn on screenshots…");
+        shotsBtn.setDisable(!up);
         activityLabel.setText(up ? "Activity: " + (idleOn ? "ON" : "OFF") + " · Applications: " + (appsOn ? "ON" : "OFF")
-                + " · Browser domains: " + (domainsOn ? "ON" : "OFF")
+                + " · Browser domains: " + (domainsOn ? "ON" : "OFF") + " · Screenshots: " + (shotsOn ? "ON" : "OFF")
                 + (act.get("reason") == null ? "" : " · " + act.get("reason"))
                 : "Activity and application monitoring: unknown (agent not running)");
         pendingLabel.setText(s.get("evidenceError") != null

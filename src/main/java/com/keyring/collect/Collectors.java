@@ -41,10 +41,11 @@ public final class Collectors {
         CollectorEngine.Options options = new CollectorEngine.Options(
                 sampleSec, shotSec,
                 () -> displayOverride != null ? displayOverride : target.get(),
-                quality, maxBytes);
+                quality, maxBytes, displayOverride != null ? null : target,
+                () -> ctx.screenshots().allowed());
         CollectorEngine engine = new CollectorEngine(ctx.store(), ctx::collectionBinding,
                 new JdkSensor(),
-                new RobotScreenshots(quality), ctx.evidence(), options,
+                new RobotScreenshots(quality, config == null ? 0 : config.blurPx()), ctx.evidence(), options,
                 () -> {
                     AuthState login = ctx.auth().cached();
                     return login == null ? null : login.userId();

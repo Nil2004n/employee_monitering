@@ -29,13 +29,22 @@ public final class RobotScreenshots implements ScreenshotProvider {
     public static final String MIME_JPEG = "image/jpeg";
 
     private final float quality; // 0-1
+    private final int blurPx; // 0 = off; otherwise the pixelation block size, applied BEFORE encoding
     private final AtomicBoolean inFlight = new AtomicBoolean(false);
 
     public RobotScreenshots(float quality) {
+        this(quality, 0);
+    }
+
+    public RobotScreenshots(float quality, int blurPx) {
         if (quality <= 0f || quality > 1f) {
             throw new IllegalArgumentException("quality must be in (0,1]");
         }
+        if (blurPx < 0 || blurPx > 64) {
+            throw new IllegalArgumentException("blur block size must be 0-64");
+        }
         this.quality = quality;
+        this.blurPx = blurPx;
     }
 
     @Override
@@ -147,9 +156,12 @@ public final class RobotScreenshots implements ScreenshotProvider {
             }
             byte[] jpeg;
             try {
-                jpeg = encodeJpeg(img);
+                // Redaction happens in memory, before any encoding or write. If it fails there is NO capture:
+                // an unredacted image is never kept as a fallback.
+                BufferedImage shown = blurPx > 0 ? Pixelate.apply(img, blurPx) : img;
+                jpeg = encodeJpeg(shown);
             } catch (Exception e) {
-                return failed(display, "encoding failed: " + e.getMessage());
+                return failed(display, (blurPx > 0 ? "redaction or " : "") + "encoding failed: " + e.getMessage());
             }
             if (jpeg == null || jpeg.length == 0) {
                 return failed(display, "encoder produced no bytes");
@@ -174,7 +186,7 @@ public final class RobotScreenshots implements ScreenshotProvider {
         List<Display> out = new ArrayList<>();
         for (int i = 0; i < devices.length; i++) {
             Rectangle b = devices[i].getDefaultConfiguration().getBounds();
-            out.add(new Display("display-" + i, i, b.width, b.height, devices[i].equals(primary)));
+            out.add(new Display("display-" + i, i, b.width, b.height, devices[i].equals(primary), b.x, b.y));
         }
         return out;
     }

@@ -32,7 +32,7 @@ class CollectorTest {
         Probe probe = new Probe(Outcome.OK,
                 List.of(new Display("display-0", 0, 800, 600, true)), null);
         Capture next;
-        byte[] bytes = {1, 2, 3, 4};
+        byte[] bytes = {(byte) 0xff, (byte) 0xd8, 3, 4};
         int captures;
         final AtomicInteger concurrent = new AtomicInteger(0);
         int maxConcurrent;
