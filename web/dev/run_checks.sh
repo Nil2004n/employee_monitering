@@ -18,6 +18,9 @@ echo "== screenshots (metadata and objects), findings, activity, rating: ordinar
 python3 "$HERE/../test/monitoring_c_api_test.py" 2>&1 | grep -E "^(Ran|OK|FAILED|FAIL|ERROR)" || { python3 "$HERE/../test/monitoring_c_api_test.py"; exit 1; }
 echo "== tasks, submissions, private reviews: ordinary identities, state machine"
 python3 "$HERE/../test/tasks_api_test.py" 2>&1 | grep -E "^(Ran|OK|FAILED|FAIL|ERROR)" || { python3 "$HERE/../test/tasks_api_test.py"; exit 1; }
+echo "== private profile and portfolio: ordinary identities and anonymous, allowlisted projection"
+"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" 8787 >/dev/null
+python3 "$HERE/../test/portfolio_api_test.py" 2>&1 | grep -E "^(Ran|OK|FAILED|FAIL|ERROR)" || { python3 "$HERE/../test/portfolio_api_test.py"; exit 1; }
 echo "== browser end-to-end (headless Chromium, demo configuration)"
 node "$HERE/../test/e2e.mjs" ${1:+"$1"} | tail -2
 echo "== sessions and timesheets: manager and employee journeys, tampering, keyboard, wide and narrow layouts"
@@ -29,6 +32,9 @@ node "$HERE/../test/e2e_c.mjs" ${1:+"$1"} | tail -2
 echo "== task workflow (publish, submit, changes, resubmit, accept) in real Chromium (fresh demo data: the earlier API tests changed the shared database)"
 "$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" 8787 >/dev/null
 node "$HERE/../test/e2e_tasks.mjs" ${1:+"$1"} | tail -2
+echo "== portfolio draft, preview, publish, anonymous view, unpublish in real Chromium (fresh demo data)"
+"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" 8787 >/dev/null
+node "$HERE/../test/e2e_portfolio.mjs" ${1:+"$1"} | tail -2
 echo "== CSP header and meta in real Chromium (hosted-test configuration, no live API call)"
 node "$HERE/../test/csp_browser.mjs" | tail -2
 echo "== hosted-mode harness: fail-closed unit and CLI tests (no network, placeholder credentials)"

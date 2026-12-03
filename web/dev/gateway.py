@@ -23,14 +23,15 @@ RPCS = {"hub_my_workspaces", "hub_people", "hub_list_announcements", "hub_post_a
         "mon_workspace_context", "mon_sessions", "mon_session_detail", "mon_timesheet",
         "mon_telemetry", "mon_observations", "mon_probe_summary", "mon_devices",
         "mon_screenshots", "mon_screenshot_ref", "mon_findings", "mon_activity", "mon_rating",
-        "task_create", "task_submit", "task_review", "task_list", "task_detail"}
-TABLES = {"announcements", "workspaces", "workspace_members", "employees", "work_sessions", "session_events", "telemetry_samples", "devices", "observations", "screenshots", "analysis_windows", "analysis_findings", "activity_windows", "activity_ratings", "tasks", "task_submissions", "task_reviews"}
+        "task_create", "task_submit", "task_review", "task_list", "task_detail",
+        "portfolio_status", "portfolio_save", "portfolio_mine", "portfolio_publish", "portfolio_unpublish", "public_portfolio_list", "public_portfolio_entry", "profile_history"}
+TABLES = {"announcements", "workspaces", "workspace_members", "employees", "work_sessions", "session_events", "telemetry_samples", "devices", "observations", "screenshots", "analysis_windows", "analysis_findings", "activity_windows", "activity_ratings", "tasks", "task_submissions", "task_reviews", "portfolio_entries", "portfolio_settings"}
 STORAGE = "/storage/v1/object/authenticated/evidence/"
 OBJ = re.compile(r"[0-9a-f-]{36}/[0-9a-f-]{36}/[0-9a-f-]{36}\.png")
 EMBED = re.compile(r"^workspace:workspaces\(id,code,name,tenant_id\)$")   # the agent's one embedded read (PostgREST resource embedding)
 IDENT = re.compile(r"^[a-z_][a-z0-9_]{0,40}$")
 WEB = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-STATIC = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/api.js": "api.js", "/ui.js": "ui.js", "/time.js": "time.js", "/charts.js": "charts.js", "/telemetry.js": "telemetry.js", "/evidence.js": "evidence.js", "/tasks.js": "tasks.js",
+STATIC = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/api.js": "api.js", "/ui.js": "ui.js", "/time.js": "time.js", "/charts.js": "charts.js", "/telemetry.js": "telemetry.js", "/evidence.js": "evidence.js", "/tasks.js": "tasks.js", "/profile.js": "profile.js",
           "/config.js": "config.js", "/style.css": "style.css"}
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8"}
 CSP = render.csp("demo", header=True)

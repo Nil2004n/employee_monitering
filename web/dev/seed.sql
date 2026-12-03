@@ -157,3 +157,10 @@ select pg_temp.sub(4,4,1,'Audit done for the sign-in form only.','[]',null,'2026
 select pg_temp.rev(3,4,'changes_requested','Please include the keyboard walkthrough.','c1','2026-03-31 13:00+00');
 -- T6 (Ana, in Support): created by Sam, Support's manager
 select pg_temp.task(6,'b2','c3','c4','Rota draft','Draft next week''s rota.','2027-01-20 16:00+00','assigned',0,'2026-03-30 10:00+00');
+
+-- ================= Phase 3d: portfolio (LOCAL DEMO ONLY: publishing is switched ON here; it is OFF by default in the migration) =================
+update portfolio_settings set publishing_enabled = true;
+insert into portfolio_entries(id,employee_id,workspace_id,task_id,display_name,title,contribution,summary,public_link,status,published_at) values
+ ('00000000-0000-4000-8000-00000000a001','00000000-0000-4000-8000-0000000000c2','00000000-0000-4000-8000-0000000000b1','00000000-0000-4000-8000-000000000701','Eli (demo)','Design review checklist',
+  'I reviewed the design checklist and added the accessibility notes.','A synthetic portfolio entry: the checklist review, revised once after feedback.','https://example.org/portfolio/design-checklist','published','2026-03-27 10:00+00'),
+ ('00000000-0000-4000-8000-00000000a002','00000000-0000-4000-8000-0000000000c2','00000000-0000-4000-8000-0000000000b1',null,null,'Sprint demo idea (draft)','Planned the demo structure.','A draft that stays private until Eli publishes it.',null,'draft',null);

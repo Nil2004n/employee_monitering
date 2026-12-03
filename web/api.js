@@ -86,3 +86,20 @@ export const tasks = {
   submit: (taskId, expectedRevision, note, links, sessionId) => rpc("task_submit", { p_task: taskId, p_expected_revision: expectedRevision, p_note: note, p_links: links, p_session: sessionId || null }),
   review: (submissionId, decision, feedback) => rpc("task_review", { p_submission: submissionId, p_decision: decision, p_feedback: feedback || null }),
 };
+
+// Private profile and portfolio (Phase 3d). The public pages use the publishable key alone (no session) and only the two public functions.
+export const portfolio = {
+  status: () => rpc("portfolio_status"),
+  mine: (workspaceId, o = {}) => rpc("portfolio_mine", { p_workspace: workspaceId, p_limit: o.limit || 25, p_before: o.before || null }),
+  save: (workspaceId, id, e) => rpc("portfolio_save", { p_workspace: workspaceId, p_id: id || null, p_task: e.task || null, p_display_name: e.displayName || null, p_title: e.title, p_contribution: e.contribution, p_summary: e.summary, p_public_link: e.link || null }),
+  publish: (id) => rpc("portfolio_publish", { p_entry: id }),
+  unpublish: (id) => rpc("portfolio_unpublish", { p_entry: id }),
+};
+export const profile = { history: (workspaceId, employeeId, o = {}) => rpc("profile_history", { p_workspace: workspaceId, p_employee: employeeId, p_limit: o.limit || 25, p_before: o.before || null }) };
+async function anonRpc(name, args) {
+  const res = await fetch(config.apiUrl + "/rest/v1/rpc/" + name, { method: "POST", headers: { apikey: config.anonKey, Authorization: "Bearer " + config.anonKey, "Content-Type": "application/json" }, body: JSON.stringify(args || {}) });
+  const text = await res.text(); let data = null; try { data = text ? JSON.parse(text) : null; } catch { data = null; }
+  if (!res.ok) throw new ApiError(res.status, (data && data.message) || "Request failed.", data && data.code);
+  return data;
+}
+export const pub = { list: (o = {}) => anonRpc("public_portfolio_list", { p_limit: o.limit || 24, p_before: o.before || null }), entry: (id) => anonRpc("public_portfolio_entry", { p_id: id }) };

@@ -3,6 +3,7 @@ import { config } from "./config.js";
 import { h, UUID, explain, problem } from "./ui.js";
 import { timeIndex, employeePage, sessionPage } from "./time.js";
 import { tasksIndex, taskPage } from "./tasks.js";
+import { profilePage, publicView } from "./profile.js";
 
 const app = document.getElementById("app");
 const who = document.getElementById("who");
@@ -57,6 +58,7 @@ async function workspace(id, tab, extra) {
     h("a", { href: "#/w/" + id, class: tab === "announcements" ? "on" : "", "aria-current": tab === "announcements" ? "page" : null, "data-testid": "tab-announcements", text: "Announcements" }),
     h("a", { href: "#/w/" + id + "/people", class: tab === "people" ? "on" : "", "aria-current": tab === "people" ? "page" : null, "data-testid": "tab-people", text: "People" }),
     h("a", { href: "#/w/" + id + "/tasks", class: tab === "tasks" || tab === "task" ? "on" : "", "aria-current": tab === "tasks" ? "page" : null, "data-testid": "tab-tasks", text: "Tasks" }),
+    h("a", { href: "#/w/" + id + "/profile", class: tab === "profile" || tab === "profilepage" ? "on" : "", "data-testid": "tab-profile", text: "Profile" }),
     h("a", { href: "#/w/" + id + "/time", class: tab === "time" ? "on" : "", "aria-current": tab === "time" ? "page" : null, "data-testid": "tab-time", text: "Sessions & timesheets" }),
     h("a", { href: "#/", text: "All workspaces" }));
   const body = h("section");
@@ -67,6 +69,8 @@ async function workspace(id, tab, extra) {
     else if (tab === "employee") await employeePage(id, extra, body);
     else if (tab === "session") await sessionPage(id, extra, body);
     else if (tab === "tasks") await tasksIndex(id, body);
+    else if (tab === "profile") { const ctx = await (await import("./api.js")).mon.context(id); location.replace(`#/w/${id}/p/${ctx.my_employee_id}`); }
+    else if (tab === "profilepage") await profilePage(id, extra, body);
     else if (tab === "task") await taskPage(id, extra, body);
     else await announcementsView(id, body);
   } catch (e) { body.replaceChildren(problem(explain(e))); }
@@ -152,13 +156,16 @@ function item(a, status, refresh) {
 
 async function route() {
   chrome();
-  if (!session.signedIn) return signInView();
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+  if (parts[0] === "p") { const box = h("section"); show(h("p", { class: "crumbs" }, session.signedIn ? h("a", { href: "#/", text: "Back to your workspaces" }) : h("a", { href: "#/signin", text: "Sign in" })), box); return publicView(parts, box); }
+  if (!session.signedIn) return signInView();
   if (parts[0] === "w" && parts[1]) {
     const sec = parts[2];
     if (sec === "people") return workspace(parts[1], "people");
     if (sec === "time") return workspace(parts[1], "time");
     if (sec === "tasks") return workspace(parts[1], "tasks");
+    if (sec === "profile") return workspace(parts[1], "profile");
+    if (sec === "p" && parts[3]) return workspace(parts[1], "profilepage", parts[3]);
     if (sec === "t" && parts[3]) return workspace(parts[1], "task", parts[3]);
     if (sec === "e" && parts[3]) return workspace(parts[1], "employee", parts[3]);
     if (sec === "s" && parts[3]) return workspace(parts[1], "session", parts[3]);

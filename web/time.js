@@ -39,7 +39,7 @@ export async function timeIndex(ws, into) {
     note(DEVICE_NOTE),
     table("team", ["Person", "Role", ""], people.map((p) => h("tr", { "data-testid": "team-member" },
       h("td", { text: p.email + (p.is_me ? " (you)" : "") }), h("td", {}, badge(p.role, p.role)),
-      h("td", {}, h("a", { href: `#/w/${ws}/e/${p.employee_id}`, "data-testid": "open-employee", text: "Sessions & timesheet" }))))));
+      h("td", {}, h("a", { href: `#/w/${ws}/e/${p.employee_id}`, "data-testid": "open-employee", text: "Sessions & timesheet" }), " · ", h("a", { href: `#/w/${ws}/p/${p.employee_id}`, "data-testid": "open-profile", text: "Work profile" }))))));
 }
 
 /** One person's sessions (paged) and daily timesheet in one workspace. */
@@ -53,7 +53,7 @@ export async function employeePage(ws, emp, into) {
   const own = first.length ? first[0].is_own : ctx.my_employee_id === emp;
   const head = h("div", {}, h("p", { class: "crumbs" }, h("a", { href: `#/w/${ws}/time`, text: "Sessions & timesheets" }), " › ", label),
     h("h1", { "data-testid": "employee-title", text: own ? "Your sessions" : `Sessions of ${label}` }),
-    note(`Sessions recorded in this workspace. Days are ${tz} days; a session that crosses midnight is split between days.`), note(DEVICE_NOTE));
+    note(`Sessions recorded in this workspace. Days are ${tz} days; a session that crosses midnight is split between days.`), note(DEVICE_NOTE), h("p", {}, h("a", { href: `#/w/${ws}/p/${emp}`, "data-testid": "to-profile", text: "Reviewed work and profile" })));
   const from = h("input", { type: "date", id: "f-from", "data-testid": "filter-from" }), to = h("input", { type: "date", id: "f-to", "data-testid": "filter-to" });
   const filterMsg = h("div");
   const sessionsBox = h("section", { "aria-label": "Sessions" }), sheetBox = h("section", { "aria-label": "Daily timesheet" }), weekBox = h("section", { "aria-label": "Weekly timesheet", "data-testid": "week" }), devBox = h("section", { "aria-label": "Devices", "data-testid": "devices" });
