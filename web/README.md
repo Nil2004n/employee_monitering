@@ -1,6 +1,6 @@
-# KeyRing workspace hub (Phase 3a)
+# KeyRing web portal (Phase 3, local)
 
-A small static web app: **sign in, workspace landing page, People, announcements**, with minimal workspace-scoped roles.
+A static web app: **sign in, workspace landing page, People, announcements, sessions and timesheets, charts and probes, screenshots, findings, activity and ratings, tasks with private reviews, a private profile and an opt-in portfolio**, with workspace-scoped roles.
 Plain ES modules, no build step, no dependencies. Synthetic data and local verification only; **nothing here is
 deployed, and no live monitoring data is read.** The agent (`src/`) is untouched.
 
@@ -26,6 +26,12 @@ an **unfinished** session (30 Mar: no clock-out, nothing invented, nothing count
 Then edit the address bar to Ana's Support page (`#/w/<Support id>/e/<Ana id>`) or to a session id from another workspace: you are refused.
 **As an employee** (`eli@example.test`): the same tab opens **your own** sessions directly; your break note (Lunch) is visible to you; a peer's page or session id is refused. `ana@example.test` belongs to both workspaces (Support days are America/New_York days).
 Screenshots: `docs/screenshots/t1`-`t4`. Tests: `web/dev/run_checks.sh` (includes `test/monitoring_api_test.py` and `test/e2e_time.mjs`).
+
+## Click-through: everything else (synthetic data; start the demo as above)
+**Manager (`maya`)**: *Design Team* has tabs Home, Profile, Sessions & timesheets, Tasks. Open an employee in *Sessions & timesheets* for charts, probes (no process names or coordinates), weekly timesheet, screenshot timeline (private viewer), log findings, activity and ratings. *Tasks*: publish a task, review a submission (accept or request changes). *Work profile* shows reviewed work, never feedback text or portfolio entries.
+**Employee (`eli`)**: *Tasks* (submit, resubmit with a new revision), *Profile* (your reviewed work and the **Portfolio** editor: draft, exact public preview, Publish, Unpublish; editing a published entry unpublishes it). Publishing is ON only in this local seed; it is OFF by default in the database.
+**Anonymous**: open `http://127.0.0.1:8787/#/p` in a private window with no sign-in: the public portfolio shows only published entries and only the allowlisted fields.
+**Refused on purpose**: a peer, another workspace's manager, another tenant, or anonymous opening profile/task/session links or calling the functions directly. Tests: `web/dev/run_checks.sh` runs all HTTP and browser suites (`test/*_api_test.py`, `test/e2e*.mjs` incl. `e2e_markup.mjs`). Hosted verification: drafts only in `../supabase/PHASE3_HOSTED_VERIFICATION_DRAFTS.md`.
 
 ## Run the local demo
 ```sh

@@ -120,6 +120,10 @@ Tables: `tenants`, `workspaces`, `employees`, `workspace_members`, `devices`,
   Never put a service key in a browser. Serve screenshots only by authorized,
   short-lived access.
 
+## Phase 3 local state (2026-12-03)
+3a to 3d exist locally in `web/` and `supabase/` (see `status.md` "Phase 3 local completion"); five migrations are prepared and **unapplied**. Launch: `sh web/dev/up.sh`; stop: `web/dev/down.sh`; all checks: `web/dev/run_checks.sh`, `supabase/tests/run_local.sh`, `supabase/tests/run_pg17.sh`.
+Next, in order, each needing approval: Phase 3a packet 2a (A to E), then the drafted 3b, 3c, 3d scopes. Do not start Phase 4. Keep `.mcp.json` untracked and `key.txt` unopened. New web JS files must be added to `dev/render.py`, `dev/serve_static.py` and the gateway allow-list.
+
 ## Phase 2B and Phase 3: instructions for the next implementer
 Read `plan.md` first (phase table, Phase 2B, constraints, stages 3a-3d). Phase 3a exists locally in `web/` (see `web/README.md`, `supabase/HUB_CONTRACT.md`; migration prepared, not applied); Phase 3b slice 1 (sessions and timesheets) is also local (`supabase/MONITORING_CONTRACT.md`, migration prepared, not applied).
 1. **Phase 2B-1** (F1-F6, work-activity evidence) is recorded in `plan.md` with its privacy constraints and the

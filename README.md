@@ -269,15 +269,15 @@ For a new project, apply the migrations in numeric order first. Never apply
 | `profile path is too long` | choose a shorter `KEYRING_HOME` |
 
 ## Web portal (Phase 3, local only)
-`web/` holds the manager and employee web app, built in slices and run **locally on synthetic data** (nothing is deployed, no migration is applied to the project): the workspace hub (sign-in, People, announcements), and sessions with daily timesheets.
-Start with `web/README.md` (one-command demo, click-through for both roles, tests) and `supabase/HUB_CONTRACT.md` / `supabase/MONITORING_CONTRACT.md`. The agent is unchanged. The web views never start, stop or recover a session, and they present device evidence as context, not as employee output.
+`web/` holds the manager and employee web app, run **locally on synthetic data** (nothing is deployed, no Phase 3 migration is applied to the project): workspace hub (sign-in, People, announcements), sessions and timesheets, charts and probes, screenshots/findings/activity/ratings, tasks with private reviews, and a private profile with an opt-in portfolio.
+Start with `web/README.md` (one-command demo `sh web/dev/up.sh`, click-through for manager, employee and anonymous visitor, tests) and the contracts in `supabase/` (`HUB_`, `MONITORING_`, `TASKS_`, `PORTFOLIO_CONTRACT.md`). Hosted verification is only drafted (`supabase/PHASE3_HOSTED_VERIFICATION_DRAFTS.md`) and **not approved or run**. The agent is unchanged. The web views never start, stop or recover a session and never control the agent; device evidence is context, not employee output.
 
 ## 9. Not included
 
 Sign-up and account management (the employee web page, next phase): this tool
 only signs in (`keyring login`) and clocks in and out.
 
-Manager or employee web portal (Phase 3), workspace administration, Git/project
+Hosted deployment of the web portal, workspace administration, Git/project
 integrations, analytics, billing, signing, notarization, installers and
 auto-update (later phases). Before production: Windows Authenticode signing,
 Apple Developer ID signing and notarization (also needed for stable macOS
@@ -286,4 +286,4 @@ privacy permissions), and Linux package signing.
 ## Roadmap
 
 See `plan.md`: Phase 2B (remaining endpoint features, list pending owner input), then Phase 3 (work-management
-portal: workspace hub, monitoring views, tasks and review, portfolio). Nothing in it is implemented yet.
+portal), implemented locally and awaiting hosted verification; see `plan.md` and `status.md`.
