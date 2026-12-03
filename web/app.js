@@ -2,6 +2,7 @@ import { hub, session, signIn, signOut } from "./api.js";
 import { config } from "./config.js";
 import { h, UUID, explain, problem } from "./ui.js";
 import { timeIndex, employeePage, sessionPage } from "./time.js";
+import { tasksIndex, taskPage } from "./tasks.js";
 
 const app = document.getElementById("app");
 const who = document.getElementById("who");
@@ -55,6 +56,7 @@ async function workspace(id, tab, extra) {
   const tabs = h("nav", { class: "tabs", "aria-label": "Workspace sections" },
     h("a", { href: "#/w/" + id, class: tab === "announcements" ? "on" : "", "aria-current": tab === "announcements" ? "page" : null, "data-testid": "tab-announcements", text: "Announcements" }),
     h("a", { href: "#/w/" + id + "/people", class: tab === "people" ? "on" : "", "aria-current": tab === "people" ? "page" : null, "data-testid": "tab-people", text: "People" }),
+    h("a", { href: "#/w/" + id + "/tasks", class: tab === "tasks" || tab === "task" ? "on" : "", "aria-current": tab === "tasks" ? "page" : null, "data-testid": "tab-tasks", text: "Tasks" }),
     h("a", { href: "#/w/" + id + "/time", class: tab === "time" ? "on" : "", "aria-current": tab === "time" ? "page" : null, "data-testid": "tab-time", text: "Sessions & timesheets" }),
     h("a", { href: "#/", text: "All workspaces" }));
   const body = h("section");
@@ -64,6 +66,8 @@ async function workspace(id, tab, extra) {
     else if (tab === "time") await timeIndex(id, body);
     else if (tab === "employee") await employeePage(id, extra, body);
     else if (tab === "session") await sessionPage(id, extra, body);
+    else if (tab === "tasks") await tasksIndex(id, body);
+    else if (tab === "task") await taskPage(id, extra, body);
     else await announcementsView(id, body);
   } catch (e) { body.replaceChildren(problem(explain(e))); }
 }
@@ -154,6 +158,8 @@ async function route() {
     const sec = parts[2];
     if (sec === "people") return workspace(parts[1], "people");
     if (sec === "time") return workspace(parts[1], "time");
+    if (sec === "tasks") return workspace(parts[1], "tasks");
+    if (sec === "t" && parts[3]) return workspace(parts[1], "task", parts[3]);
     if (sec === "e" && parts[3]) return workspace(parts[1], "employee", parts[3]);
     if (sec === "s" && parts[3]) return workspace(parts[1], "session", parts[3]);
     return workspace(parts[1], "announcements");

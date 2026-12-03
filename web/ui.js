@@ -43,3 +43,18 @@ export function fmtDur(ms) {
   const min = Math.round(ms / 60000), hh = Math.floor(min / 60), mm = min % 60;
   return hh ? (mm ? `${hh} h ${mm} min` : `${hh} h`) : `${mm} min`;
 }
+
+/** A date and time typed as workspace-local ('YYYY-MM-DDTHH:MM') to the exact UTC instant (ISO), using the workspace timezone (daylight saving included). */
+export function localToInstant(local, tz) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(local || ""); if (!m) return null;
+  const want = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+  const off = (ms) => { const p = Object.fromEntries(fmtr("o", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }, tz).formatToParts(new Date(ms)).map((x) => [x.type, x.value])); return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - ms; };
+  let t = want - off(want); t = want - off(t); return new Date(t).toISOString();
+}
+/** A user-supplied link as an anchor, only for https; anything else is shown as plain text. Never fetched, never followed automatically. */
+export function safeLink(url) {
+  let u; try { u = new URL(url); } catch { return h("span", { text: String(url) }); }
+  if (u.protocol !== "https:" || /\s/.test(url)) return h("span", { text: String(url) });
+  const shown = u.host + (u.pathname + u.search).slice(0, 80);
+  return h("a", { href: u.href, target: "_blank", rel: "noopener noreferrer nofollow", "data-testid": "work-link", text: shown });
+}

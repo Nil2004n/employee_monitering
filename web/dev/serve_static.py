@@ -9,7 +9,7 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         name = {"/": "index.html"}.get(self.path.split("?")[0], self.path.split("?")[0].lstrip("/"))
         path = os.path.join(self.server.root, name)
-        if name not in {"index.html", "app.js", "api.js", "ui.js", "time.js", "charts.js", "telemetry.js", "evidence.js", "config.js", "style.css"} or not os.path.isfile(path):
+        if name not in {"index.html", "app.js", "api.js", "ui.js", "time.js", "charts.js", "telemetry.js", "evidence.js", "tasks.js", "config.js", "style.css"} or not os.path.isfile(path):
             self.send_response(404); self.send_header("Content-Length", "0"); self.end_headers(); return
         data = open(path, "rb").read()
         self.send_response(200); self.send_header("Content-Type", TYPES[os.path.splitext(name)[1]]); self.send_header("Content-Length", str(len(data)))

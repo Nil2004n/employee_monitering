@@ -77,3 +77,12 @@ export async function fetchEvidenceImage(path) {
   let bin = ""; const bytes = new Uint8Array(buf); for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return `data:${type};base64,${btoa(bin)}`;
 }
+
+// Tasks, submissions and private reviews (Phase 3c). Every transition is a database function; the UI only calls them.
+export const tasks = {
+  list: (workspaceId, o = {}) => rpc("task_list", { p_workspace: workspaceId, p_assignee: o.assignee || null, p_state: o.state || null, p_limit: o.limit || 25, p_before: o.before || null }),
+  detail: (taskId) => rpc("task_detail", { p_task: taskId }),
+  create: (workspaceId, assigneeId, title, instructions, deadlineIso) => rpc("task_create", { p_workspace: workspaceId, p_assignee: assigneeId, p_title: title, p_instructions: instructions, p_deadline: deadlineIso || null }),
+  submit: (taskId, expectedRevision, note, links, sessionId) => rpc("task_submit", { p_task: taskId, p_expected_revision: expectedRevision, p_note: note, p_links: links, p_session: sessionId || null }),
+  review: (submissionId, decision, feedback) => rpc("task_review", { p_submission: submissionId, p_decision: decision, p_feedback: feedback || null }),
+};

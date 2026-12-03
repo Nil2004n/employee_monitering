@@ -129,3 +129,31 @@ select pg_temp.act(1,'c2','f1', timestamptz '2026-03-24 08:00+00' + (i||' minute
 insert into activity_ratings(id,session_id,tenant_id,workspace_id,employee_id,device_id,formula_version,policy_version,policy_source,role,status,rating,reason,productive_ms,neutral_ms,unproductive_ms,uncategorized_ms,idle_ms,uncovered_ms,eligible_running_ms,observed_ms,observation_coverage,policy_coverage,min_observation_coverage,min_policy_coverage,computed_at) values
  (gen_random_uuid(),'00000000-0000-4000-8000-000000000109','00000000-0000-4000-8000-0000000000a1','00000000-0000-4000-8000-0000000000b1','00000000-0000-4000-8000-0000000000c3','00000000-0000-4000-8000-0000000000f2','activity-rating/1','demo-policy-1','synthetic-local','employee','rated',66.667,null,7200000,3600000,0,2400000,1200000,0,14400000,14400000,1.0,0.8182,0.8,0.8,'2026-03-25 12:01+00'),
  (gen_random_uuid(),'00000000-0000-4000-8000-000000000101','00000000-0000-4000-8000-0000000000a1','00000000-0000-4000-8000-0000000000b1','00000000-0000-4000-8000-0000000000c2','00000000-0000-4000-8000-0000000000f1','activity-rating/1','demo-policy-1','synthetic-local','employee','insufficient',null,'less than 80% of eligible running time was observed with both signals',900000,450000,0,300000,150000,27000000,28800000,1800000,0.0625,0.8182,0.8,0.8,'2026-03-24 16:01+00');
+
+-- ================= Phase 3c: tasks, submissions and private reviews (inserted directly as the table owner, in states the functions could reach) =================
+create function pg_temp.task(n int, ws text, assignee text, author text, title text, instr text, deadline timestamptz, st text, revs int, created timestamptz) returns void language sql as $$
+  insert into tasks(id,workspace_id,assignee_employee_id,created_by_employee_id,title,instructions,deadline,state,revision_count,created_at)
+  values (('00000000-0000-4000-8000-0000000007'||lpad(n::text,2,'0'))::uuid, ('00000000-0000-4000-8000-0000000000'||ws)::uuid, ('00000000-0000-4000-8000-0000000000'||assignee)::uuid,
+          ('00000000-0000-4000-8000-0000000000'||author)::uuid, title, instr, deadline, st, revs, created) $$;
+create function pg_temp.sub(n int, task int, rev int, note text, links jsonb, sess int, at timestamptz) returns void language sql as $$
+  insert into task_submissions(id,task_id,revision,note,links,session_id,submitted_at) values (('00000000-0000-4000-8000-0000000008'||lpad(n::text,2,'0'))::uuid, ('00000000-0000-4000-8000-0000000007'||lpad(task::text,2,'0'))::uuid, rev, note, links,
+    case when sess is null then null else ('00000000-0000-4000-8000-0000000001'||lpad(sess::text,2,'0'))::uuid end, at) $$;
+create function pg_temp.rev(n int, sub int, decision text, feedback text, reviewer text, at timestamptz) returns void language sql as $$
+  insert into task_reviews(id,submission_id,decision,feedback,reviewer_employee_id,reviewed_at) values (('00000000-0000-4000-8000-0000000009'||lpad(n::text,2,'0'))::uuid, ('00000000-0000-4000-8000-0000000008'||lpad(sub::text,2,'0'))::uuid, decision, feedback, ('00000000-0000-4000-8000-0000000000'||reviewer)::uuid, at) $$;
+-- T1 (Eli): the full loop already on record: revision 1 -> changes requested -> revision 2 -> accepted
+select pg_temp.task(1,'b1','c2','c1','Design review checklist','Go through the design checklist and send your notes. Plain text only: <b>markup is shown as text</b>.','2026-03-27 16:00+00','accepted',2,'2026-03-23 09:00+00');
+select pg_temp.sub(1,1,1,'First pass: layout and colour only.','["https://example.org/checklist-v1"]',1,'2026-03-24 15:30+00');
+select pg_temp.rev(1,1,'changes_requested','Please add the accessibility notes (contrast and focus order) before I can accept this.','c1','2026-03-25 09:15+00');
+select pg_temp.sub(2,1,2,'Second pass with the accessibility notes added.','["https://example.org/checklist-v2","https://example.org/a11y-notes"]',null,'2026-03-26 11:00+00');
+select pg_temp.rev(2,2,'accepted','Thanks, this covers everything.','c1','2026-03-26 14:20+00');
+-- T2 (Eli): assigned, a deadline in the future; T5 (Eli): submitted, waiting for the manager
+select pg_temp.task(2,'b1','c2','c1','Prepare the sprint demo','Prepare a five-minute demo of this sprint''s work. No telemetry, screenshots or session is required to complete this task.','2027-01-15 16:00+00','assigned',0,'2026-03-30 08:00+00');
+select pg_temp.task(5,'b1','c2','c1','Handover notes','Write the handover notes for the next sprint.',null,'submitted',1,'2026-03-30 08:30+00');
+select pg_temp.sub(3,5,1,'Notes are in the shared document.','["https://example.org/handover"]',null,'2026-03-31 10:00+00');
+-- T3 (Ana): assigned and overdue; T4 (Ana): changes requested, waiting for her new revision
+select pg_temp.task(3,'b1','c3','c1','Logo variants','Prepare three logo variants.','2026-03-20 16:00+00','assigned',0,'2026-03-16 09:00+00');
+select pg_temp.task(4,'b1','c3','c1','Accessibility audit','Audit the sign-in page for accessibility.','2026-04-03 16:00+00','changes_requested',1,'2026-03-30 09:00+00');
+select pg_temp.sub(4,4,1,'Audit done for the sign-in form only.','[]',null,'2026-03-31 09:00+00');
+select pg_temp.rev(3,4,'changes_requested','Please include the keyboard walkthrough.','c1','2026-03-31 13:00+00');
+-- T6 (Ana, in Support): created by Sam, Support's manager
+select pg_temp.task(6,'b2','c3','c4','Rota draft','Draft next week''s rota.','2027-01-20 16:00+00','assigned',0,'2026-03-30 10:00+00');

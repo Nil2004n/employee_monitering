@@ -36,3 +36,4 @@ td:first-child a, th[scope=row] { white-space: nowrap; }
 details > summary { cursor: pointer; margin: .25rem 0; } h3 { font-size: 1rem; margin: 1rem 0 .25rem; }
 .shots { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .5rem; } .shots .card { margin: 0; padding: .5rem .75rem; }
 figure.card img { max-width: 100%; height: auto; border: 1px solid var(--line); } .rating { font-size: 1.25rem; font-weight: 700; } .findings { list-style: none; padding: 0; }
+.badge.ok { background: #e3f1e9; border-color: #b7dcc6; color: #1f7a4d; } .review { border-left: 3px solid var(--line); padding-left: .75rem; margin: .5rem 0; } .revisions { list-style: none; padding: 0; } select { padding: .4rem; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
