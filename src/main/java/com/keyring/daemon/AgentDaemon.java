@@ -82,6 +82,7 @@ public final class AgentDaemon implements AutoCloseable {
     private CollectorEngine engine;
     private SyncWorker sync;
     private com.keyring.analysis.AnalysisWorker analysis;
+    private com.keyring.activity.ActivityWorker activity;
     private ServerSocketChannel server;
     private Path socket;
     private Thread acceptor;
@@ -124,6 +125,15 @@ public final class AgentDaemon implements AutoCloseable {
                 s -> ctx.collectionBinding(s).bound(), com.keyring.analysis.AnalysisOptions.defaults(),
                 ctx.config() == null ? 256L * 1024 * 1024 : ctx.config().maxStoreBytes(),
                 System::currentTimeMillis, System::nanoTime);
+        com.keyring.auth.SupabaseConfig cfg = ctx.config();
+        int thresholdSec = cfg == null ? 300 : cfg.idleThresholdSec();
+        int sampleSec = cfg == null ? 2 : cfg.activitySampleSec();
+        activity = new com.keyring.activity.ActivityWorker(ctx.store(), ctx.activity(), ctx.evidence(),
+                () -> com.keyring.activity.IdleSources.detect(System.getProperty("os.name", ""), System.getenv(),
+                        cfg == null ? null : cfg.idleCommand(), com.keyring.activity.IdleSources.processRunner()),
+                s -> ctx.collectionBinding(s).bound(), thresholdSec * 1000L, sampleSec * 1000L,
+                cfg == null ? 256L * 1024 * 1024 : cfg.maxStoreBytes(),
+                System::currentTimeMillis, System::nanoTime);
         socket = AgentSocket.path(home);
         Files.deleteIfExists(socket); // stale: we hold the instance lock
         server = ServerSocketChannel.open(StandardProtocolFamily.UNIX);
@@ -140,9 +150,13 @@ public final class AgentDaemon implements AutoCloseable {
         // Before any upload: a window left by a crash is finalized, and a closing session
         // finalizes its analysis before its pending-upload record exists.
         analysis.recoverLeftovers();
-        ctx.onSessionClosed(analysis::finalizeSession);
+        ctx.onSessionClosed(done -> {
+            analysis.finalizeSession(done);
+            activity.finalizeSession(done);
+        });
         engine.onSample(analysis::onSample);
         analysis.start();
+        activity.start();
         sync.start();
         workers.execute(() -> ctx.auth().current()); // load a stored sign-in early
         // After the socket is up: a locked keyring must not delay start-up.
@@ -282,6 +296,7 @@ public final class AgentDaemon implements AutoCloseable {
                 String ws = Json.str(req, "workspace");
                 Session s = ctx.agent().clockIn(ws, ctx.employeeFor(ws == null ? "" : ws.trim()));
                 analysis.wake(); // baseline at clock-in, not up to a poll later
+                activity.wake();
                 return ok("clocked in: session " + s.sessionId() + " workspace "
                         + s.workspaceCode() + (s.employeeId() == null
                         ? " (local-only: not signed in)" : ""), Map.of());
@@ -293,6 +308,7 @@ public final class AgentDaemon implements AutoCloseable {
             case "resume": {
                 Session s = ctx.agent().resume();
                 analysis.wake();
+                activity.wake();
                 return ok("resumed: session " + s.sessionId()
                         + (unacknowledged(s)
                         ? " (collection still paused: run keyring recover)" : ""), Map.of());
@@ -333,6 +349,29 @@ public final class AgentDaemon implements AutoCloseable {
                 analysis.wake();
                 return ok("log monitoring is OFF. Nothing more is read.", Map.of());
             }
+            case "activity-disclosure": {
+                Map<String, Object> d = new LinkedHashMap<>();
+                d.put("text", activityDisclosure());
+                d.put("version", com.keyring.activity.ActivitySettings.DISCLOSURE_VERSION);
+                return ok("disclosure", d);
+            }
+            case "activity-set": {
+                if (Boolean.TRUE.equals(req.get("enabled"))) {
+                    // Consent is only valid for the exact text that was shown.
+                    if (!com.keyring.activity.ActivitySettings.DISCLOSURE_VERSION.equals(Json.str(req, "disclosure"))) {
+                        return fail(2, "activity monitoring is enabled only after its disclosure is shown "
+                                + "and accepted (keyring activity on)");
+                    }
+                    ctx.activity().enable(java.util.Set.of(com.keyring.activity.ActivitySettings.FEATURE_IDLE),
+                            System.currentTimeMillis());
+                    activity.wake();
+                    return ok("activity monitoring is ON (idle time and input level). It measures only while a "
+                            + "session is running.", Map.of());
+                }
+                ctx.activity().disable();
+                activity.wake();
+                return ok("activity monitoring is OFF. Nothing more is measured.", Map.of());
+            }
             case "fetch-shot":
                 return ok(Retrieval.fetch(ctx, Json.str(req, "shotId"), Json.str(req, "out")),
                         Map.of());
@@ -369,6 +408,7 @@ public final class AgentDaemon implements AutoCloseable {
         data.put("sync", sync.status());
         data.put("collectors", engine.probeStates());
         data.put("analysis", analysis.status());
+        data.put("activity", activity.status());
         data.put("displayIndex", com.keyring.collect.Collectors.displayTarget(ctx).get());
         return data;
     }
@@ -467,6 +507,20 @@ public final class AgentDaemon implements AutoCloseable {
         return m;
     }
 
+    /** The disclosure for this machine's idle-time source and threshold. */
+    String activityDisclosure() {
+        com.keyring.auth.SupabaseConfig cfg = ctx.config();
+        return activityDisclosure(cfg);
+    }
+
+    public static String activityDisclosure(com.keyring.auth.SupabaseConfig cfg) {
+        com.keyring.activity.IdleSource src = com.keyring.activity.IdleSources.detect(
+                System.getProperty("os.name", ""), System.getenv(), cfg == null ? null : cfg.idleCommand(),
+                com.keyring.activity.IdleSources.processRunner());
+        return com.keyring.activity.ActivitySettings.disclosure(cfg == null ? 300 : cfg.idleThresholdSec(),
+                src.name());
+    }
+
     public CollectorEngine engine() {
         return engine;
     }
@@ -496,6 +550,9 @@ public final class AgentDaemon implements AutoCloseable {
         }
         if (analysis != null) {
             analysis.close(); // finalizes the window in progress
+        }
+        if (activity != null) {
+            activity.close();
         }
         if (sync != null) {
             sync.close();

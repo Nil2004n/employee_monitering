@@ -81,6 +81,29 @@ below as increments land; nothing is verified on Windows, macOS or Wayland. Veri
 "Pending (not verified)" and is not a feature. The MAINTAIN/REFERENCES/TRIGGER grants on the 10 older tables
 remain a separate least-privilege follow-up, **not authorized**.
 
+### Phase 2B-1 increment 2: F3 idle time and F4 activity level (2026-12-03; Linux/X11, local only)
+Implemented in `activity/` (idle source, engine, consent, worker), wired into the agent, CLI (`keyring activity
+on|off|status`), evidence store, uploader and a prepared (NOT applied) migration. Contract:
+`supabase/ACTIVITY_CONTRACT.md`. The JavaFX window has no control for it yet (CLI only). F1, F2, F5 and F6 are
+not started. Decisions: external idle command (`xprintidle`, GNOME IdleMonitor), no native hook, no input event
+counts, Wayland other than GNOME reported unsupported (see the contract).
+- **Local tests (this machine, Linux):** 217 Maven tests, 0 failures (186 existing + 31 new: engine, sources,
+  worker with fake clock, mock-server upload, and the real agent daemon with a scripted idle command).
+  Local PostgreSQL 18 policy tests: 123 PASS, 11 EDIT, 3 LIMIT (was 99/9/3; +24 PASS and +2 EDIT for
+  `activity_windows`). These are mocked or local, **not live**.
+- **Synthetic X11 demonstration (Xvfb, `xdotool` input, real X idle counter via libXss):** active with input
+  graded `high`; the counter then crossed the 8 s demo threshold and time became idle with level `none`; when the
+  source failed that time became `unknown`, never idle; the closed window and a gap were reported as unobserved.
+  Two caveats: `xprintidle` is **not installed** here, so the demo used a stand-in helper with one persistent X
+  connection (on Xvfb each new client connection resets the idle timer, so a per-sample `xprintidle` spawn was
+  not demonstrated on any X server); and no real keyboard or pointer was involved.
+- **Overhead (short synthetic observation, not a benchmark):** about 3 ms of agent-thread CPU plus about 2 ms
+  for the child command per 2 s sample, roughly 0.2 % of one core; one extra helper process only while measuring.
+- **Not demonstrated:** GNOME IdleMonitor, any Wayland desktop, Windows, macOS, a live upload (migration not
+  applied), the real `xprintidle` binary.
+- **Uploaded fields:** listed in the contract; no input content exists in any of them.
+- **Pending approvals:** applying the migration, any live check, and any privilege change.
+
 ### What is verified, by layer (kept separate, not summed; none re-run on 2026-12-03)
 - **Local, real machine, Linux/X11:** agent, CLI and JavaFX client, recovery, encryption, journal monitoring
   with real `journalctl` and a synthetic desktop (details above).

@@ -33,7 +33,7 @@ Before using the Supabase CLI against the project:
 ## Day-to-day (see README)
 `make start`, then `keyring login you@example.com`, `keyring clock-in DEV-WS`,
 `keyring status`, `keyring clock-out`; `keyring monitor on|off|status` and
-`keyring findings` for log monitoring. Tests: `make test` (186) and
+`keyring findings` for log monitoring. Tests: `make test` (217) and
 `make db-test`. Package: `make package`; `make link` puts `keyring` on the PATH.
 
 ## Awaiting approval (prepared, not performed)
@@ -89,6 +89,7 @@ new approved identifiers only by the employee's config.
 | `agent` | session state machine and `session.json` |
 | `collect`, `collect.probe` | scheduler, evidence store, sensors, probes |
 | `analysis` | log sources, rules engine, windows, worker, monitoring consent |
+| `activity` | idle-time sources, activity engine, consent, worker (Phase 2B-1) |
 | `sync` | outbox, uploader, sync worker |
 | `auth` | Supabase client, sign-in, membership cache |
 | `secure` | OS key store and encryption |
@@ -122,7 +123,7 @@ Tables: `tenants`, `workspaces`, `employees`, `workspace_members`, `devices`,
 ## Phase 2B and Phase 3: instructions for the next implementer
 Read `plan.md` first (phase table, Phase 2B, constraints, stages 3a-3d). Planning only so far; no web code exists.
 1. **Phase 2B-1** (F1-F6, work-activity evidence) is recorded in `plan.md` with its privacy constraints and the
-   reversal of the "no productivity score" decision for F5 only. Increments run in order 2 (idle/activity),
+   reversal of the "no productivity score" decision for F5 only. Increments run in order 2 (idle/activity: implemented locally, see `supabase/ACTIVITY_CONTRACT.md`; migration prepared, not applied),
    3 (apps/domains), 4 (screenshots), 5 (rating). Verification debt (`status.md`, "Pending") is separate.
 2. **Resolve before building:** the owner's confirmation of "companies first, `workspace_type` reserved";
    web project hosting and framework; and the privacy, consent, retention and local-law review, which is an

@@ -96,6 +96,16 @@ public final class AppContext {
         return monitoring;
     }
 
+    private com.keyring.activity.ActivitySettings activity;
+
+    /** The employee's choice about work-activity monitoring (off until explicitly enabled). */
+    public synchronized com.keyring.activity.ActivitySettings activity() {
+        if (activity == null) {
+            activity = new com.keyring.activity.ActivitySettings(store.dir());
+        }
+        return activity;
+    }
+
     private void checkWorkspace(String workspaceCode) throws AgentException {
         AuthState login = auth.current();
         if (login == null) {

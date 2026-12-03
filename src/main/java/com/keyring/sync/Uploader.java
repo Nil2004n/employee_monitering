@@ -191,12 +191,14 @@ public final class Uploader {
                     int shots = uploadShots(client, who.login(), r.membership(), r.deviceId(), sid);
                     uploadObservations(client, who.login(), sid);
                     int analysis = uploadAnalysis(client, who.login(), r.membership(), r.deviceId(), sid);
+                    int activity = uploadActivity(client, who.login(), r.membership(), r.deviceId(), sid);
                     int damaged = evidence.damagedRecords(sid);
                     evidence.deleteSession(sid);
                     outbox.markUploaded(sid);
                     results.add(new Result(sid, true, false, "uploaded session " + sid
                             + " (" + samples + " samples, " + shots + " screenshots"
-                            + (analysis == 0 ? "" : ", " + analysis + " analysis windows") + ")"
+                            + (analysis == 0 ? "" : ", " + analysis + " analysis windows")
+                            + (activity == 0 ? "" : ", " + activity + " activity windows") + ")"
                             + (damaged == 0 ? "" : "; " + damaged
                             + " damaged local records kept under quarantine/")));
                 } catch (AuthException | IOException e) {
@@ -372,6 +374,61 @@ public final class Uploader {
         }
         analysisConfirmed.addAndGet(windows.size());
         return windows.size();
+    }
+
+    private final java.util.concurrent.atomic.AtomicLong activityConfirmed = new java.util.concurrent.atomic.AtomicLong();
+
+    /** Activity windows the server confirmed since this process started. */
+    public long activityWindowsConfirmed() {
+        return activityConfirmed.get();
+    }
+
+    /**
+     * Uploads work-activity windows (aggregates only: durations in milliseconds, a coarse level, the
+     * source state). Bound to the session's tenant, workspace, employee and device. Retry-safe: stable ids.
+     */
+    private int uploadActivity(SupabaseClient client, AuthState login, Membership m, String deviceId,
+                               String sessionId) throws AuthException, IOException {
+        List<java.util.Map<String, Object>> rows = new ArrayList<>();
+        String now = Instant.now().toString();
+        for (String json : evidence.activityWindows(sessionId)) {
+            com.keyring.activity.ActivityWindow w;
+            try {
+                w = com.keyring.activity.ActivityWindow.fromJson(json);
+            } catch (IOException damaged) {
+                continue; // kept in quarantine by the evidence store; never uploaded
+            }
+            java.util.Map<String, Object> row = new java.util.LinkedHashMap<>();
+            row.put("id", w.id());
+            row.put("session_id", sessionId);
+            row.put("tenant_id", m.tenantId());
+            row.put("workspace_id", m.workspaceId());
+            row.put("employee_id", m.employeeId());
+            row.put("device_id", deviceId);
+            row.put("window_start", iso(w.startMs()));
+            row.put("window_end", iso(w.endMs()));
+            row.put("partial", w.partial());
+            row.put("end_reason", w.endReason());
+            row.put("active_ms", w.activeMs());
+            row.put("idle_ms", w.idleMs());
+            row.put("unknown_ms", w.unknownMs());
+            row.put("unobserved_ms", w.unobservedMs());
+            row.put("input_ms", w.inputMs());
+            row.put("activity_level", w.level());
+            row.put("source", w.source());
+            row.put("source_state", w.sourceState());
+            row.put("idle_threshold_ms", w.idleThresholdMs());
+            row.put("sample_ms", w.sampleMs());
+            row.put("activity_version", w.version());
+            row.put("updated_at", now);
+            rows.add(row);
+        }
+        for (int i = 0; i < rows.size(); i += 50) {
+            client.upsertAnalysis(login.accessToken(), "activity_windows",
+                    rows.subList(i, Math.min(i + 50, rows.size())));
+        }
+        activityConfirmed.addAndGet(rows.size());
+        return rows.size();
     }
 
     /** Sent last: if migration 0004 is missing, everything else is already stored. */

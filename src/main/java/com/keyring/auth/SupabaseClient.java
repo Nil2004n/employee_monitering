@@ -259,7 +259,8 @@ public final class SupabaseClient {
         if (rows.isEmpty()) {
             return;
         }
-        if (!table.equals("analysis_windows") && !table.equals("analysis_findings")) {
+        if (!table.equals("analysis_windows") && !table.equals("analysis_findings")
+                && !table.equals("activity_windows")) {
             throw new IllegalArgumentException("unexpected table");
         }
         upsert("/rest/v1/" + table + "?on_conflict=id", com.keyring.util.JsonOut.write(rows), accessToken);

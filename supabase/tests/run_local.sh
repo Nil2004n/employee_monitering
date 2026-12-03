@@ -28,6 +28,7 @@ for db in current latest; do
   echo "== same-workspace isolation and upload retries: $db"
   q -d $db -f tests/same_workspace_isolation.sql -o /dev/null >"$WORK/$db.out" 2>&1 || { cat "$WORK/$db.out"; exit 1; }
   q -d $db -f tests/analysis_isolation.sql -o /dev/null >>"$WORK/$db.out" 2>&1 || { cat "$WORK/$db.out"; exit 1; }
+  q -d $db -f tests/activity_isolation.sql -o /dev/null >>"$WORK/$db.out" 2>&1 || { cat "$WORK/$db.out"; exit 1; }
   sed 's/^.*NOTICE:  //' "$WORK/$db.out"
   echo "$db: $(grep -c 'NOTICE:  PASS' "$WORK/$db.out") PASS, $(grep -c 'NOTICE:  EDIT' "$WORK/$db.out") EDIT, $(grep -c 'NOTICE:  LIMIT' "$WORK/$db.out") LIMIT"
 done

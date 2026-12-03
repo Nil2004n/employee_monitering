@@ -96,6 +96,7 @@ public final class StatusReport {
         }
         com.keyring.analysis.MonitoringSettings.State monitoring = ctx.monitoring().load();
         m.put("monitoringEnabled", monitoring.enabled());
+        m.put("activityEnabled", ctx.activity().load().allows(com.keyring.activity.ActivitySettings.FEATURE_IDLE));
         evidence(ctx, s, m);
         uploads(ctx, s, m);
         return m;
@@ -155,6 +156,11 @@ public final class StatusReport {
                 analysisPending += evidence.analysisWindowCount(sid);
             }
             m.put("analysisWindowsPending", analysisPending);
+            int activityPending = 0;
+            for (String sid : evidence.sessionsWithEvidence()) {
+                activityPending += evidence.activityWindowCount(sid);
+            }
+            m.put("activityWindowsPending", activityPending);
             m.put("analysisWindowsConfirmed", ctx.uploader().analysisWindowsConfirmed());
             m.put("samplesPending", samples);
             m.put("lastSample", lastSample);
@@ -283,6 +289,33 @@ public final class StatusReport {
                     + " · provider " + m.get("screenshotProvider"));
             line(out, "evidence storage", m.get("storageBytes") + " / "
                     + m.get("storageMaxBytes") + " bytes");
+        }
+        return out.toString();
+    }
+
+    /** Just the work-activity part of the status (for "keyring activity"). */
+    @SuppressWarnings("unchecked")
+    public static String renderActivity(Map<String, Object> m) {
+        StringBuilder out = new StringBuilder();
+        boolean enabled = Boolean.TRUE.equals(m.get("activityEnabled"));
+        if (!(m.get("activity") instanceof Map<?, ?> raw)) {
+            line(out, "activity monitoring", (enabled ? "ON, but the agent is not running"
+                    : "OFF (enable: keyring activity on)"));
+            return out.toString();
+        }
+        Map<String, Object> a = (Map<String, Object>) raw;
+        boolean on = Boolean.TRUE.equals(a.get("enabled"));
+        line(out, "activity monitoring", (on ? "ON" : "OFF (enable: keyring activity on)") + " - "
+                + a.get("state") + ", " + a.get("reason"));
+        if (on) {
+            line(out, "  source", a.get("source") + " (" + a.get("sourceState")
+                    + (a.get("sourceDetail") == null ? "" : ": " + a.get("sourceDetail")) + ")");
+            line(out, "  now", (a.get("current") == null ? "not measuring" : String.valueOf(a.get("current")))
+                    + " (idle after " + a.get("idleThresholdSec") + " s without input)");
+            line(out, "  windows", a.get("windowsFinalized") + " stored, " + a.get("droppedWindows") + " dropped"
+                    + (m.get("activityWindowsPending") == null ? ""
+                    : ", " + m.get("activityWindowsPending") + " waiting for upload"));
+            line(out, "  note", "unknown time is never counted as idle; results are device-reported, not tamper-proof");
         }
         return out.toString();
     }

@@ -19,7 +19,7 @@
 |---|---|---|
 | 1 | First working Java employee app and Supabase uploads | closed 2026-11-30 |
 | 2 | Independent agent, automatic sync, recovery, protected storage, collectors; log monitoring and on-device analysis | closed (Linux; see `status.md`) |
-| 2B | Remaining endpoint features: 2B-1 work-activity evidence (F1-F6) | recorded 2026-12-03; increment 2 in progress |
+| 2B | Remaining endpoint features: 2B-1 work-activity evidence (F1-F6) | recorded 2026-12-03; increment 2 (F3/F4) implemented locally, 3-5 not started |
 | 3a | Workspace hub: web login, roles, join code, people, announcements | planned; not started |
 | 3b | Monitoring views: employees, devices, sessions, timesheets, telemetry, screenshots, findings | planned; not started |
 | 3c | Tasks and review: tasks, submissions, private review feedback | planned; not started |
@@ -69,7 +69,7 @@ exists only as the transparent, versioned, coverage-gated "activity-based rating
 | F5 | Transparent productivity rating | A manager-readable, explainable rating over categorized active time | F1-F4; manager-defined categories per workspace (Phase 3a roles for the editing UI) | Documented formula, version stamp, stored inputs (category, idle, uncovered minutes); "insufficient data" at low coverage; label "activity-based rating" | Blocks 3b rating display; not 3a |
 | F6 | Screenshot completion: multi-display, Wayland (desktop portal), macOS Screen Recording permission state, fixed or randomized scheduling, optional blur, per-workspace retention | Current capture is X11 Robot, one display | Existing screenshot pipeline; portal availability; per-workspace retention needs a server policy (Phase 3a) | Explicit display selection; permission-denied and blank states reported; retention enforced; private bucket, checksums, owner-only policies kept | Does not block 3a; blocks full 3b screenshot viewer |
 
-**Increments.** 1 record list and constraints (this text); 2 F3 idle and F4 activity (Linux X11); 3 F1 and F2;
+**Increments** (2 done locally 2026-12-03, migration not applied). 1 record list and constraints (this text); 2 F3 idle and F4 activity (Linux X11); 3 F1 and F2;
 4 F6; 5 F5 and its contract. Each ends with focused tests, regressions, a synthetic local demo, measured
 overhead, doc update and a local commit. Migrations are prepared locally only; applying them, fixtures and
 remote policy changes need separate approval; no `db push`.

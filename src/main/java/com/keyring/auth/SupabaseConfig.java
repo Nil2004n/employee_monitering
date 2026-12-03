@@ -35,13 +35,20 @@ public final class SupabaseConfig {
     private final java.util.Set<String> logSources;
     private final java.util.Set<String> approvedApps;
     private final String journalctl;
+    private final int idleThresholdSec;
+    private final int activitySampleSec;
+    private final String idleCommand;
     private final Path source;
 
     private SupabaseConfig(String url, String anonKey, boolean persistTokens,
                            int sampleSec, int shotSec, int displayIndex,
                            float shotQuality, long maxStoreBytes, int offlineMaxDays,
                            java.util.Set<String> collectors, java.util.Set<String> logSources,
-                           java.util.Set<String> approvedApps, String journalctl, Path source) {
+                           java.util.Set<String> approvedApps, String journalctl,
+                           int idleThresholdSec, int activitySampleSec, String idleCommand, Path source) {
+        this.idleThresholdSec = idleThresholdSec;
+        this.activitySampleSec = activitySampleSec;
+        this.idleCommand = idleCommand;
         this.logSources = logSources;
         this.approvedApps = approvedApps;
         this.journalctl = journalctl;
@@ -169,10 +176,14 @@ public final class SupabaseConfig {
             }
         }
         String journalctl = trim(props.getProperty("logs.journalctl"));
+        int idleThreshold = intProp(props, p, "activity.idle-threshold-sec", 300, 30, 3600);
+        int activitySample = intProp(props, p, "activity.sample-sec", 2, 1, 30);
+        String idleCommand = trim(props.getProperty("activity.idle-command"));
         return new SupabaseConfig(url, key, persist,
                 sampleSec, shotSec, display, quality, maxMb * 1024L * 1024L,
                 offlineDays, java.util.Set.copyOf(collectors), java.util.Set.copyOf(logSources),
-                java.util.Set.copyOf(apps), journalctl == null ? "journalctl" : journalctl, p);
+                java.util.Set.copyOf(apps), journalctl == null ? "journalctl" : journalctl,
+                idleThreshold, activitySample, idleCommand, p);
     }
 
     private static int intProp(java.util.Properties props, Path p, String key,
@@ -230,5 +241,11 @@ public final class SupabaseConfig {
     public java.util.Set<String> approvedApps() { return approvedApps; }
     /** The journalctl executable (advanced; default "journalctl"). */
     public String journalctl() { return journalctl; }
+    /** Seconds without input before time counts as idle (default 300). */
+    public int idleThresholdSec() { return idleThresholdSec; }
+    /** How often the idle-time source is read while activity monitoring runs (default 2 s). */
+    public int activitySampleSec() { return activitySampleSec; }
+    /** Optional replacement for the idle-time command (prints idle milliseconds); null = auto-detect. */
+    public String idleCommand() { return idleCommand; }
     public Path source() { return source; }
 }

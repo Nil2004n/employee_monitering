@@ -172,6 +172,9 @@ public final class Main {
                 case "monitor": {
                     return monitor(ctx, client, args);
                 }
+                case "activity": {
+                    return activity(ctx, client, args);
+                }
                 case "findings": {
                     return findings(ctx, client);
                 }
@@ -267,6 +270,61 @@ public final class Main {
             }
             default:
                 System.err.println("usage: keyring monitor [status|on [--yes]|off]");
+                return 2;
+        }
+    }
+
+    /** {@code keyring activity [status|on|off]}: explicit work-activity monitoring (idle time, input level). */
+    static int activity(AppContext ctx, AgentClient client, String[] args) throws IOException {
+        String sub = args.length >= 2 ? args[1] : "status";
+        boolean running = client.isRunning();
+        switch (sub) {
+            case "status": {
+                System.out.print(StatusReport.renderActivity(statusData(ctx, client)));
+                return 0;
+            }
+            case "on": {
+                String text = running
+                        ? String.valueOf(client.call("activity-disclosure").data().get("text"))
+                        : com.keyring.daemon.AgentDaemon.activityDisclosure(ctx.config());
+                System.out.println(text);
+                if (!Arrays.asList(args).contains("--yes")) {
+                    Console console = System.console();
+                    if (console == null) {
+                        System.err.println("error: no terminal to confirm in; read the text above and "
+                                + "run: keyring activity on --yes");
+                        return 2;
+                    }
+                    String answer = console.readLine("Type 'yes' to enable activity monitoring: ");
+                    if (answer == null || !answer.trim().equalsIgnoreCase("yes")) {
+                        System.out.println("not enabled.");
+                        return 0;
+                    }
+                }
+                if (running) {
+                    Map<String, Object> request = new LinkedHashMap<>();
+                    request.put("enabled", true);
+                    request.put("disclosure", com.keyring.activity.ActivitySettings.DISCLOSURE_VERSION);
+                    return print(client.call("activity-set", request));
+                }
+                ctx.activity().enable(java.util.Set.of(com.keyring.activity.ActivitySettings.FEATURE_IDLE),
+                        System.currentTimeMillis());
+                System.out.println("activity monitoring is ON. The agent is not running: it takes effect when the "
+                        + "agent runs and a session is running (keyring start).");
+                return 0;
+            }
+            case "off": {
+                if (running) {
+                    Map<String, Object> request = new LinkedHashMap<>();
+                    request.put("enabled", false);
+                    return print(client.call("activity-set", request));
+                }
+                ctx.activity().disable();
+                System.out.println("activity monitoring is OFF.");
+                return 0;
+            }
+            default:
+                System.err.println("usage: keyring activity [status|on [--yes]|off]");
                 return 2;
         }
     }
@@ -738,6 +796,7 @@ public final class Main {
         System.out.println("  clock-out                  finish; upload follows automatically");
         System.out.println("  recover                    acknowledge an interrupted session");
         System.out.println("  monitor [on|off|status]    log monitoring (off until you enable it)");
+        System.out.println("  activity [on|off|status]   idle time and input level (off until you enable it)");
         System.out.println("  findings                   latest explainable results of log monitoring");
         System.out.println("  upload [session-id]        retry pending uploads now");
         System.out.println("  shots | fetch-shot ID      local and uploaded screenshots");

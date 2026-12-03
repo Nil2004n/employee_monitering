@@ -26,7 +26,7 @@ import java.util.Set;
  * Files persist across restarts; a session's files vanish only after the
  * server confirms the full upload.
  */
-public final class EvidenceStore implements com.keyring.analysis.AnalysisStore {
+public final class EvidenceStore implements com.keyring.analysis.AnalysisStore, com.keyring.activity.ActivityStore {
     private final Path telemetryDir; // telemetry/<sessionId>/samples.jsonl
     private final Path shotsDir; // screenshots/<sessionId>/{<shotId>.jpg,shots.jsonl}
     private final Path indexFile; // shots-index.jsonl (id -> session/path/sha, append-only)
@@ -148,7 +148,8 @@ public final class EvidenceStore implements com.keyring.analysis.AnalysisStore {
         List<Shot> shots = new ArrayList<>();
         return readSamples(sessionId, new ArrayList<>()) + readShots(sessionId, shots)
                 + readObservations(sessionId, new ArrayList<>())
-                + readAnalysis(sessionId, new ArrayList<>());
+                + readAnalysis(sessionId, new ArrayList<>())
+                + readActivity(sessionId, new ArrayList<>());
     }
 
     // ---- optional collectors ----
@@ -267,6 +268,41 @@ public final class EvidenceStore implements com.keyring.analysis.AnalysisStore {
     /** Number of readable finalized analysis windows in a session (summary records excluded by callers). */
     public synchronized int analysisWindowCount(String sessionId) throws IOException {
         return analysisWindows(sessionId).size();
+    }
+
+    // ---- work activity (idle and input level): aggregates only ----
+
+    @Override
+    public synchronized void appendActivityWindow(String sessionId, String json) throws IOException {
+        Path dir = telemetryDir.resolve(sessionId);
+        String line = encode(json, "activity/" + sessionId);
+        ensureDir(dir);
+        Durable.appendLine(dir.resolve("activity.jsonl"), line);
+    }
+
+    @Override
+    public synchronized List<String> activityWindows(String sessionId) throws IOException {
+        List<String> out = new ArrayList<>();
+        readActivity(sessionId, out);
+        return out;
+    }
+
+    private int readActivity(String sessionId, List<String> out) throws IOException {
+        int damaged = 0;
+        for (String line : lines(telemetryDir.resolve(sessionId).resolve("activity.jsonl"))) {
+            String json = decode(line, "activity/" + sessionId);
+            if (json == null) {
+                damaged++;
+            } else {
+                out.add(json);
+            }
+        }
+        return damaged;
+    }
+
+    /** Readable activity windows waiting in a session. */
+    public synchronized int activityWindowCount(String sessionId) throws IOException {
+        return activityWindows(sessionId).size();
     }
 
     // ---- screenshots ----
@@ -470,6 +506,9 @@ public final class EvidenceStore implements com.keyring.analysis.AnalysisStore {
         }
         if (readAnalysis(sessionId, new ArrayList<>()) > 0) {
             preserve(telemetryDir.resolve(sessionId).resolve("analysis.jsonl"), keep);
+        }
+        if (readActivity(sessionId, new ArrayList<>()) > 0) {
+            preserve(telemetryDir.resolve(sessionId).resolve("activity.jsonl"), keep);
         }
         if (readObservations(sessionId, new ArrayList<>()) > 0) {
             preserve(telemetryDir.resolve(sessionId).resolve("observations.jsonl"), keep);

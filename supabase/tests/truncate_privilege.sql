@@ -15,10 +15,10 @@ select set_config('test.expect', :'expect', false) \g /dev/null
 do $$
 declare want boolean := current_setting('test.expect') = 'allowed';
 begin
-  -- Tables from the analysis migration revoke client privileges explicitly: never TRUNCATE.
-  if exists (select 1 from result where role in ('anon','authenticated') and tbl like 'analysis\_%' and can) then
+  -- Tables from the analysis and activity migrations revoke client privileges explicitly: never TRUNCATE.
+  if exists (select 1 from result where role in ('anon','authenticated') and (tbl like 'analysis\_%' or tbl = 'activity_windows') and can) then
     raise exception 'FAIL analysis tables grant TRUNCATE to a client'; end if;
-  if exists (select 1 from result where role in ('anon','authenticated') and tbl not like 'analysis\_%' and can <> want) then
+  if exists (select 1 from result where role in ('anon','authenticated') and tbl not like 'analysis\_%' and tbl <> 'activity_windows' and can <> want) then
     raise exception 'FAIL client TRUNCATE not as expected (%)', current_setting('test.expect'); end if;
   if exists (select 1 from result where role='service_role' and not can) then
     raise exception 'FAIL service_role was changed'; end if;
