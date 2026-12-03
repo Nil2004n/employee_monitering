@@ -190,6 +190,15 @@ enumerated source labels and versions; `policy_source` limited to `synthetic-loc
 - **Still open:** approval to apply the revised migration, create F/G/H and run Phase A; the privacy, consent, retention
   and local-law review.
 
+### Clock-in event inheritance fix (2026-12-03; local only; commit `b9a9ea3`)
+The step-0 dry run of the packaged agent found that a second session on one profile started with the previous
+session's events (old event ids re-sent under the new session id; the old running time counted in the new session's
+rating). Fixed (a new session starts with only its own CLOCK_IN), with a regression test that fails on the old code;
+Maven 281 tests, Node 5, local SQL 202 PASS / 13 EDIT / 5 LIMIT. The two-session dry run was repeated (hostname
+`synthetic-f`; one rated and one insufficient case; ratings equal an independent recompute). Record, impact evidence
+(local only; remote not checked) and housekeeping: `supabase/CLOCKIN_EVENTS_FIX.md`. The Phase A packet is revision 3
+and awaits fresh approval. This fix is kept out of any workspace or Phase 3 change set.
+
 ### What is verified, by layer (kept separate, not summed; none re-run on 2026-12-03)
 - **Local, real machine, Linux/X11:** agent, CLI and JavaFX client, recovery, encryption, journal monitoring
   with real `journalctl` and a synthetic desktop (details above).

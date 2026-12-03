@@ -1,11 +1,21 @@
-# Phase 2B live-verification approval packet, revision 2 (Option B; prepared 2026-12-03; **nothing in it has been executed remotely**)
+# Phase 2B live-verification approval packet, revision 3 (Option B + clock-in fix; prepared 2026-12-03; **nothing in it has been executed remotely**)
 
-Supersedes the checkpoint `49325a4` packet. Option B (hardening of the **unapplied** migration) was authorized for local
+**Revision 3 (this file, after fix commit `b9a9ea3`).** The approved step-0 dry run of revision 2 found a product defect (a
+second session on one profile inherited the previous session's events; see `CLOCKIN_EVENTS_FIX.md`). It is fixed
+locally with a regression test, and the dry run was repeated: hostname `synthetic-f`, one **rated** and one
+**insufficient** case, event ids disjoint, ratings agree with an independent recompute. **The earlier approval remains on
+hold; no migration, fixture or remote call has happened.** The Phase A plan below is unchanged except that F's two
+sessions (S1 rated, S2 insufficient) may now share one profile, and that this packet needs **fresh approval** at the
+new checkpoint (the commit that contains this revision; code checkpoint `b9a9ea3`). The remote read-only check for
+earlier affected rows (see the fix record) is **not** part of Phase A unless you add it.
+
+
+Supersedes the checkpoint `49325a4` packet (and revision 2 at `a9f977d`). Option B (hardening of the **unapplied** migration) was authorized for local
 changes only and is done locally. Still true: no migration applied, no `db push`, no history repair, no fixture created or
 changed, no password reset, no privilege change, nothing pushed, no remote write of any kind.
 
-**Local verification of the revised migration:** Maven **280 tests, 0 failures** (the previous 277 plus 3: payload
-baseline, device hostname, 80% boundary); Node 5 tests; local PostgreSQL suite **202 PASS, 13 EDIT, 5 LIMIT** on both
+**Local verification of the revised migration (re-run after the fix):** Maven **281 tests, 0 failures** (the previous 277 plus
+payload baseline, device hostname, 80% boundary and the consecutive-sessions regression test); Node 5 tests; local PostgreSQL suite **202 PASS, 13 EDIT, 5 LIMIT** on both
 local builds. **Version tested: PostgreSQL 18.4** (the only local server; PostgreSQL 17 is not installed, the project runs
 17.12). The migration uses `jsonb_path_exists`, `jsonb_path_query_array` and `like_regex`, which exist in both 17 and 18,
 but **17 itself was not run**; first apply on the project will be its first 17 execution (see the check list below).
@@ -92,7 +102,11 @@ creates a private UTS namespace: **the real machine is not renamed and no produc
 locally on 2026-12-03: inside that namespace `hostname` printed `synthetic-f`, the real upload path
 (`ActivitySyncTest#theDeviceRowCarriesTheHostnameOfTheUploadingProcess`, with `-Dkeyring.expect.hostname=synthetic-f
 -Dkeyring.real.hostname=<real>`) sent `synthetic-f` in the device payload, the real name appears nowhere in the device
-rows, and `hostname` on the host afterwards was unchanged. **Not verified:** the complete agent daemon under that
+rows, and `hostname` on the host afterwards was unchanged. **Now also verified (dry run on 2026-12-03, repeated after the fix):** the complete packaged agent under that
+namespace against a local mock sent `synthetic-f` as the hostname and nothing else as a host name (the kernel release
+string in the `os` field contains `kali`; it is sent in every device row by design). The dry run needs a private keyring
+(`GNOME_KEYRING_CONTROL` unset) and a short `KEYRING_HOME`; see the fix record.
+**Previously not verified:** the complete agent daemon under that
 namespace (only the upload payload path). Step 0 of Phase A is therefore a dry run of the whole agent under the namespace
 against a **local mock server**; if the device payload there does not carry `synthetic-f`, Phase A **stops** and nothing is
 sent to the project. The real host name is never sent silently. G and H devices are created by ordinary token with
@@ -133,8 +147,9 @@ Denied attempts must write **0** rows; counts are taken before and after.
    `apply_migration` (not `db push`), then rename the local file to the server's version and run the read-only
    post-checks (advisors; grants on the new tables; policy list; a first run of the constraints on PostgreSQL 17.12).
 2. Create fixtures F, G, H (exact list above).
-3. Run Phase A as written, including the dry run (step 0).
+3. Run Phase A as written; the step-0 dry run has been done (twice) and is recorded in `CLOCKIN_EVENTS_FIX.md`.
 **Unchanged and open:** the privacy, consent, retention and local-law review is **unresolved** and must be completed before
 any rollout involving real employees; server-side screenshot retention is not enforced; older-table MAINTAIN/REFERENCES/
 TRIGGER cleanup, fixture cleanup (including A to E), policy changes and Phase 3 are outside this packet.
 **Stopping here for explicit approval before any remote write.**
+**Revision 3 stops here as well: fresh explicit approval is required before any remote write.**
