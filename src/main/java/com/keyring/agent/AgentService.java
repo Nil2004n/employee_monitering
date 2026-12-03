@@ -147,7 +147,9 @@ public final class AgentService {
                     Session created = new Session(sid, ws,
                             employeeId, now, null,
                             SessionState.RUNNING, null, null,
-                            withEvent(s, new SessionEvent(UUID.randomUUID().toString(),
+                            // Only this session's own CLOCK_IN. The previous session's events belong to
+                            // that session (and to its queued snapshot) and are never carried over.
+                            List.of(new SessionEvent(UUID.randomUUID().toString(),
                                     "CLOCK_IN", now, null)));
                     try {
                         store.save(created);
