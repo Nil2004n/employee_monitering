@@ -1,11 +1,11 @@
-# handover.md — Phase 2 closeout → Phase 3
+# handover.md — Phase 2 closeout → Phase 2B / Phase 3
 
 State: IMPLEMENTATION COMPLETE; LINUX AND LIVE UPLOAD PATH VERIFIED; REAL-ACCOUNT
 SIGN-IN, WINDOWS/macOS AND THE LISTED LIVE GAPS PENDING. The **log-monitoring and
 on-device analysis milestone is closed** (2026-12-02): Linux local/mock tests and
 executed live upload, isolation and replay checks passed, with the remaining gaps in
 `status.md`. Branch `main`, local commits only, nothing pushed. `.mcp.json` is
-intentionally untracked. **Phase 3 has not been started.**
+intentionally untracked. **Phase 2B (remaining endpoint features) awaits the owner's list; Phase 3 has not been started.**
 
 ## Blockers
 Before real employees use it:
@@ -19,7 +19,7 @@ Before real employees use it:
    README §7). Open sign-up is intentionally left for the Phase 3 employee
    sign-up page; this tool has sign-in and clock-in only.
 
-Before Phase 3 manager features:
+Before Phase 3 manager features (see also `plan.md`, stages 3a-3b):
 5. No manager role or read policies exist.
 6. Employees can edit their own records, including their analysis windows and findings (see below).
 7. A screenshot row may point at a colleague's object: validate that
@@ -119,14 +119,32 @@ Tables: `tenants`, `workspaces`, `employees`, `workspace_members`, `devices`,
   Never put a service key in a browser. Serve screenshots only by authorized,
   short-lived access.
 
-## Next steps
-1. Reconcile migration filenames.
-2. Create a real employee user, link a workspace (README §7), and verify
-   `keyring login`, upload and refresh with it. Disable open sign-up.
-3. Run the remaining verification (`status.md`, "Pending"): Windows/macOS, a genuine non-`adm` account,
-   live system-journal coverage, live inserts by a same-workspace peer into the older tables.
-   (Live same-workspace reads, updates and deletes were run on 2026-12-02.)
-4. Phase 3.
+## Phase 2B and Phase 3: instructions for the next implementer
+Read `plan.md` first (phase table, Phase 2B, constraints, stages 3a-3d). Planning only so far; no web code exists.
+1. **Phase 2B:** the feature list is **pending owner input**. Do not invent features. Verification debt
+   (`status.md`, "Pending") is separate from features.
+2. **Resolve before building:** the owner's confirmation of "companies first, `workspace_type` reserved";
+   web project hosting and framework; and the privacy, consent, retention and local-law review, which is an
+   **unresolved prerequisite** to monitoring real people.
+3. **Order of work:** 3a workspace hub → 3b monitoring views → 3c tasks and review → 3d portfolio.
+   Git and PR linking is Phase 5; project administration is Phase 4.
+4. **Start 3a from the existing model:** `workspace_members` has no role; add the minimum (a role on the
+   membership) and a join credential separate from `workspaces.code`. Policies come first and are tested
+   locally with `supabase/tests/run_local.sh` style SQL before any remote step.
+5. **Proposed location of the web project (not created):** a `web/` directory in this repository, so
+   migrations in `supabase/` and the contract documents stay next to it; the Java agent stays untouched.
+   A separate repository is the alternative if the owner wants separate release control.
+6. **Code map pointers:** server contract below and `supabase/ANALYSIS_CONTRACT.md`; the agent writes with
+   `sync/Uploader` and `auth/SupabaseClient`; read formats are in `collect/Observation`, `collect/TelemetrySample`
+   and `analysis/Finding`, `analysis/WindowRecord`.
+7. **Display rules the web layer must keep:** findings are device-reported and owner-editable; logs do not
+   establish output (reviewed submissions do); uploads arrive after clock-out, so show observation time and
+   upload time separately and never call someone offline because data is stale; no score, rank or
+   leaderboard; no cross-platform verification claim.
+8. **Housekeeping:** the gitignored `key.txt` in the repository root was not opened; the owner should check
+   whether it is needed or holds a secret.
+9. Still needed in parallel: reconcile migration filenames (needs approval), create a real employee user and
+   verify `keyring login`, upload and refresh with it, disable open sign-up, and run the verification debt.
 
 `0005` (client TRUNCATE revoke) was applied and the live upload and
 cross-tenant checks passed again afterwards.

@@ -4,7 +4,7 @@ A Java employee application: a background agent that records work sessions and
 evidence inside the employee's own desktop session, with a CLI and a JavaFX
 window as its clients, and automatic upload to Supabase.
 
-**Status:** the log-monitoring milestone is closed (`status.md`). Verified on Linux/X11, including live uploads and tenant isolation
+**Status:** Phase 2 and the log-monitoring milestone are closed (`status.md`); Phase 2B and Phase 3 are planned, not started. Verified on Linux/X11, including live uploads and tenant isolation
 against the Supabase project. Sign-in with a real (non-test) account, Windows and macOS verification
 are pending (see `status.md`).
 
@@ -267,8 +267,13 @@ For a new project, apply the migrations in numeric order first. Never apply
 Sign-up and account management (the employee web page, next phase): this tool
 only signs in (`keyring login`) and clocks in and out.
 
-Manager or employee websites, workspace administration, Git/project
+Manager or employee web portal (Phase 3), workspace administration, Git/project
 integrations, analytics, billing, signing, notarization, installers and
 auto-update (later phases). Before production: Windows Authenticode signing,
 Apple Developer ID signing and notarization (also needed for stable macOS
 privacy permissions), and Linux package signing.
+
+## Roadmap
+
+See `plan.md`: Phase 2B (remaining endpoint features, list pending owner input), then Phase 3 (work-management
+portal: workspace hub, monitoring views, tasks and review, portfolio). Nothing in it is implemented yet.

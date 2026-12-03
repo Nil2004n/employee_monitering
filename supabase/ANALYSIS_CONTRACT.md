@@ -7,8 +7,8 @@ Version `log-rules/1`. Migration `20261202145926_analysis_windows_findings.sql`
 While a work session is **RUNNING** and the employee has turned log monitoring
 on, the agent reads approved system logs, combines them with its own telemetry,
 analyses them **on the device** with fixed rules (no model, no cloud inference),
-and uploads only the derived results below. No manager dashboard exists yet; this
-document is the contract for building one.
+and uploads only the derived results below. No manager web portal exists yet; this
+document is the contract for the monitoring views (Phase 3b).
 
 ## Linux journal source (the only implemented source)
 - `journalctl` run as the employee, as a bounded subprocess (argument list, no
@@ -104,7 +104,7 @@ from the device, not proof**. It is not tamper-proof and must not be used alone
 for a consequential decision. Coverage and dropped counts are included so a
 reader can see what the rules did not see.
 
-## For anyone presenting these results (Phase 3)
+## For anyone presenting these results (Phase 3b)
 Keep three things apart on every screen and export:
 1. **Technical device and application observations**: counted facts (`kind=observation`) and
    coincidence-worded interpretations (`kind=interpretation`), each with its `evidence_quality`,

@@ -66,8 +66,36 @@ created for the verification were terminated; the temporary plaintext credential
 database fixtures remain (inventory in `supabase/FIXTURES.md`); this analysis verification created no
 Storage objects.
 
-**Next:** Phase 3 (manager web platform and employee read-only area). See `handover.md` and
-`supabase/ANALYSIS_CONTRACT.md`. Phase 3 has not been started.
+**Next:** resolve Phase 2B input and the open decisions, then Phase 3 (work-management portal, stages 3a-3d in
+`plan.md`). See `handover.md` and `supabase/ANALYSIS_CONTRACT.md`. Phase 3 has not been started.
+
+## Planning update 2026-12-03 (documentation only; no code, tests, remote or fixture changes)
+Phase 2 stays closed. The Phase 3 plan was rewritten (`plan.md`) as a work-management portal: workspace hub
+(3a), monitoring views (3b), tasks and review (3c), portfolio (3d). Nothing in it is implemented.
+
+### Phase 2B: remaining endpoint features
+**Feature list pending owner input.** No feature is recorded and none is started. Verification debt below is
+**not** a Phase 2B feature and stays in "Pending (not verified)": genuine non-`adm` account; live
+system-journal coverage; real-account sign-in and a full session; Windows and macOS runtime; live forged
+inserts into the older tables; Storage cross-access. The MAINTAIN/REFERENCES/TRIGGER grants on the 10 older
+tables remain a separate least-privilege follow-up, **not authorized**.
+
+### What is verified, by layer (kept separate, not summed; none re-run on 2026-12-03)
+- **Local, real machine, Linux/X11:** agent, CLI and JavaFX client, recovery, encryption, journal monitoring
+  with real `journalctl` and a synthetic desktop (details above).
+- **Mocked or local-SQL:** Maven tests against a mock Supabase (186 recorded on 2026-12-02) and local
+  PostgreSQL policy tests (99 PASS, 9 EDIT, 3 LIMIT recorded). These are not live verification.
+- **Live (project `peicgddznzeumuftieok`):** the upload, isolation and replay checks recorded in
+  "Live verification of log analysis" and the 2026-11-30 sections. Not verified live: see Pending.
+- **Not verified anywhere:** Windows, macOS, a non-`adm` account, browser login (no web app exists).
+
+### Unresolved prerequisites and open decisions
+- Privacy, consent, retention and local-law review before monitoring real people: **unresolved, not done**.
+- Primary customer: companies, cohorts, or both via a workspace-type setting. Recommendation: companies first,
+  with a `workspace_type` field reserved. **Pending owner confirmation.**
+- Web project location, framework and hosting: proposed in `handover.md`, not decided.
+- Join credential design (expiring and revocable, separate from `workspaces.code`): to be decided in 3a.
+- Housekeeping: `key.txt` in the repository root is gitignored and was deliberately not opened.
 
 ### Milestone detail
 (Local and mock results first; the live results follow in "Live verification of log analysis".)
