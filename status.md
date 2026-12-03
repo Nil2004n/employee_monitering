@@ -85,7 +85,7 @@ remain a separate least-privilege follow-up, **not authorized**.
 Implemented in `activity/` and wired into the agent, CLI (`keyring activity on|off|status` and `keyring apps
 on|off|status`, two separate consents), evidence store, uploader and a prepared (**NOT applied**) migration.
 Contract: `supabase/ACTIVITY_CONTRACT.md` (`activity/2`). The JavaFX window has no control for it yet (CLI only).
-**Not started:** F5 category policy and rating (F2 browser domains and F6 screenshot reliability follow below). No rating, category
+**Phase 2B-1 progress:** F2 browser domains, F6 screenshot reliability (X11) and F5 rating follow below. No rating, category
 or score exists anywhere in the code. Decisions: 5-minute default idle threshold; input recency = share of observed
 time below the threshold (no input counts, no native hook); gaps and failed sources are unknown, never idle;
 application names default to `allowlist` (unlisted ids become `OTHER` before storage, upload and diagnostics); `named` is an explicit opt-in whose disclosure and consent are version-matched.
@@ -157,6 +157,22 @@ local cap; **no server-side retention**.
 - **Not verified:** a real multi-monitor layout (Java AWT could not start against an X server with two X screens here);
   real screen lock and unlock on a desktop session (blank frames were simulated by an empty desktop); Wayland, macOS,
   Windows; permission-denied on a real OS (simulated); a live upload.
+
+### Phase 2B-1 F5: activity-based rating (2026-12-03; local, synthetic policies only)
+Implemented (`supabase/RATING_CONTRACT.md`): a versioned local policy (`policy.json`: workspace defaults, role
+overrides, everything else uncategorized, domain rule beats browser-app rule), the formula `100 x productive /
+(productive + neutral + unproductive)` over observed, categorized, below-threshold time, separate 80 % observation
+and policy coverage minimums with "insufficient data" otherwise, a derived record stored encrypted at clock-out and
+uploaded (`activity_ratings`, in the unapplied migration), `keyring rating`, a status line and a window label. No
+manager editor, no way to publish workspace rules, no ranking, and it is kept apart from the log findings.
+- **Tests:** 277 Maven tests, 0 failures (250 before F6, 257 after, +20 for F5); rating engine (formula, denominators, breaks, thresholds, precedence,
+  roles, versions), policy validation, service (no policy means no rating), mock upload with a field-set check and a
+  canary that no app or policy content is uploaded; local PostgreSQL policy tests now 145 PASS, 12 EDIT, 3 LIMIT.
+- **Synthetic end-to-end run (Xvfb + `xfwm4`, real agent, two real windows, scripted idle command, synthetic policy):**
+  45 s in a productive app and 20 s in a neutral one produced `activity-based rating: 69 / 100` with the durations,
+  99.5 % observation coverage, 100 % policy coverage, formula, policy and role shown beside it.
+- **Not verified:** any live upload; real manager-owned policies (Phase 3); a rating from a real person's desktop
+  session (idle values on that desktop were scripted).
 
 ### What is verified, by layer (kept separate, not summed; none re-run on 2026-12-03)
 - **Local, real machine, Linux/X11:** agent, CLI and JavaFX client, recovery, encryption, journal monitoring

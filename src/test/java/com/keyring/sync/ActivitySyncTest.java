@@ -149,7 +149,7 @@ class ActivitySyncTest {
                 "window_start", "window_end", "partial", "end_reason", "idle_enabled", "apps_enabled", "below_threshold_ms",
                 "idle_ms", "unknown_ms", "unobserved_ms", "app_unknown_ms", "fully_observed_ms", "app_ms", "source",
                 "source_state", "app_source", "app_source_state", "idle_threshold_ms", "sample_ms",
-                "activity_version", "updated_at", "domains_enabled", "browser_domain_unavailable_ms", "domain_ms"), w.keySet());
+                "activity_version", "updated_at", "domains_enabled", "browser_domain_unavailable_ms", "domain_ms", "browser_apps"), w.keySet());
         String all = String.join("\n", fake.activityWindows.values());
         for (String canary : new String[] {"hunter2", "alice", "token=", "/home/", "https://", "password", "kali-laptop"}) {
             assertFalse(all.contains(canary), canary);
@@ -193,5 +193,38 @@ class ActivitySyncTest {
         assertTrue(uploaderSharing().upload(null).get(0).uploaded());
         assertTrue(fake.activityWindows.isEmpty());
         assertFalse(evidence.hasSession(sid));
+    }
+
+    @Test
+    void theRatingUploadsWithItsInputsAndVersionsAndNoPolicyContent() throws Exception {
+        String sid = closedSession();
+        store(sid);
+        long start = 1_796_000_040_000L;
+        var rating = com.keyring.activity.RatingEngine.compute(sid, windows(sid), 3 * 60_000L,
+                com.keyring.activity.RatingPolicy.parse("{\"policyVersion\":\"synthetic-1\",\"source\":\"synthetic-local\","
+                        + "\"defaults\":{\"apps\":{\"firefox\":\"productive\"}}}"), "employee", start);
+        evidence.writeRating(sid, rating.toJson());
+        assertTrue(uploaderSharing().upload(null).get(0).uploaded());
+        assertEquals(1, fake.activityRatings.size());
+        Map<String, Object> o = Json.obj(Json.parse(fake.activityRatings.values().iterator().next()), "row");
+        assertEquals(Set.of("id", "session_id", "tenant_id", "workspace_id", "employee_id", "device_id", "label",
+                "formula_version", "policy_version", "policy_source", "role", "status", "rating", "reason", "productive_ms",
+                "neutral_ms", "unproductive_ms", "uncategorized_ms", "idle_ms", "uncovered_ms", "eligible_running_ms",
+                "observed_ms", "observation_coverage", "policy_coverage", "min_observation_coverage",
+                "min_policy_coverage", "computed_at", "updated_at"), o.keySet());
+        assertEquals("activity-based rating", o.get("label"));
+        assertEquals("activity-rating/1", o.get("formula_version"));
+        assertEquals("synthetic-1", o.get("policy_version"));
+        assertEquals("emp-1", o.get("employee_id"));
+        assertFalse(fake.activityRatings.values().toString().contains("firefox"), "the policy and app names are not uploaded");
+        assertFalse(evidence.hasSession(sid));
+    }
+
+    @Test
+    void aSessionWithoutARatingSendsNoRatingRequest() throws Exception {
+        String sid = closedSession();
+        store(sid);
+        assertTrue(uploaderSharing().upload(null).get(0).uploaded());
+        assertTrue(fake.activityRatings.isEmpty());
     }
 }

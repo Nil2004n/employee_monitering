@@ -50,6 +50,7 @@ public final class ActivityEngine {
         long appUnknown;
         long rateable;
         long domainUnavailable;
+        final Set<String> browsers = new java.util.TreeSet<>();
         final Map<String, long[]> domains = new TreeMap<>();
         final Map<String, long[]> apps = new TreeMap<>();
         final Set<String> idleStates = new LinkedHashSet<>();
@@ -166,6 +167,7 @@ public final class ActivityEngine {
                 a.appStates.add(app.state().name().toLowerCase());
             }
             if (domainsEnabled && appOk && domain.applicable()) {
+                a.browsers.add(app.appId());
                 if (domain.id() == null) {
                     a.domainUnavailable += d;
                 } else {
@@ -224,7 +226,7 @@ public final class ActivityEngine {
                 .getBytes(StandardCharsets.UTF_8)).toString();
         return new ActivityWindow(id, sessionId, s, end, partial || startedMidWindow,
                 partial ? reason : startedMidWindow ? "started mid-minute" : null, idleEnabled, appsEnabled,
-                a.active, a.idle, a.unknown, a.appUnknown, a.rateable, a.apps, domainsEnabled, a.domainUnavailable, a.domains,
+                a.active, a.idle, a.unknown, a.appUnknown, a.rateable, a.apps, domainsEnabled, a.domainUnavailable, a.domains, new ArrayList<>(a.browsers),
                 state(a.idleStates, idleEnabled), idleEnabled ? idleName : "off",
                 state(a.appStates, appsEnabled), appsEnabled ? appName : "off", thresholdMs, sampleMs,
                 ActivityWindow.VERSION);

@@ -32,6 +32,8 @@ create table if not exists activity_windows (
   browser_domain_unavailable_ms bigint not null default 0 check (browser_domain_unavailable_ms >= 0), -- browser in the foreground, no fresh usable domain
   domain_ms jsonb not null default '{}'::jsonb                -- {"<registrable domain>": {below_threshold_ms, idle_ms, unclassified_ms}}; refines browser app time, adds none
     check (jsonb_typeof(domain_ms) = 'object' and octet_length(domain_ms::text) <= 6000),
+  browser_apps jsonb not null default '[]'::jsonb              -- application ids that were browsers in this window (for the domain-over-app rule)
+    check (jsonb_typeof(browser_apps) = 'array' and octet_length(browser_apps::text) <= 2000),
   source text not null check (char_length(source) <= 60),
   source_state text not null check (source_state in ('ok', 'unsupported', 'denied', 'failed', 'mixed', 'none', 'off')),
   app_source text not null check (char_length(app_source) <= 60),
@@ -88,3 +90,78 @@ create policy activity_windows_session_update on activity_windows as restrictive
                         and s.workspace_id = activity_windows.workspace_id
                         and s.tenant_id = activity_windows.tenant_id
                         and s.device_id = activity_windows.device_id));
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Activity-based rating (Phase 2B-1 F5): ONE derived row per session, computed on the device from the windows above
+-- and a category policy that never leaves the device. Rows are device-reported and owner-editable (NOT tamper-proof).
+-- This is not output, performance or a recommendation. The inputs and both coverages are stored beside the rating,
+-- and the rating is null ("insufficient data") unless the documented thresholds were met.
+create table if not exists activity_ratings (
+  id uuid primary key,                                      -- stable: hash of session and formula version
+  session_id uuid not null references work_sessions(id),
+  tenant_id uuid not null references tenants(id),
+  workspace_id uuid not null references workspaces(id),
+  employee_id uuid not null references employees(id),
+  device_id uuid not null references devices(id),
+  label text not null default 'activity-based rating' check (label = 'activity-based rating'),
+  formula_version text not null check (char_length(formula_version) between 1 and 40),
+  policy_version text not null check (char_length(policy_version) between 1 and 60),
+  policy_source text not null check (char_length(policy_source) between 1 and 40),
+  role text not null check (char_length(role) between 1 and 40),
+  status text not null check (status in ('rated', 'insufficient')),
+  rating numeric(6, 3) check (rating between 0 and 100),
+  reason text check (char_length(reason) <= 400),
+  productive_ms bigint not null check (productive_ms >= 0),
+  neutral_ms bigint not null check (neutral_ms >= 0),
+  unproductive_ms bigint not null check (unproductive_ms >= 0),
+  uncategorized_ms bigint not null check (uncategorized_ms >= 0),   -- observed active time with no policy rule: not in the denominator
+  idle_ms bigint not null check (idle_ms >= 0),                     -- observed idle time: not in the denominator
+  uncovered_ms bigint not null check (uncovered_ms >= 0),           -- eligible running time not observed with both signals
+  eligible_running_ms bigint not null check (eligible_running_ms >= 0), -- clock-in to clock-out minus breaks
+  observed_ms bigint not null check (observed_ms >= 0),
+  observation_coverage numeric(7, 4) check (observation_coverage between 0 and 1),
+  policy_coverage numeric(7, 4) check (policy_coverage between 0 and 1),
+  min_observation_coverage numeric(5, 4) not null check (min_observation_coverage between 0 and 1),
+  min_policy_coverage numeric(5, 4) not null check (min_policy_coverage between 0 and 1),
+  computed_at timestamptz not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check ((status = 'rated') = (rating is not null)),                -- a number only when rated: never a score without data
+  check (status = 'rated' or reason is not null)
+);
+create index if not exists activity_ratings_session on activity_ratings (session_id);
+create index if not exists activity_ratings_employee on activity_ratings (employee_id);
+create index if not exists activity_ratings_workspace on activity_ratings (workspace_id);
+create index if not exists activity_ratings_tenant on activity_ratings (tenant_id);
+create index if not exists activity_ratings_device on activity_ratings (device_id);
+
+alter table activity_ratings enable row level security;
+revoke all on table activity_ratings from anon, authenticated;
+grant select, insert, update on activity_ratings to authenticated;
+
+create policy activity_ratings_own_read on activity_ratings for select to authenticated
+  using (exists (select 1 from employees e
+                 where e.id = activity_ratings.employee_id and e.auth_user_id = (select auth.uid())));
+create policy activity_ratings_own_insert on activity_ratings for insert to authenticated
+  with check (exists (select 1 from employees e
+                      where e.id = activity_ratings.employee_id and e.auth_user_id = (select auth.uid())));
+create policy activity_ratings_own_update on activity_ratings for update to authenticated
+  using (exists (select 1 from employees e
+                 where e.id = activity_ratings.employee_id and e.auth_user_id = (select auth.uid())))
+  with check (exists (select 1 from employees e
+                      where e.id = activity_ratings.employee_id and e.auth_user_id = (select auth.uid())));
+create policy activity_ratings_session_insert on activity_ratings as restrictive for insert to authenticated
+  with check (exists (select 1 from work_sessions s
+                      where s.id = activity_ratings.session_id
+                        and s.employee_id = activity_ratings.employee_id
+                        and s.workspace_id = activity_ratings.workspace_id
+                        and s.tenant_id = activity_ratings.tenant_id
+                        and s.device_id = activity_ratings.device_id));
+create policy activity_ratings_session_update on activity_ratings as restrictive for update to authenticated
+  using (true)
+  with check (exists (select 1 from work_sessions s
+                      where s.id = activity_ratings.session_id
+                        and s.employee_id = activity_ratings.employee_id
+                        and s.workspace_id = activity_ratings.workspace_id
+                        and s.tenant_id = activity_ratings.tenant_id
+                        and s.device_id = activity_ratings.device_id));

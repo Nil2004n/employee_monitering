@@ -40,6 +40,7 @@ public final class SupabaseConfig {
     private final String idleCommand;
     private final String appNames;
     private final int blurPx;
+    private final String role;
     private final java.util.Set<String> browsers;
     private final String domainNames;
     private final java.util.Set<String> activityDomains;
@@ -52,10 +53,11 @@ public final class SupabaseConfig {
                            java.util.Set<String> collectors, java.util.Set<String> logSources,
                            java.util.Set<String> approvedApps, String journalctl,
                            int idleThresholdSec, int activitySampleSec, String idleCommand,
-                           String appNames, java.util.Set<String> activityApps, int blurPx,
+                           String appNames, java.util.Set<String> activityApps, int blurPx, String role,
                            java.util.Set<String> browsers, String domainNames,
                            java.util.Set<String> activityDomains, Path source) {
         this.blurPx = blurPx;
+        this.role = role;
         this.browsers = browsers;
         this.domainNames = domainNames;
         this.activityDomains = activityDomains;
@@ -201,6 +203,11 @@ public final class SupabaseConfig {
         }
         java.util.Set<String> activityApps = new java.util.LinkedHashSet<>();
         int blurPx = intProp(props, p, "screenshot.blur-px", 0, 0, 64);
+        String role = trim(props.getProperty("activity.role"));
+        role = role == null ? "employee" : role.toLowerCase();
+        if (!role.matches("[a-z0-9._-]{1,40}")) {
+            throw new ConfigException("activity.role must be a short lowercase name in " + p + ".");
+        }
         String domainNames = trim(props.getProperty("activity.domain-names"));
         domainNames = domainNames == null ? "allowlist" : domainNames.toLowerCase();
         if (!domainNames.equals("named") && !domainNames.equals("allowlist")) {
@@ -248,7 +255,7 @@ public final class SupabaseConfig {
                 offlineDays, java.util.Set.copyOf(collectors), java.util.Set.copyOf(logSources),
                 java.util.Set.copyOf(apps), journalctl == null ? "journalctl" : journalctl,
                 idleThreshold, activitySample, idleCommand, appNames,
-                java.util.Set.copyOf(activityApps), blurPx, java.util.Set.copyOf(browsers), domainNames,
+                java.util.Set.copyOf(activityApps), blurPx, role, java.util.Set.copyOf(browsers), domainNames,
                 java.util.Set.copyOf(activityDomains), p);
     }
 
@@ -324,5 +331,7 @@ public final class SupabaseConfig {
     public java.util.Set<String> activityDomains() { return activityDomains; }
     /** Pixelation block size applied to screenshots before they are encoded (0 = off, default). */
     public int blurPx() { return blurPx; }
+    /** The role used to pick category-policy overrides for the activity-based rating (default employee). */
+    public String role() { return role; }
     public Path source() { return source; }
 }

@@ -27,6 +27,7 @@ import java.util.Set;
  * server confirms the full upload.
  */
 public final class EvidenceStore implements com.keyring.analysis.AnalysisStore, com.keyring.activity.ActivityStore {
+    private final Path home;
     private final Path telemetryDir; // telemetry/<sessionId>/samples.jsonl
     private final Path shotsDir; // screenshots/<sessionId>/{<shotId>.jpg,shots.jsonl}
     private final Path indexFile; // shots-index.jsonl (id -> session/path/sha, append-only)
@@ -39,6 +40,7 @@ public final class EvidenceStore implements com.keyring.analysis.AnalysisStore, 
     }
 
     public EvidenceStore(Path homeDir, DataProtector protector) {
+        this.home = homeDir;
         this.telemetryDir = homeDir.resolve("telemetry");
         this.shotsDir = homeDir.resolve("screenshots");
         this.indexFile = homeDir.resolve("shots-index.jsonl");
@@ -303,6 +305,33 @@ public final class EvidenceStore implements com.keyring.analysis.AnalysisStore, 
     /** Readable activity windows waiting in a session. */
     public synchronized int activityWindowCount(String sessionId) throws IOException {
         return activityWindows(sessionId).size();
+    }
+
+    // ---- activity-based rating (derived, one record per session) ----
+
+    public synchronized void writeRating(String sessionId, String json) throws IOException {
+        Path dir = telemetryDir.resolve(sessionId);
+        ensureDir(dir);
+        Durable.write(dir.resolve("rating.json"), encode(json, "rating/" + sessionId));
+    }
+
+    /** The session's rating record, or null when there is none or it cannot be read. */
+    public synchronized String readRating(String sessionId) throws IOException {
+        Path f = telemetryDir.resolve(sessionId).resolve("rating.json");
+        if (!Files.isRegularFile(f)) {
+            return null;
+        }
+        return decode(Files.readString(f, StandardCharsets.UTF_8).strip(), "rating/" + sessionId);
+    }
+
+    /** The most recent rating, kept outside the session so it survives the confirmed-upload cleanup. */
+    public synchronized void writeLastRating(String json) throws IOException {
+        Durable.write(home.resolve("last-rating.json"), encode(json, "rating-last"));
+    }
+
+    public synchronized String readLastRating() throws IOException {
+        Path f = home.resolve("last-rating.json");
+        return Files.isRegularFile(f) ? decode(Files.readString(f, StandardCharsets.UTF_8).strip(), "rating-last") : null;
     }
 
     // ---- screenshots ----

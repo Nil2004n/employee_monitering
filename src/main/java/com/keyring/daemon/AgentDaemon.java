@@ -159,6 +159,8 @@ public final class AgentDaemon implements AutoCloseable {
         ctx.onSessionClosed(done -> {
             analysis.finalizeSession(done);
             activity.finalizeSession(done);
+            new com.keyring.activity.RatingService(ctx.store().dir(), ctx.evidence(),
+                    ctx.config() == null ? "employee" : ctx.config().role()).finalizeSession(done);
         });
         engine.onSample(analysis::onSample);
         analysis.start();
@@ -490,6 +492,12 @@ public final class AgentDaemon implements AutoCloseable {
         Map<String, Object> act = new LinkedHashMap<>(activity.status());
         act.put("screenshotsEnabled", ctx.screenshots().allowed());
         data.put("activity", act);
+        try {
+            String lr = ctx.evidence().readLastRating();
+            data.put("lastRating", lr == null ? null : com.keyring.activity.RatingEngine.Rating.fromJson(lr).summary());
+        } catch (IOException e) {
+            data.put("lastRating", null);
+        }
         data.put("screenshotState", engine == null ? "unknown" : engine.shotState().name().toLowerCase());
         data.put("screenshotDetail", engine == null ? null : engine.shotDetail());
         data.put("displayIndex", com.keyring.collect.Collectors.displayTarget(ctx).get());

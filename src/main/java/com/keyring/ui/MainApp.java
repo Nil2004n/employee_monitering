@@ -468,6 +468,7 @@ public final class MainApp extends Application {
         activityLabel.setText(up ? "Activity: " + (idleOn ? "ON" : "OFF") + " · Applications: " + (appsOn ? "ON" : "OFF")
                 + " · Browser domains: " + (domainsOn ? "ON" : "OFF") + " · Screenshots: " + (shotsOn ? "ON" : "OFF")
                 + (act.get("reason") == null ? "" : " · " + act.get("reason"))
+                + (s.get("lastRating") == null ? "" : "\n" + s.get("lastRating"))
                 : "Activity and application monitoring: unknown (agent not running)");
         pendingLabel.setText(s.get("evidenceError") != null
                 ? "Local evidence unreadable: " + s.get("evidenceError")

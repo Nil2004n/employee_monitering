@@ -178,6 +178,9 @@ public final class Main {
                 case "apps": {
                     return activity(ctx, client, args, "apps", "apps-disclosure", "apps-set");
                 }
+                case "rating": {
+                    return rating(ctx);
+                }
                 case "screenshots": {
                     return activity(ctx, client, args, "screenshots", "screenshots-disclosure", "screenshots-set");
                 }
@@ -349,6 +352,19 @@ public final class Main {
                 System.err.println("usage: keyring " + noun + " [status|on [--yes]|off]");
                 return 2;
         }
+    }
+
+    /** {@code keyring rating}: the latest activity-based rating with its breakdown and coverages. */
+    static int rating(AppContext ctx) throws IOException {
+        String json = ctx.evidence().readLastRating();
+        if (json == null) {
+            System.out.println("No activity-based rating yet. One is produced at clock-out only when a category policy "
+                    + "applies (a synthetic policy.json in the profile in this phase), activity and application monitoring "
+                    + "were both on, and enough was observed. Everything is uncategorized without a policy.");
+            return 0;
+        }
+        System.out.println(com.keyring.activity.RatingEngine.Rating.fromJson(json).describe());
+        return 0;
     }
 
     /** {@code keyring findings}: the latest explainable results, with their limits. */
@@ -823,6 +839,7 @@ public final class Main {
         System.out.println("  screenshots [on|off|status] screen images of one display (off until you enable it)");
         System.out.println("  domains [on|off|status]    browser domains via the Chromium extension (off until you enable it)");
         System.out.println("  browser install|uninstall  register the native-messaging host (--extension-id ID [--browser NAME])");
+        System.out.println("  rating                     the latest activity-based rating, with its breakdown and coverage");
         System.out.println("  findings                   latest explainable results of log monitoring");
         System.out.println("  upload [session-id]        retry pending uploads now");
         System.out.println("  shots | fetch-shot ID      local and uploaded screenshots");

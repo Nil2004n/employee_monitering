@@ -28,7 +28,7 @@ public record ActivityWindow(String id, String sessionId, long startMs, long end
                              String endReason, boolean idleEnabled, boolean appsEnabled,
                              long belowThresholdMs, long idleMs, long unknownMs, long appUnknownMs, long fullyObservedMs,
                              Map<String, long[]> apps, boolean domainsEnabled, long domainUnavailableMs,
-                             Map<String, long[]> domains, String sourceState, String source,
+                             Map<String, long[]> domains, java.util.List<String> browserApps, String sourceState, String source,
                              String appSourceState, String appSource, long idleThresholdMs, long sampleMs,
                              String version) {
     public static final String VERSION = "activity/3";
@@ -91,6 +91,7 @@ public record ActivityWindow(String id, String sessionId, long startMs, long end
         m.put("domainsEnabled", domainsEnabled);
         m.put("domainUnavailableMs", domainUnavailableMs);
         m.put("domains", mapJson(domains));
+        m.put("browserApps", browserApps);
         m.put("sourceState", sourceState);
         m.put("source", source);
         m.put("appSourceState", appSourceState);
@@ -134,9 +135,17 @@ public record ActivityWindow(String id, String sessionId, long startMs, long end
                 r.requiredLong("belowThresholdMs"), r.requiredLong("idleMs"), r.requiredLong("unknownMs"),
                 r.requiredLong("appUnknownMs"), r.requiredLong("fullyObservedMs"), apps,
                 Boolean.TRUE.equals(r.get("domainsEnabled")), r.optLong("domainUnavailableMs") == null ? 0 : r.optLong("domainUnavailableMs"),
-                domains, r.required("sourceState"),
+                domains, readList(r.get("browserApps")), r.required("sourceState"),
                 r.required("source"), r.required("appSourceState"), r.required("appSource"),
                 r.requiredLong("idleThresholdMs"), r.requiredLong("sampleMs"), r.required("version"));
+    }
+
+    private static java.util.List<String> readList(Object raw) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (raw instanceof java.util.List<?> l) {
+            l.forEach(o -> out.add(String.valueOf(o)));
+        }
+        return out;
     }
 
     private static Map<String, long[]> readMap(Object raw) {

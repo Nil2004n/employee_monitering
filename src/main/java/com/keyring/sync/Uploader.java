@@ -192,6 +192,7 @@ public final class Uploader {
                     uploadObservations(client, who.login(), sid);
                     int analysis = uploadAnalysis(client, who.login(), r.membership(), r.deviceId(), sid);
                     int activity = uploadActivity(client, who.login(), r.membership(), r.deviceId(), sid);
+                    uploadRating(client, who.login(), r.membership(), r.deviceId(), sid);
                     int damaged = evidence.damagedRecords(sid);
                     evidence.deleteSession(sid);
                     outbox.markUploaded(sid);
@@ -421,6 +422,7 @@ public final class Uploader {
             row.put("domains_enabled", w.domainsEnabled());
             row.put("browser_domain_unavailable_ms", w.domainUnavailableMsOrZero());
             row.put("domain_ms", w.domainsJson());
+            row.put("browser_apps", w.browserApps());
             row.put("source", w.source());
             row.put("source_state", w.sourceState());
             row.put("app_source", w.appSource());
@@ -437,6 +439,50 @@ public final class Uploader {
         }
         activityConfirmed.addAndGet(rows.size());
         return rows.size();
+    }
+
+    /**
+     * Uploads the session's activity-based rating (a derived record with its inputs, coverages and the formula and
+     * policy versions). The policy itself is never uploaded. Retry-safe: the id is stable.
+     */
+    private int uploadRating(SupabaseClient client, AuthState login, Membership m, String deviceId, String sessionId)
+            throws AuthException, IOException {
+        String json = evidence.readRating(sessionId);
+        if (json == null) {
+            return 0;
+        }
+        com.keyring.activity.RatingEngine.Rating r = com.keyring.activity.RatingEngine.Rating.fromJson(json);
+        java.util.Map<String, Object> row = new java.util.LinkedHashMap<>();
+        row.put("id", r.id());
+        row.put("session_id", sessionId);
+        row.put("tenant_id", m.tenantId());
+        row.put("workspace_id", m.workspaceId());
+        row.put("employee_id", m.employeeId());
+        row.put("device_id", deviceId);
+        row.put("label", com.keyring.activity.RatingEngine.LABEL);
+        row.put("formula_version", r.formulaVersion());
+        row.put("policy_version", r.policyVersion());
+        row.put("policy_source", r.policySource());
+        row.put("role", r.role());
+        row.put("status", r.status());
+        row.put("rating", r.rating());
+        row.put("reason", r.reason());
+        row.put("productive_ms", r.productiveMs());
+        row.put("neutral_ms", r.neutralMs());
+        row.put("unproductive_ms", r.unproductiveMs());
+        row.put("uncategorized_ms", r.uncategorizedMs());
+        row.put("idle_ms", r.idleMs());
+        row.put("uncovered_ms", r.uncoveredMs());
+        row.put("eligible_running_ms", r.eligibleRunningMs());
+        row.put("observed_ms", r.observedMs());
+        row.put("observation_coverage", r.observationCoverage());
+        row.put("policy_coverage", r.policyCoverage());
+        row.put("min_observation_coverage", r.minObservation());
+        row.put("min_policy_coverage", r.minPolicy());
+        row.put("computed_at", iso(r.computedAtMs()));
+        row.put("updated_at", Instant.now().toString());
+        client.upsertAnalysis(login.accessToken(), "activity_ratings", List.of(row));
+        return 1;
     }
 
     /** Sent last: if migration 0004 is missing, everything else is already stored. */

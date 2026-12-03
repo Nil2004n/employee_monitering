@@ -260,7 +260,7 @@ public final class SupabaseClient {
             return;
         }
         if (!table.equals("analysis_windows") && !table.equals("analysis_findings")
-                && !table.equals("activity_windows")) {
+                && !table.equals("activity_windows") && !table.equals("activity_ratings")) {
             throw new IllegalArgumentException("unexpected table");
         }
         upsert("/rest/v1/" + table + "?on_conflict=id", com.keyring.util.JsonOut.write(rows), accessToken);

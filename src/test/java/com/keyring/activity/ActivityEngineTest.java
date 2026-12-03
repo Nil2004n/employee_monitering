@@ -167,7 +167,7 @@ class ActivityEngineTest {
         assertEquals(w.toJson(), back.toJson());
         assertEquals(java.util.Set.of("id", "sessionId", "start", "end", "partial", "endReason", "idleEnabled",
                 "appsEnabled", "belowThresholdMs", "idleMs", "unknownMs", "appUnknownMs", "fullyObservedMs", "apps",
-                "domainsEnabled", "domainUnavailableMs", "domains", "sourceState",
+                "domainsEnabled", "domainUnavailableMs", "domains", "browserApps", "sourceState",
                 "source", "appSourceState", "appSource", "idleThresholdMs", "sampleMs", "version"),
                 com.keyring.auth.Json.obj(com.keyring.auth.Json.parse(w.toJson()), "w").keySet());
     }
