@@ -74,11 +74,12 @@ Phase 2 stays closed. The Phase 3 plan was rewritten (`plan.md`) as a work-manag
 (3a), monitoring views (3b), tasks and review (3c), portfolio (3d). Nothing in it is implemented.
 
 ### Phase 2B: remaining endpoint features
-**Feature list pending owner input.** No feature is recorded and none is started. Verification debt below is
-**not** a Phase 2B feature and stays in "Pending (not verified)": genuine non-`adm` account; live
-system-journal coverage; real-account sign-in and a full session; Windows and macOS runtime; live forged
-inserts into the older tables; Storage cross-access. The MAINTAIN/REFERENCES/TRIGGER grants on the 10 older
-tables remain a separate least-privilege follow-up, **not authorized**.
+Recorded 2026-12-03 in `plan.md` ("Phase 2B-1: work-activity evidence"): F1 active application usage, F2 browser
+domain usage, F3 idle time, F4 input activity levels, F5 transparent productivity rating, F6 screenshot
+completion. The "no productivity score" decision is **reversed for this set only** (F5). Progress is recorded
+below as increments land; nothing is verified on Windows, macOS or Wayland. Verification debt stays in
+"Pending (not verified)" and is not a feature. The MAINTAIN/REFERENCES/TRIGGER grants on the 10 older tables
+remain a separate least-privilege follow-up, **not authorized**.
 
 ### What is verified, by layer (kept separate, not summed; none re-run on 2026-12-03)
 - **Local, real machine, Linux/X11:** agent, CLI and JavaFX client, recovery, encryption, journal monitoring

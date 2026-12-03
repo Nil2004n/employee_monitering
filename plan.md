@@ -19,7 +19,7 @@
 |---|---|---|
 | 1 | First working Java employee app and Supabase uploads | closed 2026-11-30 |
 | 2 | Independent agent, automatic sync, recovery, protected storage, collectors; log monitoring and on-device analysis | closed (Linux; see `status.md`) |
-| 2B | Remaining endpoint features | **feature list pending owner input**; nothing recorded or started |
+| 2B | Remaining endpoint features: 2B-1 work-activity evidence (F1-F6) | recorded 2026-12-03; increment 2 in progress |
 | 3a | Workspace hub: web login, roles, join code, people, announcements | planned; not started |
 | 3b | Monitoring views: employees, devices, sessions, timesheets, telemetry, screenshots, findings | planned; not started |
 | 3c | Tasks and review: tasks, submissions, private review feedback | planned; not started |
@@ -39,20 +39,64 @@ Historical Phase 1 and Phase 2 checklists follow further down.
 
 ## Phase 2B: remaining endpoint features
 
-**Feature list pending owner input.** The owner has not yet supplied the list, so no feature is
-recorded here and none is started. When supplied, record for each feature: name; why it is needed;
-dependencies; acceptance check; and whether it blocks Phase 3.
+### Phase 2B-1: work-activity evidence (owner-supplied 2026-12-03)
 
-Not features (kept as verification debt, see `status.md` "Pending"; none of it is a Phase 2B feature):
-genuine non-`adm` account; live system-journal coverage; sign-in and a full session with the owner's
-real account; Windows and macOS runtime; live forged inserts into the older tables; Storage cross-access.
+**Decision reversal (owner, 2026-12-03).** The earlier rule "no productivity score, rank or efficiency
+figure" is **reversed for this feature set only** (F5 below). It still applies to the log-analysis
+findings (`supabase/ANALYSIS_CONTRACT.md`, `LOG-OUTPUT-NOT-AVAILABLE`), which describe the device and say
+nothing about output, and to any numeric employee ranking or leaderboard (still out of scope). A rating
+exists only as the transparent, versioned, coverage-gated "activity-based rating" defined in F5.
+
+**Privacy constraints (apply to F1-F6).**
+- Collect only while a session is RUNNING, bound to the signed-in employee, and not pending recovery. Stop at
+  break and clock-out. No back-fill.
+- Explicit consent with a disclosure listing exactly what is collected, reusing the existing monitoring
+  consent pattern. Off until enabled; consent is valid only for the exact disclosure text shown.
+- Never record keystroke content, key identity, clipboard, passwords, cursor paths, full URLs, query strings
+  or page contents. Input hooks, if ever used, count events only and discard details at once.
+- Unsupported, denied and failed are reported as such. Missing data is never idleness or unproductivity.
+- Pending evidence is encrypted by the existing storage; ids are stable and uploads retry-safe. No weakened
+  RLS and no service-role credentials.
+- No claim for Windows, macOS or Wayland until run there.
+- Ratings and findings are device-reported and owner-editable, not tamper-proof.
+
+| # | Feature | Why | Dependencies | Acceptance check | Blocks Phase 3? |
+|---|---|---|---|---|---|
+| F1 | Active application usage | Context for how working time was spent | Consent (F3 pattern), X11 active-window source, workspace app allow-list (F5 categories) | Per-interval durations from monotonic time; names only if allow-listed else `OTHER`; none outside RUNNING; canary: no title or path in storage or upload | Blocks 3b views of it; not 3a |
+| F2 | Browser domain usage | Domain-level context without URLs | F1; explicit approved-browser list; a reliable domain source | Domain only, no URL, query or title; `unsupported` when no reliable source; application-only fallback | Blocks 3b views of it; not 3a |
+| F3 | Idle time | Separate active from idle time honestly | Consent; an idle-time source (X11 tool; GNOME IdleMonitor D-Bus; else unsupported) | Configurable threshold (default 300 s); idle vs active vs unknown vs unobserved distinct; break never idle; unsupported reported | Blocks 3b views of it; not 3a |
+| F4 | Input activity levels | A coarse activity level per minute | F3 source; later optional native hook | Bucketed level per window, no key identity or content; first release derived from the idle source (see decision below) | Blocks 3b views of it; not 3a |
+| F5 | Transparent productivity rating | A manager-readable, explainable rating over categorized active time | F1-F4; manager-defined categories per workspace (Phase 3a roles for the editing UI) | Documented formula, version stamp, stored inputs (category, idle, uncovered minutes); "insufficient data" at low coverage; label "activity-based rating" | Blocks 3b rating display; not 3a |
+| F6 | Screenshot completion: multi-display, Wayland (desktop portal), macOS Screen Recording permission state, fixed or randomized scheduling, optional blur, per-workspace retention | Current capture is X11 Robot, one display | Existing screenshot pipeline; portal availability; per-workspace retention needs a server policy (Phase 3a) | Explicit display selection; permission-denied and blank states reported; retention enforced; private bucket, checksums, owner-only policies kept | Does not block 3a; blocks full 3b screenshot viewer |
+
+**Increments.** 1 record list and constraints (this text); 2 F3 idle and F4 activity (Linux X11); 3 F1 and F2;
+4 F6; 5 F5 and its contract. Each ends with focused tests, regressions, a synthetic local demo, measured
+overhead, doc update and a local commit. Migrations are prepared locally only; applying them, fixtures and
+remote policy changes need separate approval; no `db push`.
+
+**Decisions recorded for F3/F4 (increment 2).**
+- *Idle source:* external, read-only command (`xprintidle`, or a configured equivalent) on X11, and the GNOME
+  `org.gnome.Mutter.IdleMonitor` D-Bus interface where present. No Java dependency is added. Wayland
+  `ext-idle-notify-v1` needs a native Wayland client and is **not implemented**: reported `unsupported`.
+- *JNativeHook evaluated, not added.* It is a global keyboard and mouse hook: X11 only on Linux, needs the
+  Accessibility permission on macOS, and carries a native library, i.e. it can observe key events. An idle-time
+  source suffices for a first release, so input **event counts are not collected**; "activity level" is the
+  fraction of observed seconds in which input was detected (the idle counter reset), bucketed. Revisit only
+  with a documented need.
+- *Time semantics:* time is "idle" only after the idle counter passes the threshold; earlier quiet time counts
+  as active. This is a convention, not a measurement of effort.
+
+### Verification debt (not features; see `status.md` "Pending")
+Genuine non-`adm` account; live system-journal coverage; sign-in and a full session with the owner's real
+account; Windows and macOS runtime; live forged inserts into the older tables; Storage cross-access.
 Separate least-privilege follow-up, **not authorized**: MAINTAIN on the 10 older tables for `anon` and
 `authenticated`, and REFERENCES and TRIGGER for `anon`.
 
 ## Constraints the web layer must respect (apply to every Phase 3 stage)
 1. Analysis findings are **device-reported and owner-editable, not tamper-proof**; label them so.
-2. Logs do **not** establish employee output. Reviewed submissions (3c) do. No score, rank, leaderboard
-   or efficiency figure is derived from telemetry, screenshots or findings.
+2. Logs do **not** establish employee output. Reviewed submissions (3c) do. No score, rank or leaderboard is
+   derived from telemetry, screenshots or log findings. The only rating is the F5 "activity-based rating"
+   (Phase 2B-1), shown with its inputs, version and coverage, never as "output" or "performance".
 3. Analysis and evidence upload **after clock-out**. This is not a live feed. Show observation time and
    upload time separately, and never label an employee offline or inactive because server data is stale.
 4. No claim of cross-platform verification: only Linux/X11 has been exercised.

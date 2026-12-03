@@ -5,7 +5,7 @@ SIGN-IN, WINDOWS/macOS AND THE LISTED LIVE GAPS PENDING. The **log-monitoring an
 on-device analysis milestone is closed** (2026-12-02): Linux local/mock tests and
 executed live upload, isolation and replay checks passed, with the remaining gaps in
 `status.md`. Branch `main`, local commits only, nothing pushed. `.mcp.json` is
-intentionally untracked. **Phase 2B (remaining endpoint features) awaits the owner's list; Phase 3 has not been started.**
+intentionally untracked. **Phase 2B (remaining endpoint features) is in progress (work-activity evidence, `plan.md`); Phase 3 has not been started.**
 
 ## Blockers
 Before real employees use it:
@@ -77,7 +77,7 @@ Entry points: `analysis/AnalysisWorker`
 (gating, windows, persistence), `analysis/JournalSource` (adapter),
 `analysis/Rules`, `AppContext.onSessionClosed` (finalizes before the outbox
 snapshot, so upload cannot race it), `Uploader.uploadAnalysis`. Migration
-`20261202145926` is **applied** (2026-12-02) and the live checks are in `status.md`. Rules to keep: no score or ranking, no inference
+`20261202145926` is **applied** (2026-12-02) and the live checks are in `status.md`. Rules to keep for log analysis: no score or ranking (the F5 activity-based rating is a separate, owner-approved feature), no inference
 from low CPU or missing logs, raw text never leaves `JournalSource`/the parser,
 new approved identifiers only by the employee's config.
 
@@ -121,8 +121,9 @@ Tables: `tenants`, `workspaces`, `employees`, `workspace_members`, `devices`,
 
 ## Phase 2B and Phase 3: instructions for the next implementer
 Read `plan.md` first (phase table, Phase 2B, constraints, stages 3a-3d). Planning only so far; no web code exists.
-1. **Phase 2B:** the feature list is **pending owner input**. Do not invent features. Verification debt
-   (`status.md`, "Pending") is separate from features.
+1. **Phase 2B-1** (F1-F6, work-activity evidence) is recorded in `plan.md` with its privacy constraints and the
+   reversal of the "no productivity score" decision for F5 only. Increments run in order 2 (idle/activity),
+   3 (apps/domains), 4 (screenshots), 5 (rating). Verification debt (`status.md`, "Pending") is separate.
 2. **Resolve before building:** the owner's confirmation of "companies first, `workspace_type` reserved";
    web project hosting and framework; and the privacy, consent, retention and local-law review, which is an
    **unresolved prerequisite** to monitoring real people.
