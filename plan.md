@@ -20,7 +20,7 @@
 | 1 | First working Java employee app and Supabase uploads | closed 2026-11-30 |
 | 2 | Independent agent, automatic sync, recovery, protected storage, collectors; log monitoring and on-device analysis | closed (Linux; see `status.md`) |
 | 2B | Remaining endpoint features: 2B-1 work-activity evidence (F1-F6) | recorded 2026-12-03; F1-F5 implemented locally and F6 for X11 (migration prepared, not applied; Wayland, macOS, multi-display, server retention and real policies pending) |
-| 3a | Workspace hub: web login, roles, join code, people, announcements | planned; not started |
+| 3a | Workspace hub: web login, roles, join code, people, announcements | **built and verified locally on synthetic data (2026-12-03); migration prepared, not applied**; join code/invite deferred; see `supabase/HUB_CONTRACT.md` and `web/README.md` |
 | 3b | Monitoring views: employees, devices, sessions, timesheets, telemetry, screenshots, findings | planned; not started |
 | 3c | Tasks and review: tasks, submissions, private review feedback | planned; not started |
 | 3d | Portfolio: private profile, opt-in public section | planned; boundary with Phases 4 and 5 below |
@@ -135,6 +135,14 @@ at clock-in; do not treat it as a secret join credential without a decision.
   a user cannot promote themselves; anonymous access gets nothing. Tested with ordinary tokens.
 - **Dependencies:** owner decisions (hosting, framework, company vs cohort); consent prerequisite
   (constraint 6) before real people are enrolled; agent sign-in unchanged.
+
+**3a status (2026-12-03, local only).** Built: `web/` (sign-in, workspace landing page, People, announcements; plain ES modules, no
+build step), migration `20261204000000_workspace_hub.sql` (prepared, **not applied**: role on memberships, helper functions,
+`announcements`, `hub_*` functions) and tests (local SQL 305 PASS incl. 103 hub checks, 16 HTTP checks, 32 real-browser checks).
+Roles are workspace-scoped and provisioned by the owner (no client path to roles or membership). The clock-in code is not a
+credential; joining/invites are **designed but not built** (needs approval and the consent review). Not done: any remote step,
+real GoTrue/PostgREST verification, hosting/framework decision, `workspace_type`. Open: see "Schema and operational changes that need
+separate approval" in `supabase/HUB_CONTRACT.md`.
 
 ### 3b Monitoring views
 - **Goal:** managers see, as context, what the agent reported.

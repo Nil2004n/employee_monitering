@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <!-- The hosting layer must also send this as a header (frame-ancestors is ignored in a meta tag). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <title>KeyRing workspace hub</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#/">KeyRing workspace hub</a>
+    <span id="who" class="who" data-testid="who"></span>
+    <button id="signout" class="link" hidden>Sign out</button>
+  </header>
+  <div id="banner" class="banner" hidden></div>
+  <main id="app" aria-live="polite"></main>
+  <footer class="foot">Workspace hub, Phase 3a. Sign-in uses your existing account. No monitoring data appears here; sessions are started and stopped only on the device.</footer>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

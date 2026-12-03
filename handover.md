@@ -121,7 +121,7 @@ Tables: `tenants`, `workspaces`, `employees`, `workspace_members`, `devices`,
   short-lived access.
 
 ## Phase 2B and Phase 3: instructions for the next implementer
-Read `plan.md` first (phase table, Phase 2B, constraints, stages 3a-3d). No web code exists.
+Read `plan.md` first (phase table, Phase 2B, constraints, stages 3a-3d). Phase 3a exists locally in `web/` (see `web/README.md`, `supabase/HUB_CONTRACT.md`; migration prepared, not applied).
 1. **Phase 2B-1** (F1-F6, work-activity evidence) is recorded in `plan.md` with its privacy constraints and the
    reversal of the "no productivity score" decision for F5 only. The first slice (apps, idle, input recency) is implemented locally, see `supabase/ACTIVITY_CONTRACT.md` (migration prepared, not applied). Next in the owner's order: F2 domains (optional), F5 rating on synthetic
    policies, F6 screenshots. Verification debt (`status.md`, "Pending") is separate.

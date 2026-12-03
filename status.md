@@ -199,6 +199,15 @@ Maven 281 tests, Node 5, local SQL 202 PASS / 13 EDIT / 5 LIMIT. The two-session
 (local only; remote not checked) and housekeeping: `supabase/CLOCKIN_EVENTS_FIX.md`. The Phase A packet is revision 3
 and awaits fresh approval. This fix is kept out of any workspace or Phase 3 change set.
 
+### Phase 3a workspace hub (2026-12-03; local, synthetic data; separate from Phase 2B; nothing remote)
+Built `web/` (sign-in, landing, People, announcements) and the **unapplied** migration `20261204000000_workspace_hub.sql`.
+Verified locally: SQL suite 305 PASS / 13 EDIT / 5 LIMIT on PostgreSQL 18.4 (103 new hub checks; seven deliberate weakenings are
+caught); 16 HTTP-level checks as ordinary identities; 32 real-Chromium checks. A manager manages announcements in their workspace;
+a member reads but is refused every manager action (also when bypassing the UI with their own session); an outsider (same tenant or
+other tenant) is refused when changing the workspace or record id. Contract, enforcement table and the changes needing approval:
+`supabase/HUB_CONTRACT.md`; run it with `web/dev/up.sh`. Not verified: real GoTrue/PostgREST (a local gateway with no
+authorization logic stands in), PostgreSQL 17, hosting. Agent and Phase 2B code unchanged.
+
 ### Phase A live verification (2026-12-03; project `peicgddznzeumuftieok`; synthetic data)
 Applied migration **`20261203105755_activity_windows`** (PostgreSQL 17.12; post-apply checks passed), created fixtures F/G/H, ran
 the packaged agent (fix `b9a9ea3`, hostname `synthetic-f` via a private UTS namespace, private keyring, screenshots off, one profile,
