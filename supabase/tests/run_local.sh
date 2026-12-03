@@ -24,11 +24,17 @@ echo "== schema fingerprint of a local build (compare with the project)"
 q -d latest -f tests/schema_fingerprint.sql
 echo "== TRUNCATE without the revoke migration"; q -d current -v expect=allowed -f tests/truncate_privilege.sql 2>&1
 echo "== TRUNCATE with all migrations";  q -d latest -v expect=denied -f tests/truncate_privilege.sql 2>&1
+# The agent payload baseline: rows exactly as the agent uploads them (written by ActivitySyncTest).
+MVN="${MVN:-$(command -v mvn || echo "$HOME/.m2/wrapper/dists/apache-maven-3.10.0/dae9a06d/bin/mvn")}"
+BASE=../target/payload-baseline
+[ -f "$BASE/activity_ratings.json" ] || (cd .. && JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk-amd64}" "$MVN" -o -q test -Dtest=ActivitySyncTest >/dev/null)
+BASE_W="$(cat $BASE/activity_windows.json)"
+BASE_R="$(cat $BASE/activity_ratings.json)"
 for db in current latest; do
   echo "== same-workspace isolation and upload retries: $db"
   q -d $db -f tests/same_workspace_isolation.sql -o /dev/null >"$WORK/$db.out" 2>&1 || { cat "$WORK/$db.out"; exit 1; }
   q -d $db -f tests/analysis_isolation.sql -o /dev/null >>"$WORK/$db.out" 2>&1 || { cat "$WORK/$db.out"; exit 1; }
-  q -d $db -f tests/activity_isolation.sql -o /dev/null >>"$WORK/$db.out" 2>&1 || { cat "$WORK/$db.out"; exit 1; }
+  q -d $db -v baseline_windows="$BASE_W" -v baseline_ratings="$BASE_R" -f tests/activity_isolation.sql -o /dev/null >>"$WORK/$db.out" 2>&1 || { cat "$WORK/$db.out"; exit 1; }
   sed 's/^.*NOTICE:  //' "$WORK/$db.out"
   echo "$db: $(grep -c 'NOTICE:  PASS' "$WORK/$db.out") PASS, $(grep -c 'NOTICE:  EDIT' "$WORK/$db.out") EDIT, $(grep -c 'NOTICE:  LIMIT' "$WORK/$db.out") LIMIT"
 done

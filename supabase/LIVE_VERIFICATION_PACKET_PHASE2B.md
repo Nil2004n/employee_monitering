@@ -1,9 +1,14 @@
-# Phase 2B live-verification approval packet (prepared 2026-12-03; **nothing in it has been executed**)
+# Phase 2B live-verification approval packet, revision 2 (Option B; prepared 2026-12-03; **nothing in it has been executed remotely**)
 
-Read-only with respect to Supabase. No migration was applied, no `db push`, no history repair, no fixture created or
-changed, no password reset, no privilege change, nothing pushed. Everything below marked **CONFIRMED REMOTELY** was
-read with read-only queries on 2026-12-03; everything marked **EXPECTED (SQL)** comes from the migration text and the
-local PostgreSQL 18 tests (145 PASS, 12 EDIT, 3 LIMIT) and has not been observed on the project.
+Supersedes the checkpoint `49325a4` packet. Option B (hardening of the **unapplied** migration) was authorized for local
+changes only and is done locally. Still true: no migration applied, no `db push`, no history repair, no fixture created or
+changed, no password reset, no privilege change, nothing pushed, no remote write of any kind.
+
+**Local verification of the revised migration:** Maven **280 tests, 0 failures** (the previous 277 plus 3: payload
+baseline, device hostname, 80% boundary); Node 5 tests; local PostgreSQL suite **202 PASS, 13 EDIT, 5 LIMIT** on both
+local builds. **Version tested: PostgreSQL 18.4** (the only local server; PostgreSQL 17 is not installed, the project runs
+17.12). The migration uses `jsonb_path_exists`, `jsonb_path_query_array` and `like_regex`, which exist in both 17 and 18,
+but **17 itself was not run**; first apply on the project will be its first 17 execution (see the check list below).
 
 ## 1. Preflight findings
 **Project:** `https://peicgddznzeumuftieok.supabase.co` (ref `peicgddznzeumuftieok`, the intended project). PostgreSQL
@@ -27,141 +32,109 @@ local PostgreSQL 18 tests (145 PASS, 12 EDIT, 3 LIMIT) and has not been observed
 Two documentation corrections were made while reviewing: `ACTIVITY_CONTRACT.md` now lists `browser_apps`, and
 `MIGRATION_PREFLIGHT_20261203.md` no longer says the columns *cannot* hold raw text (the database does not stop it).
 
-## 2. Payload fields and access rules
-### `activity_windows` (one row per closed window, ~1 minute)
-Bindings: `id` (stable hash), `session_id`, `tenant_id`, `workspace_id`, `employee_id`, `device_id`, `window_start`,
-`window_end`, `partial`, `end_reason`. Durations (ms): `below_threshold_ms`, `idle_ms`, `unknown_ms`, `unobserved_ms`,
-`app_unknown_ms`, `fully_observed_ms`, `browser_domain_unavailable_ms`. Flags/labels: `idle_enabled`, `apps_enabled`,
-`domains_enabled`, `source`, `source_state`, `app_source`, `app_source_state`, `idle_threshold_ms`, `sample_ms`,
-`activity_version`. JSON: `app_ms`, `domain_ms` (`{id: {below_threshold_ms, idle_ms, unclassified_ms}}`), `browser_apps`
-(array). Plus `created_at`, `updated_at`.
+## 2. Revised migration: what changed (diff in `MIGRATION_DIFF_option_b.diff`, 110 lines against `49325a4`)
+Only `supabase/migrations/20261203000000_activity_windows.sql` (unapplied) changed. Older tables, privileges and policies
+are untouched.
+1. **One rating per session per formula version:** `unique (session_id, formula_version)`. The agent's stable id is the
+   hash of exactly that pair, so an exact replay (same id) still upserts (tested), and a second id for the same session
+   and formula is rejected (tested).
+2. **Rating consistency and floors (decided on integer milliseconds):** a row is `rated` **iff** denominator > 0 and
+   `observed*5 >= eligible*4` and `denominator*5 >= (denominator+uncategorized)*4`; the stored rounded coverages must
+   agree with the integers to 0.00005; `rating = 100 x productive / denominator` to 0.0005; `uncovered = max(0,
+   eligible - observed)`; the reason is one or more of the three fixed phrases and only on `insufficient`; the minimum
+   columns must equal 0.8, so a client cannot submit lower floors. Tested at exactly 80 %, and at 79,999/100,000 and
+   39,999/50,000 (both **round to 0.8000 for storage but are below the floor**: refused as `rated`, accepted as
+   `insufficient`).
+3. **JSON structure:** `app_ms`, `domain_ms`: object, at most 21 entries, key syntax (identifier / dotted domain /
+   `OTHER`), value an object with exactly three non-negative **integer** durations each within the window (+1 s);
+   `browser_apps`: array of at most 8 identifiers. Tested to reject URLs, paths, ports, titles with spaces, uppercase,
+   over-long keys, extra members, text, fractional and negative durations, and over-long values.
+4. **Enumerations:** `source`, `app_source` (the agent's tool labels), `activity_version = activity/3`,
+   `formula_version = activity-rating/1`, `policy_source in ('synthetic-local')`, `policy_version` format
+   `[A-Za-z0-9][A-Za-z0-9._-]{0,59}`, `role` `[a-z0-9._-]{1,40}`. The agent now refuses a policy with another source or a
+   malformed version, so it cannot upload what the database would reject.
+5. **Compatibility baseline:** the real agent payload (11 windows of every realistic shape, one `rated` and one
+   `insufficient` rating) is written by `ActivitySyncTest` and fed to the database suite, which accepts it, accepts an
+   exact replay without duplicates, and rejects a second rating id. If the agent's payload changes, that file changes and
+   the database tests must still accept it.
 
-### `activity_ratings` (one row per session and formula)
-Bindings: `id`, `session_id`, `tenant_id`, `workspace_id`, `employee_id`, `device_id`. `label` (fixed
-`activity-based rating`), `formula_version`, `policy_version`, `policy_source`, `role`, `status` (`rated|insufficient`),
-`rating` (null unless rated), `reason`, `productive_ms`, `neutral_ms`, `unproductive_ms`, `uncategorized_ms`, `idle_ms`,
-`uncovered_ms`, `eligible_running_ms`, `observed_ms`, `observation_coverage`, `policy_coverage`,
-`min_observation_coverage`, `min_policy_coverage`, `computed_at`, timestamps. No application, domain or policy content.
-
-### What can reach the server
-- **Application ids:** only the normalized ids the employee listed in `activity.approved-apps` (default mode
-  `allowlist`); every other application is `OTHER` before storage. With the default empty list **every app is `OTHER`**.
-  In the opt-in `named` mode every normalized foreground app id (`[a-z0-9._-]`, 64 characters) is sent.
-- **Domains:** same rule (`activity.approved-domains`, default allowlist, else `OTHER`); in `named` mode every
-  registrable domain seen in the foreground browser's active tab. Never a URL, path, query, title or port.
-- `browser_apps` holds the same already-mapped application ids. `source` strings are fixed tool labels
-  (for example `xprintidle`, `configured idle command`, `xprop (...)`). `policy_version`, `policy_source` are free text
-  up to 60/40 characters from the local policy file, and `role` is validated locally (`[a-z0-9._-]`, 40).
-
-### Does the database independently validate?
-**Enforced by the database (EXPECTED from SQL, tested locally; same mechanism CONFIRMED live for the analysis tables):**
-RLS with own-row policies; restrictive insert/update policies that force `session_id`, `employee_id`, `workspace_id`,
-`tenant_id` and `device_id` to equal the referenced session's own values; foreign keys; enumerated `source_state`,
-`app_source_state`, `status`; the fixed `label`; non-negative durations; observed, unknown, app-unknown, fully-observed
-and domain-unavailable time each not above the window length (+1 s); `rating` 0-100 and present **iff** `status =
-'rated'`; a `reason` whenever not rated; coverage values 0-1; JSON type (`app_ms`/`domain_ms` object, `browser_apps`
-array) and size (6000/2000 characters); text length caps; no DELETE or TRUNCATE for clients; no anonymous access.
-
-**Not enforced by the database (the agent alone computes or validates):**
-- the *shape* of `app_ms`/`domain_ms`/`browser_apps`: keys and values can be any JSON; **a modified client could store a
-  URL, title or any text there** (up to the size cap). The database cannot tell an application id from other text;
-- that app and domain seconds add up to, or stay below, the window's observed time, or that domain time stays within
-  browser time; that `fully_observed_ms` agrees with `below_threshold_ms + idle_ms`;
-- that windows lie inside the session's time range or do not overlap; that ids are the agent's hashes;
-- that a `rated` row meets the 80 % thresholds, that `rating = 100 x productive / (productive + neutral +
-  unproductive)`, that the denominator is the stored components, or that `eligible_running_ms` matches the session;
-- **one rating per session**: there is no unique constraint on (`session_id`, `formula_version`); an owner could insert
-  several rating rows (different ids) for one session;
-- `policy_version`/`policy_source` content; that the policy is real.
-
-### What an owner can update or rebind
-The owner (own token) may UPDATE **any column** of their own rows that still satisfies the checks, including
-`rating`, `status` (consistently), the components, coverages, `app_ms`/`domain_ms`, times and `updated_at`, and may
-change `session_id` to **another session of their own** that has the same employee, workspace, tenant and device
-(the restrictive policy re-checks the new session) and may change the row's `id`. An owner **cannot** move a row to
-another employee's session, change the tenant/workspace/employee/device binding to values different from the session's,
-read or write a peer's or another tenant's rows, or delete anything. This is **ownership enforcement**; it says
-nothing about **rating integrity**: a rating row is device-reported and owner-editable and is not tamper-proof.
-
-### Does the documentation match the code and stored fields? (checked against `RatingEngine` and the upload)
-- Denominator = `productive_ms + neutral_ms + unproductive_ms` (stored); idle, uncategorized, uncovered/unknown and
-  breaks are outside it: **matches** (`uncategorized_ms`, `idle_ms`, `uncovered_ms` are stored; breaks are excluded from
-  `eligible_running_ms`).
-- Observation coverage = `observed_ms / eligible_running_ms` (capped at 1); policy coverage = denominator / (denominator
-  + `uncategorized_ms`); minimums 0.80 each stored as `min_*`; `insufficient` when either is below its minimum or the
-  denominator is zero, with `rating` null and a `reason`: **matches**. Exactly 80 % passes (strict `<` fails).
-- Rounding: the agent holds unrounded doubles; the server stores `rating` to 3 decimals and coverages to 4. A live
-  comparison must allow 0.0005 for the rating and 0.00005 for coverage.
-- Windows without both signals are not rated and count as not observed: **matches**.
-Differences found: the three documentation corrections above (now fixed) and the integrity gaps listed as "not enforced"
-(documented in the contracts as device-reported, but the preflight wording was too strong).
-
-## 3. Proposed migration scope, and an open decision
-Scope: exactly `20261203000000_activity_windows.sql`: tables `activity_windows` and `activity_ratings`, their indexes,
-RLS, grants and policies. Nothing else (no change to older tables, privileges, Storage or Auth).
-
-**Decision requested before applying (the file is unapplied, so it may still be edited):**
-- **Option A, apply as tested.** Known gaps as listed above.
-- **Option B, recommended: harden first, then re-run the local suite and re-submit.** (1) `unique (session_id,
-  formula_version)` on `activity_ratings`; (2) a check that a `rated` row meets its stored minimums and has a positive
-  denominator; (3) key-shape checks on `app_ms`, `domain_ms`, `browser_apps` (keys/entries match `^[A-Za-z0-9._-]{1,64}$`,
-  values are objects with numeric members) using `jsonb_path_exists`, which would stop URLs, paths and titles with spaces
-  or slashes from being stored by a modified client; (4) a pattern check on `policy_version`, `policy_source`. These are
-  not implemented; they need a local test round first.
-
-## 4. Proposed live test plan (separate approval; **do not reuse A-E: their passwords are gone and using them means resets**)
-### Fixtures to create (three NEW synthetic users, passwords generated locally, never recorded; created the same way as C, D, E)
-| Item | Ids |
-|---|---|
-| `auth.users` / `auth.identities` | F `f0000000-0000-4000-8000-000000000001` `xyz-live-f@example.com` (uploader); G `f1000000-0000-4000-8000-000000000001` `xyz-live-g@example.com` (same-workspace peer); H `f2000000-0000-4000-8000-000000000001` `xyz-live-h@example.com` (other tenant); 3 identities |
-| `tenants` | TF `f0000000-0000-4000-8000-000000000002`; TH `f2000000-0000-4000-8000-000000000002` |
-| `workspaces` | `f0000000-0000-4000-8000-000000000003` code `ACT-WS` (TF); `f2000000-0000-4000-8000-000000000003` code `ACT-WS-X` (TH) |
-| `employees` | F `f0000000-...-0004`, G `f1000000-...-0004` (both TF); H `f2000000-...-0004` (TH) |
-| `workspace_members` | (ACT-WS, F), (ACT-WS, G), (ACT-WS-X, H) |
-Collision check: none exist (CONFIRMED REMOTELY).
-
-### Expected writes, Phase A (screenshots explicitly off)
-| Table | Rows | By |
+## 3. What the database enforces, and what stays agent-side
+| Rule | Database | Agent |
 |---|---|---|
-| auth.users / identities | 3 / 3 | admin creation |
-| tenants / workspaces / employees / members | 2 / 2 / 3 / 3 | fixture setup |
-| devices | 3 | F by the agent (`ensureDevice`; **its hostname column will hold the test machine's host name**, as acknowledged for A and C; or run under a synthetic hostname), G and H by ordinary token |
-| work_sessions | 4 (F: S1 rated, S2 insufficient; G: 1; H: 1) | agent (F), ordinary token (G, H) |
-| session_events, telemetry_samples, observations | those of F's two sessions only (about 2-5, tens, 1-2) | agent |
-| activity_windows | about 3-4 for F S1, 1 for F S2, 1 for G, 1 for H | agent / ordinary token |
-| activity_ratings | F S1 `rated`, F S2 `insufficient`, optionally G 1 | agent / ordinary token |
-| screenshots, Storage objects, analysis_* | **0** | screenshots off, log monitoring off |
-Denied attempts must write **0** rows. Every count is verified before and after.
+| Ownership: session, employee, workspace, tenant, device bindings; own rows only; no delete or truncate | **enforced** | n/a |
+| Replay without duplication; one rating per session and formula | **enforced** (ids, unique) | stable ids |
+| Rating arithmetic `100 x p / (p+n+u)` | **checked for consistency with the stored integers** | computed |
+| Coverage derivation | **checked**: rounded display values must agree with the stored integers | computed |
+| 80 % thresholds, insufficient-data rule, no lower floors | **enforced on exact integers** | decided at clock-out |
+| What counts as observed, as active, as categorized (the inputs) | **not verifiable**: only internal consistency | computed from windows and policy |
+| Domain-within-app attribution; sum of app seconds vs window | **not enforced** (each value bounded, total not tied) | attribution and caps |
+| Allowlist membership of app/domain keys | **not enforced**: shape only; identifier-shaped text passes | `OTHER` mapping |
+| Policy provenance | **not provable**: `policy_source` is one fixed value, `policy_version` a bounded string; neither proves a manager issued the policy | synthetic local file |
+| Windows inside the session's time range; no overlaps | not enforced | agent |
+
+**Owner edits and rebinds that remain permitted:** an owner can UPDATE any column of their own rows that still passes the
+checks, for example move time from neutral to productive and raise their own rating **consistently** (tested as `EDIT`),
+change a window's JSON to other identifier-shaped keys, move a row to another of **their own** sessions with the same
+bindings, and change a row's `id`. They cannot bind a row to anyone else's session, employee, workspace, tenant or device,
+read or write a peer's or another tenant's rows, or delete. Ownership is enforced; **rating integrity is not**.
+
+## 4. Revised live test plan (Phase A only; separate approval; no existing-account password reset; screenshots off)
+### Fixtures (unchanged from the previous packet; collision-checked on 2026-12-03)
+Three NEW synthetic Auth users with locally generated passwords, never recorded: F `f0000000-0000-4000-8000-000000000001`
+(`xyz-live-f@example.com`, uploader), G `f1000000-0000-4000-8000-000000000001` (`-g@`, same-workspace peer), H
+`f2000000-0000-4000-8000-000000000001` (`-h@`, other tenant); identities 3; tenants TF `f0000000-...-0002`, TH
+`f2000000-...-0002`; workspaces `f0000000-...-0003` (`ACT-WS`, F and G) and `f2000000-...-0003` (`ACT-WS-X`, H); employees
+`f0000000-...-0004`, `f1000000-...-0004`, `f2000000-...-0004`; 3 workspace_members. **Not reused:** A to E.
+
+### Synthetic hostname for F (decided; verified locally)
+The agent for F runs as `unshare --user --map-root-user --uts sh -c 'hostname synthetic-f; exec <agent command>'`. This
+creates a private UTS namespace: **the real machine is not renamed and no product code or setting changes.** Verified
+locally on 2026-12-03: inside that namespace `hostname` printed `synthetic-f`, the real upload path
+(`ActivitySyncTest#theDeviceRowCarriesTheHostnameOfTheUploadingProcess`, with `-Dkeyring.expect.hostname=synthetic-f
+-Dkeyring.real.hostname=<real>`) sent `synthetic-f` in the device payload, the real name appears nowhere in the device
+rows, and `hostname` on the host afterwards was unchanged. **Not verified:** the complete agent daemon under that
+namespace (only the upload payload path). Step 0 of Phase A is therefore a dry run of the whole agent under the namespace
+against a **local mock server**; if the device payload there does not carry `synthetic-f`, Phase A **stops** and nothing is
+sent to the project. The real host name is never sent silently. G and H devices are created by ordinary token with
+synthetic names.
+
+### Expected writes (Phase A)
+| Table | Rows |
+|---|---|
+| auth.users / auth.identities | 3 / 3 |
+| tenants / workspaces / employees / workspace_members | 2 / 2 / 3 / 3 |
+| devices | 3 (F: `synthetic-f` by the agent; G, H by ordinary token) |
+| work_sessions | 4 (F: S1 rated, S2 insufficient; G 1; H 1) |
+| session_events, telemetry_samples, observations | those of F's two sessions only |
+| activity_windows | about 3-4 for S1, 1 for S2, 1 for G, 1 for H |
+| activity_ratings | F S1 `rated`, F S2 `insufficient` (one per session and formula), optionally G 1 |
+| screenshots, Storage objects, analysis_* | **0** |
+Denied attempts must write **0** rows; counts are taken before and after.
 
 ### Phase A checks (ordinary client tokens and the anon key only)
-1. Agent F on a synthetic desktop (Xvfb + `xfwm4`, real windows with secret-looking titles, scripted idle command,
-   local test web server with canary paths/queries/titles, real Chromium for domains), a synthetic `policy.json`
-   (workspace `ACT-WS`), consents for activity, apps and domains given through the disclosures; **screenshots off**.
+1. F on a synthetic desktop (Xvfb + `xfwm4`, scripted idle command, real windows with secret-looking titles, local test web
+   server with canary paths and queries, real Chromium for domains), synthetic `policy.json` (source `synthetic-local`,
+   workspace `ACT-WS`); consents given through the disclosures; screenshots off.
 2. After clock-out: automatic upload; read F's rows with F's token; compare every field with the local record
-   (tolerances above); `insufficient` row has a null rating and a reason; no `OTHER`-mapping violation (unlisted apps and
-   domains appear only as `OTHER`); scan all uploaded JSON and text columns for the canary markers, URLs, titles, paths,
-   query strings, ports (expect none).
-3. Replay: re-upload the same pending data; counts unchanged (stable ids).
-4. Denial: **anonymous** (no token): select/insert/update/delete on both tables; **G** (peer, same workspace): select F's
-   rows (0 rows), update F's window/rating (0 rows), insert a row bound to F's session/employee/device (denied),
-   rebind G's own row to F's session (denied), delete (denied); **H** (other tenant): the same. Each UPDATE counted as
-   denied only after reading the target row back unchanged; a privileged table hash before and after (read-only, never
-   presented as proof of client authorization).
-5. Optional, on G's **own** row, restored afterwards: confirm the documented owner edit (EDIT) works.
-6. If any attack unexpectedly succeeds: stop that sequence, inventory it and report; no silent cleanup.
+   (tolerance 0.0005 on `rating`, 0.00005 on coverages); the `insufficient` row has a null rating and a fixed reason;
+   unlisted apps and domains appear only as `OTHER`; scan all uploaded JSON and text for the canary markers, URLs, titles,
+   paths, query strings and ports (expect none).
+3. Replay: re-upload the same pending data; counts unchanged.
+4. Denial: **anonymous** (no token), **G** (peer: read 0 F rows; update F's window and rating 0 rows; insert bound to F's
+   session, employee or device refused; rebind G's own row to F's session refused; second rating id for F's session
+   refused; delete refused) and **H** (other tenant: the same). Each UPDATE counts as denied only after the target is read
+   back unchanged; a privileged table hash before and after (read-only; never offered as proof of client authorization).
+5. Optional, on G's **own** row, restored afterwards: confirm the documented owner edit.
+6. If an attack unexpectedly succeeds: stop that sequence, inventory it, report; no silent cleanup.
+**Phase B (screenshots) stays separate** and is not part of this approval. Fixture cleanup stays separate.
 
-### Phase B (only if requested): screenshots on a synthetic desktop
-Separate consent for screenshots (blur 8 px), F's new session S3: expected writes 2 `screenshots` rows and 2 Storage
-objects at `<F uid>/<S3>/<shot>.jpg` in the private `evidence` bucket (inventory ids). Verify: private upload, F
-retrieves each object and the SHA-256 matches the stored checksum, G and H and anonymous cannot read or list F's
-objects, no public URL, local copy deleted only after confirmation. **Not claimed:** server-side retention, real
-lock/unlock handling, multi-monitor, Wayland, macOS.
-
-## 5. Blockers and decisions needed
-1. Approval for the migration, **and** the Option A / Option B decision (B recommended).
-2. Approval to create fixtures F, G, H (exact list above) and to run Phase A; separate approval for Phase B.
-3. Device hostname: accept that the real test machine's host name is written to F's device row, or arrange a synthetic
-   hostname.
-4. Unresolved and unchanged: privacy, consent, retention and local-law review before any real person is monitored.
-Out of scope for this packet: fixture cleanup (including A-E), older-table privilege changes (MAINTAIN/REFERENCES/
-TRIGGER), policy changes, Phase 3, and any push. **Stopping here for explicit approval before any remote write.**
+## 5. Approvals requested
+1. Apply the revised `20261203000000_activity_windows.sql` (tables `activity_windows`, `activity_ratings` only), through
+   `apply_migration` (not `db push`), then rename the local file to the server's version and run the read-only
+   post-checks (advisors; grants on the new tables; policy list; a first run of the constraints on PostgreSQL 17.12).
+2. Create fixtures F, G, H (exact list above).
+3. Run Phase A as written, including the dry run (step 0).
+**Unchanged and open:** the privacy, consent, retention and local-law review is **unresolved** and must be completed before
+any rollout involving real employees; server-side screenshot retention is not enforced; older-table MAINTAIN/REFERENCES/
+TRIGGER cleanup, fixture cleanup (including A to E), policy changes and Phase 3 are outside this packet.
+**Stopping here for explicit approval before any remote write.**

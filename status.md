@@ -174,6 +174,22 @@ manager editor, no way to publish workspace rules, no ranking, and it is kept ap
 - **Not verified:** any live upload; real manager-owned policies (Phase 3); a rating from a real person's desktop
   session (idle values on that desktop were scripted).
 
+### Option B hardening of the unapplied activity migration (2026-12-03; local only)
+Authorized locally from checkpoint `49325a4`; nothing applied, no remote write. One rating per session per formula
+version; the 80 % threshold decided on exact integer milliseconds by the agent and repeated by the database (so rounded
+coverages cannot move a result across the floor; clients cannot lower the floors); rating/status/coverage consistency;
+JSON structure checks for `app_ms`, `domain_ms`, `browser_apps` (shape only: identifier-shaped text still passes);
+enumerated source labels and versions; `policy_source` limited to `synthetic-local`, `policy_version` format-bound
+(neither proves who issued a policy). Details: `supabase/RATING_CONTRACT.md`, `supabase/ACTIVITY_CONTRACT.md`,
+`supabase/LIVE_VERIFICATION_PACKET_PHASE2B.md` (revision 2) and `supabase/MIGRATION_DIFF_option_b.diff`.
+- **Local verification:** Maven 280 tests, 0 failures; Node 5 tests; local PostgreSQL **18.4** suite 202 PASS, 13 EDIT,
+  5 LIMIT (the real agent payload is the compatibility baseline). PostgreSQL 17 is not installed here, so 17 was not run.
+- **Synthetic hostname for the live test (verified locally):** a private UTS namespace (`unshare --user --map-root-user
+  --uts`) makes the agent's upload send `synthetic-f` and not the real host name; the host is not renamed and no product
+  code changed. The complete daemon under the namespace is not yet verified (planned dry run against a mock).
+- **Still open:** approval to apply the revised migration, create F/G/H and run Phase A; the privacy, consent, retention
+  and local-law review.
+
 ### What is verified, by layer (kept separate, not summed; none re-run on 2026-12-03)
 - **Local, real machine, Linux/X11:** agent, CLI and JavaFX client, recovery, encryption, journal monitoring
   with real `journalctl` and a synthetic desktop (details above).

@@ -16,7 +16,7 @@ under their size caps, so a modified client could write arbitrary text there (se
 - Permissive own-row policies (read, insert, update) via `employees.auth_user_id = (select auth.uid())`, plus
   restrictive insert and update policies: the row's session, employee, workspace, tenant **and device** must equal
   the session's own.
-- Local isolation tests (`supabase/tests/activity_isolation.sql`, run by `run_local.sh`): **145 PASS, 12 EDIT, 3 LIMIT**
+- Local isolation tests (`supabase/tests/activity_isolation.sql`, run by `run_local.sh`) after the Option B hardening: **202 PASS, 13 EDIT, 5 LIMIT** on PostgreSQL 18.4 (17 not run locally)
   on both local builds. They cover reads, updates, deletes, truncate, forged bindings, rebinding, upsert take-over,
   anonymous access, bounded content, and the rating rules (a number only when rated; label fixed; 0-100).
 - Documented limits (EDIT notices): the owner can edit their own rows; the server cannot verify numbers or names.
@@ -35,3 +35,8 @@ under their size caps, so a modified client could write arbitrary text there (se
 ## Not part of this approval
 Privilege changes on the older tables (MAINTAIN/REFERENCES/TRIGGER), fixture deletion, any Storage change,
 server-side screenshot retention, manager policies or read access, and anything for Phase 3.
+
+
+**Superseded in part by Option B (2026-12-03, local):** see `LIVE_VERIFICATION_PACKET_PHASE2B.md` revision 2 and
+`MIGRATION_DIFF_option_b.diff`. The JSON columns now have structure checks, ratings are unique per session and formula
+version with the threshold decision enforced on integers, and policy/source/version fields are constrained.

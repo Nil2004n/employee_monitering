@@ -28,6 +28,16 @@ are not running time at all), and uncategorized time. The value is stored unroun
 Domain detail refines browser time: the seconds on a domain with an explicit rule move from the browser app's bucket to
 the domain's bucket; no time is added.
 
+## When and how the threshold decision is made
+The agent decides at clock-out, on **exact integer milliseconds**, never on rounded coverage values: observation is
+sufficient when `observed_ms * 5 >= eligible_running_ms * 4` (80 % exactly passes), policy coverage is sufficient when
+`(productive+neutral+unproductive) * 5 >= (productive+neutral+unproductive+uncategorized) * 4`, and the denominator is
+positive. The stored `observation_coverage` and `policy_coverage` are **rounded display values** (4 decimals) derived
+from the same integers; a value that rounds to 0.8000 can still be below the floor (for example 79,999 of 100,000).
+The **database repeats the identical integer decision**: a row is `rated` if and only if all three conditions hold, so a
+client cannot mark a below-floor row `rated`, cannot hide a qualifying one as `insufficient`, and cannot lower the floors
+(`min_*` must equal 0.8 for `activity-rating/1`).
+
 ## Sufficient data (MVP defaults, not validated performance thresholds)
 - **Observation coverage** = time fully observed (both signals) / eligible running time (clock-in to clock-out minus
   breaks) must be >= 80 %.
@@ -36,14 +46,26 @@ the domain's bucket; no time is added.
   inputs are still stored. With no applicable policy no result is generated at all. A window without both signals
   enabled counts as not observed.
 
-## Stored and uploaded (`activity_ratings`, one row per session; stable id)
+## Stored and uploaded (`activity_ratings`: **one rating per session per formula version**; stable id)
 `label` (always `activity-based rating`), `formula_version`, `policy_version`, `policy_source`, `role`, `status`
 (`rated|insufficient`), `rating` (0-100, null unless rated), `reason`, `productive_ms`, `neutral_ms`,
 `unproductive_ms`, `uncategorized_ms`, `idle_ms`, `uncovered_ms`, `eligible_running_ms`, `observed_ms`,
 `observation_coverage`, `policy_coverage`, the two minimums used, `computed_at`, plus the session, tenant, workspace,
-employee and device bindings. No application or domain name, no policy content. The database refuses a rated row
-without a number, an insufficient row with one, a rating outside 0-100, a different label, and rows not bound to the
-caller's own session (tested on a local database). It cannot check that the numbers match the windows.
+employee and device bindings. No application or domain name, no policy content.
+
+**Database enforcement (tested on local PostgreSQL 18.4, not yet on the project):** the ownership bindings; uniqueness
+of (`session_id`, `formula_version`) (an exact replay with the same id still upserts; a second id for the same session
+and formula is rejected); `status`/`rating` consistency; the rating equals `100 x productive / denominator` to the
+stored rounding; both coverages agree with the integers; `uncovered_ms = max(0, eligible - observed)`; the threshold
+decision above; the minimums fixed at 0.8; the reason is one or more of three fixed phrases and only on `insufficient`
+rows; `policy_source` is `synthetic-local` (the only supported value); `policy_version` matches
+`[A-Za-z0-9][A-Za-z0-9._-]{0,59}`; `role` matches `[a-z0-9._-]{1,40}`; a fixed label and formula version.
+
+**Still agent-side or unprovable by the database:** that `productive_ms` etc. are the true categorized durations (the
+database only checks internal consistency, so an owner can move time between buckets and edit the rating consistently);
+that `eligible_running_ms` and `observed_ms` match the session and its windows; that the policy applied was real or
+who issued it (`policy_source` and `policy_version` do **not** prove a manager issued a policy); the domain-over-app
+attribution; the categorization itself. A rating is device-reported and owner-editable, not tamper-proof.
 
 ## Display
 `keyring rating` and the status line show the rating (or "insufficient data") **with** the durations, both coverage

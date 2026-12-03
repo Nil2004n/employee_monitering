@@ -167,17 +167,21 @@ public final class RatingEngine {
         }
         long den = bucket[0] + bucket[1] + bucket[2];
         long active = den + bucket[3];
+        // Displayed coverages are doubles; the DECISION uses exact integer milliseconds (80% == x * 5 >= y * 4), which
+        // the database repeats on the stored integers, so rounding can never move a result across the threshold.
         Double obsCov = eligibleRunningMs > 0 ? Math.min(1.0, (double) observed / eligibleRunningMs) : null;
         Double polCov = active > 0 ? (double) den / active : null;
+        boolean obsOk = eligibleRunningMs > 0 && observed * 5 >= eligibleRunningMs * 4;
+        boolean polOk = active > 0 && den * 5 >= active * 4;
         StringBuilder why = new StringBuilder();
         if (den == 0) {
             why.append("no categorized, observed active time");
         }
-        if (obsCov == null || obsCov < MIN_OBSERVATION) {
+        if (!obsOk) {
             why.append(why.length() == 0 ? "" : "; ").append("less than ").append((int) (MIN_OBSERVATION * 100))
                     .append("% of eligible running time was observed with both signals");
         }
-        if (polCov == null || polCov < MIN_POLICY) {
+        if (!polOk) {
             why.append(why.length() == 0 ? "" : "; ").append("less than ").append((int) (MIN_POLICY * 100))
                     .append("% of observed active time is categorized by the policy");
         }

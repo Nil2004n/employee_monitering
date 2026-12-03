@@ -21,6 +21,10 @@ public final class RatingPolicy {
     private static final Pattern APP = Pattern.compile("[a-z0-9._-]{1,64}");
     private static final Pattern DOMAIN = Pattern.compile("(?=.{3,253}$)([a-z0-9][a-z0-9-]{0,61}\\.)+[a-z][a-z0-9-]{0,61}");
 
+    /** The only supported policy source in Phase 2B. Neither source nor version proves who issued a policy. */
+    public static final java.util.Set<String> SOURCES = java.util.Set.of("synthetic-local");
+    private static final Pattern VERSION = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{0,59}");
+
     private final String version;
     private final String source;
     private final String workspace;
@@ -75,7 +79,13 @@ public final class RatingPolicy {
         try {
             Map<String, Object> o = Json.obj(Json.parse(json), "policy");
             String version = str(o, "policyVersion", 60);
-            String source = o.get("source") == null ? "unspecified" : str(o, "source", 40);
+            if (!VERSION.matcher(version).matches()) {
+                throw new IOException("policyVersion must match [A-Za-z0-9][A-Za-z0-9._-]{0,59}");
+            }
+            String source = str(o, "source", 40);
+            if (!SOURCES.contains(source)) {
+                throw new IOException("source must be one of " + SOURCES + " (manager-issued sources do not exist yet)");
+            }
             String workspace = o.get("workspace") == null ? "*" : str(o, "workspace", 60);
             Map<String, Object> d = o.get("defaults") == null ? Map.of() : Json.obj(o.get("defaults"), "defaults");
             Map<String, Category> apps = rules(d.get("apps"), APP, "apps");

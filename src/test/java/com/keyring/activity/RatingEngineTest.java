@@ -59,6 +59,39 @@ class RatingEngineTest {
         assertEquals(250_000.0 / 270_000, r.policyCoverage(), 1e-9);
     }
 
+    /** One window of the given length whose categorized active time is all 'code' (productive) plus uncategorized time. */
+    static ActivityWindow exact(long lengthMs, long codeMs, long mysteryMs, long fullyObservedMs) {
+        Map<String, long[]> a = new TreeMap<>();
+        if (codeMs > 0) {
+            a.put("code", new long[] {codeMs, 0, 0});
+        }
+        if (mysteryMs > 0) {
+            a.put("mystery", new long[] {mysteryMs, 0, 0});
+        }
+        return new ActivityWindow("x" + System.nanoTime(), "s", 0, lengthMs, false, null, true, true, codeMs + mysteryMs, 0, 0,
+                0, fullyObservedMs, a, false, 0, new TreeMap<>(), List.of(), "ok", "xprintidle", "ok", "xprop", 300_000, 2_000,
+                ActivityWindow.VERSION);
+    }
+
+    @Test
+    void theEightyPercentBoundaryIsDecidedOnExactMillisecondsNotOnRoundedCoverage() throws Exception {
+        // Exactly 80 % observed and exactly 80 % categorized: rated.
+        RatingEngine.Rating on = rate(List.of(exact(100_000, 40_000, 10_000, 80_000)), 100_000, "employee");
+        assertTrue(on.rated(), on.reason());
+        assertEquals(0.8, on.observationCoverage(), 1e-12);
+        assertEquals(0.8, on.policyCoverage(), 1e-12);
+        // 79,999 of 100,000 observed: the coverage ROUNDS to 0.8000 for storage but is below the floor: insufficient.
+        RatingEngine.Rating obs = rate(List.of(exact(100_000, 40_000, 0, 79_999)), 100_000, "employee");
+        assertFalse(obs.rated());
+        assertEquals(0.8000, Math.round(obs.observationCoverage() * 10_000) / 10_000.0, 1e-12, "it displays as 80.0%");
+        assertTrue(obs.reason().contains("eligible running time"));
+        // 39,999 categorized of 50,000 active (79.998 %): also insufficient although it rounds to 80.00 %.
+        RatingEngine.Rating pol = rate(List.of(exact(100_000, 39_999, 10_001, 100_000)), 100_000, "employee");
+        assertFalse(pol.rated());
+        assertEquals(0.8000, Math.round(pol.policyCoverage() * 10_000) / 10_000.0, 1e-12);
+        assertTrue(pol.reason().contains("categorized by the policy"));
+    }
+
     @Test
     void breaksAndUnknownTimeAreNeverInTheDenominator() throws Exception {
         // A 10-minute session of which 2 minutes were a break: eligible running time is 8 minutes.
@@ -145,7 +178,7 @@ class RatingEngineTest {
 
     @Test
     void everythingIsUncategorizedWithoutARuleThereIsNoBuiltInList() throws Exception {
-        RatingPolicy empty = RatingPolicy.parse("{\"policyVersion\":\"empty-1\"}");
+        RatingPolicy empty = RatingPolicy.parse("{\"policyVersion\":\"empty-1\",\"source\":\"synthetic-local\"}");
         ActivityWindow w = win(Map.of("code", 60_000L, "games", 10_000L), Map.of("github.com", 10_000L), List.of("chromium"),
                 0, 70_000, 0);
         RatingEngine.Rating r = RatingEngine.compute("s", List.of(w), 70_000, empty, "employee", 1);

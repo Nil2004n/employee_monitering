@@ -227,4 +227,102 @@ class ActivitySyncTest {
         assertTrue(uploaderSharing().upload(null).get(0).uploaded());
         assertTrue(fake.activityRatings.isEmpty());
     }
+
+    /** Windows of several realistic shapes from the real engine: full, apps-only, failing sources, partial, browsers. */
+    private List<com.keyring.activity.ActivityWindow> variedWindows(String sid) {
+        List<com.keyring.activity.ActivityWindow> out = new java.util.ArrayList<>();
+        long base = T0 / M * M;
+        com.keyring.activity.IdleSource.Reading ok = com.keyring.activity.IdleSource.Reading.ok(500);
+        // 1) idle + apps + browser domains (the browser id is a mapped id)
+        var e1 = new com.keyring.activity.ActivityEngine(sid, base, M, 300_000, 2_000, "xprintidle",
+                "xprop (_NET_ACTIVE_WINDOW, WM_CLASS)", true, true, true);
+        for (long t = base + 2_000; t <= base + 4 * M; t += 2_000) {
+            e1.sample(t, t, ok, com.keyring.activity.AppSource.Reading.ok("chromium"),
+                    com.keyring.activity.ActivityEngine.Domain.of(t % 8_000 == 0 ? "example.com" : "OTHER"));
+            out.addAll(e1.finalizeEnded(t));
+        }
+        // 2) applications only (idle monitoring off)
+        var e2 = new com.keyring.activity.ActivityEngine(sid, base + 10 * M, M, 300_000, 2_000, "off",
+                "xprop (_NET_ACTIVE_WINDOW, WM_CLASS)", false, true);
+        for (long t = base + 10 * M + 2_000; t <= base + 11 * M; t += 2_000) {
+            e2.sample(t, t, null, com.keyring.activity.AppSource.Reading.ok("OTHER"));
+            out.addAll(e2.finalizeEnded(t));
+        }
+        // 3) both sources failing, closed early (a partial window with a reason)
+        var e3 = new com.keyring.activity.ActivityEngine(sid, base + 20 * M, M, 300_000, 2_000, "configured idle command",
+                "xprop (_NET_ACTIVE_WINDOW, WM_CLASS)", true, true);
+        for (long t = base + 20 * M + 2_000; t <= base + 20 * M + 30_000; t += 2_000) {
+            e3.sample(t, t, com.keyring.activity.IdleSource.Reading.of(com.keyring.activity.IdleSource.State.FAILED, "x"),
+                    com.keyring.activity.AppSource.Reading.of(com.keyring.activity.IdleSource.State.UNSUPPORTED, "y"));
+        }
+        out.addAll(e3.close(base + 20 * M + 30_000, "monitoring settings changed"));
+        // 4) idle time and an unapproved application
+        var e4 = new com.keyring.activity.ActivityEngine(sid, base + 30 * M, M, 300_000, 2_000, "xprintidle",
+                "xprop (_NET_ACTIVE_WINDOW, WM_CLASS)", true, true);
+        for (long t = base + 30 * M + 2_000; t <= base + 31 * M; t += 2_000) {
+            e4.sample(t, t, com.keyring.activity.IdleSource.Reading.ok(400_000),
+                    com.keyring.activity.AppSource.Reading.ok("code"));
+            out.addAll(e4.finalizeEnded(t));
+        }
+        return out;
+    }
+
+    /**
+     * Writes the rows exactly as the agent uploads them (one rated and one insufficient rating, windows of every
+     * realistic shape) for the local database suite, which feeds them to the hardened constraints. The agent payload is
+     * the compatibility baseline: if the agent changes, this file changes and the database tests must still accept it.
+     */
+    @Test
+    void writesTheAgentPayloadBaselineForTheDatabaseSuite() throws Exception {
+        for (int i = 0; i < 2; i++) {
+            String sid = closedSession();
+            List<com.keyring.activity.ActivityWindow> all = variedWindows(sid);
+            // First session: only the fully observed, fully categorized windows (rated). Second: every shape.
+            List<com.keyring.activity.ActivityWindow> ws = i == 0 ? all.subList(0, 4) : all;
+            for (com.keyring.activity.ActivityWindow w : ws) {
+                evidence.appendActivityWindow(sid, w.toJson());
+            }
+            var policy = com.keyring.activity.RatingPolicy.parse("{\"policyVersion\":\"synthetic-2026-12-03.1\","
+                    + "\"source\":\"synthetic-local\",\"defaults\":{\"apps\":{\"chromium\":\"productive\"},"
+                    + "\"domains\":{\"example.com\":\"neutral\"}}}");
+            long eligible = i == 0 ? ws.stream().mapToLong(com.keyring.activity.ActivityWindow::lengthMs).sum() : 40 * M; // the second: mostly unobserved
+            var rating = com.keyring.activity.RatingEngine.compute(sid, ws, eligible, policy, "employee", T0);
+            evidence.writeRating(sid, rating.toJson());
+            assertEquals(i == 0, rating.rated(), rating.describe());
+            assertTrue(uploaderSharing().upload(null).get(0).uploaded());
+        }
+        Path out = java.nio.file.Paths.get("target", "payload-baseline");
+        Files.createDirectories(out);
+        Files.writeString(out.resolve("activity_windows.json"), "[" + String.join(",", fake.activityWindows.values()) + "]");
+        Files.writeString(out.resolve("activity_ratings.json"), "[" + String.join(",", fake.activityRatings.values()) + "]");
+        assertEquals(2, fake.activityRatings.size());
+        assertTrue(fake.activityRatings.values().stream().anyMatch(r -> r.contains("\"status\":\"rated\"")));
+        assertTrue(fake.activityRatings.values().stream().anyMatch(r -> r.contains("\"status\":\"insufficient\"")));
+        assertTrue(fake.activityWindows.size() >= 8);
+    }
+
+    /**
+     * The device row carries the host name of the process that uploads. Normal runs check that production behaviour is
+     * unchanged (the machine's own name). The live-test method runs this inside a private user+UTS namespace
+     * ({@code unshare --user --map-root-user --uts}, which renames nothing on the real machine):
+     * {@code -Dkeyring.expect.hostname=synthetic-f -Dkeyring.real.hostname=<the real name>}.
+     */
+    @Test
+    void theDeviceRowCarriesTheHostnameOfTheUploadingProcess() throws Exception {
+        String sid = closedSession();
+        assertTrue(uploaderSharing().upload(null).get(0).uploaded());
+        assertFalse(fake.devices.isEmpty());
+        String sent = fake.devices.values().iterator().next().get("hostname");
+        String expected = System.getProperty("keyring.expect.hostname");
+        if (expected == null) {
+            assertEquals(java.net.InetAddress.getLocalHost().getHostName(), sent, "production behaviour: the machine's own name");
+        } else {
+            assertEquals(expected, sent, "the synthetic name reaches the device payload");
+            String real = System.getProperty("keyring.real.hostname");
+            assertNotNull(real, "pass the real host name so the test can prove it was NOT sent");
+            assertNotEquals(real, sent);
+            assertFalse(fake.devices.toString().contains(real), "the real host name appears nowhere in the device rows");
+        }
+        assertNotNull(sid);
+    }
 }

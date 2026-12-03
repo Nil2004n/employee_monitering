@@ -91,10 +91,22 @@ Key identity or content, which button, clipboard, passwords, pointer position or
 document names, command lines, paths, URLs, page or screen contents. No input event is counted or stored. A
 source's error text is not stored (only its fixed state).
 
+## Database structure checks (Option B, local-tested)
+`app_ms` and `domain_ms` must be JSON objects of at most 21 entries whose keys are `OTHER` or an identifier (apps:
+`[a-z0-9][a-z0-9._-]{0,63}`) or a dotted domain (`label.label...`, lowercase, at most 11 labels), and whose values are
+objects with exactly `below_threshold_ms`, `idle_ms`, `unclassified_ms`, each a non-negative **integer** not above the
+window's length (+1 s). `browser_apps` is an array of at most 8 such identifiers. `source` and `app_source` must be one
+of the agent's tool labels (or `none`/`off`); `activity_version` must be `activity/3`. Therefore URLs, paths, ports, titles
+with spaces, fractional, negative or text durations, and extra members are rejected. **Limits:** these are shape checks;
+they do not prove a key is an approved application or domain, and identifier-shaped free text (for example
+`bank-statement-2026-march`) passes. The total of the per-application seconds is not tied to the window.
+
 ## Trust and server enforcement
 Same model as `ANALYSIS_CONTRACT.md`: a row's session, employee, workspace, tenant and device must equal the
 session's own (restrictive policies, tested on a local database); enumerated states; non-negative durations;
 observed times cannot exceed the window; `app_ms` and `domain_ms` must be JSON objects under 6000 characters; no DELETE or
-TRUNCATE for clients. **Not enforced:** the owner can edit their own rows, and the server cannot check that
-application ids are real. These rows are device-reported and not tamper-proof. Unknown or missing time must
+TRUNCATE for clients. **Owner edits and rebinds that remain permitted:** the owner can edit any column of their own rows that still satisfies
+the checks (durations, ids, flags, times), can move a row to another of their **own** sessions with the same bindings, and
+can change the row `id`; they cannot bind a row to anyone else's session, employee, workspace, tenant or device. **Not
+enforced:** that application ids are real or approved. These rows are device-reported and not tamper-proof. Unknown or missing time must
 never be presented as idleness or unproductivity. No rating, category or recommendation exists in this slice.
