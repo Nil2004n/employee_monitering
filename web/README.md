@@ -14,6 +14,19 @@ deployed, and no live monitoring data is read.** The agent (`src/`) is untouched
 | `dev/` | local demo only: `up.sh`, `down.sh`, `gateway.py`, `seed.sql`, `run_checks.sh` |
 | `test/` | `access_api_test.py` (HTTP, ordinary identities), `e2e.mjs` (real Chromium, demo), `csp_unit_test.py` and `csp_browser.mjs` (the served CSP, header and meta, in real Chromium with no live API call), `cdp.mjs` (shared DevTools helper) |
 
+## Click-through: sessions and timesheets (Phase 3b slice 1; synthetic data)
+```sh
+web/dev/up.sh                       # throwaway PostgreSQL + synthetic data + gateway, http://127.0.0.1:8787/
+cat /tmp/hub-demo/passwords.json    # random synthetic passwords (mode 0600)
+web/dev/down.sh                     # stop and delete everything
+```
+**As the manager** (`maya@example.test`, manager of Design Team, employee in Support Team): open **Design Team**, then **Sessions & timesheets**, then **eli@example.test**. Click the dated rows to read the seeded cases:
+a normal 8 h day (24 Mar); a **break** (25 Mar: 7 h 20 min work, 45 min break; the note is hidden from you); a session **across midnight** (26/27 Mar: split 1 h 30 min and 1 h 15 min); the **DST change** (29 Mar: 4 h real time, clock times shown in CET then CEST);
+an **unfinished** session (30 Mar: no clock-out, nothing invented, nothing counted); a **known interruption** with sparse monitoring coverage (31 Mar: 1 h excluded; 60 of 420 minutes sampled; still 7 h); an **interruption of unknown length** (1 Apr: flagged, not deducted). Try the date filter and the daily timesheet below the list (37 h 5 min).
+Then edit the address bar to Ana's Support page (`#/w/<Support id>/e/<Ana id>`) or to a session id from another workspace: you are refused.
+**As an employee** (`eli@example.test`): the same tab opens **your own** sessions directly; your break note (Lunch) is visible to you; a peer's page or session id is refused. `ana@example.test` belongs to both workspaces (Support days are America/New_York days).
+Screenshots: `docs/screenshots/t1`-`t4`. Tests: `web/dev/run_checks.sh` (includes `test/monitoring_api_test.py` and `test/e2e_time.mjs`).
+
 ## Run the local demo
 ```sh
 web/dev/up.sh            # throwaway local PostgreSQL + synthetic data + gateway on http://127.0.0.1:8787/

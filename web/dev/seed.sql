@@ -24,3 +24,44 @@ insert into announcements(id,workspace_id,author_employee_id,title,body,created_
  ('00000000-0000-4000-8000-0000000000e2','00000000-0000-4000-8000-0000000000b1','00000000-0000-4000-8000-0000000000c1','Sprint review on Friday','Bring your latest work. Notes: <b>plain text only</b> is shown.', now() - interval '1 day'),
  ('00000000-0000-4000-8000-0000000000e3','00000000-0000-4000-8000-0000000000b2','00000000-0000-4000-8000-0000000000c4','Support rota','Rota for next week is posted in the usual place.', now() - interval '3 hours'),
  ('00000000-0000-4000-8000-0000000000e4','00000000-0000-4000-8000-0000000000b3','00000000-0000-4000-8000-0000000000c5','Other Co private notice','This must never be visible to Acme Synthetic accounts.', now() - interval '1 hour');
+
+-- ================= Phase 3b slice 1: SYNTHETIC sessions for the demo (fixed dates in March/April 2026; none of it is real) =================
+-- Workspace timezones decide what a "day" is: Design = Europe/Berlin (DST began 2026-03-29), Support = America/New_York.
+insert into workspace_settings(workspace_id,timezone) values
+ ('00000000-0000-4000-8000-0000000000b1','Europe/Berlin'), ('00000000-0000-4000-8000-0000000000b2','America/New_York');
+-- Ana also works in Support (an employee there); Eli stays Design-only.
+insert into workspace_members(workspace_id,employee_id,role) values ('00000000-0000-4000-8000-0000000000b2','00000000-0000-4000-8000-0000000000c3','employee');
+insert into devices(id,tenant_id,employee_id,hostname,os) values
+ ('00000000-0000-4000-8000-0000000000f1','00000000-0000-4000-8000-0000000000a1','00000000-0000-4000-8000-0000000000c2','synthetic-eli-laptop','Linux (synthetic)'),
+ ('00000000-0000-4000-8000-0000000000f2','00000000-0000-4000-8000-0000000000a1','00000000-0000-4000-8000-0000000000c3','synthetic-ana-desktop','Linux (synthetic)'),
+ ('00000000-0000-4000-8000-0000000000f3','00000000-0000-4000-8000-0000000000a1','00000000-0000-4000-8000-0000000000c1','synthetic-maya-laptop','Linux (synthetic)'),
+ ('00000000-0000-4000-8000-0000000000f4','00000000-0000-4000-8000-0000000000a1','00000000-0000-4000-8000-0000000000c4','synthetic-sam-laptop','Linux (synthetic)');
+create function pg_temp.sess(n int, ws text, emp text, dev text, tin timestamptz, tout timestamptz, received timestamptz) returns void language sql as $$
+  insert into work_sessions(id,tenant_id,workspace_id,employee_id,device_id,clock_in_at,clock_out_at,created_at)
+  values (('00000000-0000-4000-8000-0000000001'||lpad(n::text,2,'0'))::uuid, '00000000-0000-4000-8000-0000000000a1', ('00000000-0000-4000-8000-0000000000'||ws)::uuid,
+          ('00000000-0000-4000-8000-0000000000'||emp)::uuid, ('00000000-0000-4000-8000-0000000000'||dev)::uuid, tin, tout, received) $$;
+create function pg_temp.ev(n int, typ text, at timestamptz, reason text default null) returns void language sql as $$
+  insert into session_events(id,session_id,type,reason,at,created_at) values (gen_random_uuid(), ('00000000-0000-4000-8000-0000000001'||lpad(n::text,2,'0'))::uuid, typ, reason, at, at + interval '20 minutes') $$;
+-- Eli in Design (Berlin): 1 normal; 2 with a break; 3 across local midnight; 4 across the DST change; 5 unfinished; 6 known interruption; 7 interruption of unknown length
+select pg_temp.sess(1,'b1','c2','f1','2026-03-24 08:00+00','2026-03-24 16:00+00','2026-03-24 16:05+00'); select pg_temp.ev(1,'CLOCK_IN','2026-03-24 08:00+00'); select pg_temp.ev(1,'CLOCK_OUT','2026-03-24 16:00+00');
+select pg_temp.sess(2,'b1','c2','f1','2026-03-25 08:00+00','2026-03-25 16:05+00','2026-03-25 16:10+00'); select pg_temp.ev(2,'CLOCK_IN','2026-03-25 08:00+00');
+select pg_temp.ev(2,'BREAK_START','2026-03-25 11:30+00','Lunch'); select pg_temp.ev(2,'RESUME','2026-03-25 12:15+00'); select pg_temp.ev(2,'CLOCK_OUT','2026-03-25 16:05+00');
+select pg_temp.sess(3,'b1','c2','f1','2026-03-26 21:30+00','2026-03-27 00:15+00','2026-03-27 06:30+00'); select pg_temp.ev(3,'CLOCK_IN','2026-03-26 21:30+00'); select pg_temp.ev(3,'CLOCK_OUT','2026-03-27 00:15+00');
+select pg_temp.sess(4,'b1','c2','f1','2026-03-28 23:30+00','2026-03-29 03:30+00','2026-03-29 03:35+00'); select pg_temp.ev(4,'CLOCK_IN','2026-03-28 23:30+00'); select pg_temp.ev(4,'CLOCK_OUT','2026-03-29 03:30+00');
+select pg_temp.sess(5,'b1','c2','f1','2026-03-30 07:00+00',null,'2026-03-30 07:02+00'); select pg_temp.ev(5,'CLOCK_IN','2026-03-30 07:00+00');
+select pg_temp.sess(6,'b1','c2','f1','2026-03-31 07:00+00','2026-03-31 15:00+00','2026-03-31 15:04+00'); select pg_temp.ev(6,'CLOCK_IN','2026-03-31 07:00+00');
+select pg_temp.ev(6,'RECOVERY_ACK','2026-03-31 11:00+00','collection interrupted after 2026-03-31T10:00:00Z; the gap was not recorded'); select pg_temp.ev(6,'CLOCK_OUT','2026-03-31 15:00+00');
+select pg_temp.sess(7,'b1','c2','f1','2026-04-01 07:00+00','2026-04-01 15:00+00','2026-04-01 15:03+00'); select pg_temp.ev(7,'CLOCK_IN','2026-04-01 07:00+00');
+select pg_temp.ev(7,'RECOVERY_ACK','2026-04-01 09:00+00','collection interrupted after an unknown time; the gap was not recorded'); select pg_temp.ev(7,'CLOCK_OUT','2026-04-01 15:00+00');
+-- Ana: Design (a normal and a half day), and Support (New York). Maya: her own Design and Support sessions. Sam (Support manager): one session.
+select pg_temp.sess(8,'b1','c3','f2','2026-03-24 08:30+00','2026-03-24 16:30+00','2026-03-24 16:40+00'); select pg_temp.ev(8,'CLOCK_IN','2026-03-24 08:30+00'); select pg_temp.ev(8,'CLOCK_OUT','2026-03-24 16:30+00');
+select pg_temp.sess(9,'b1','c3','f2','2026-03-25 08:00+00','2026-03-25 12:00+00','2026-03-25 12:05+00'); select pg_temp.ev(9,'CLOCK_IN','2026-03-25 08:00+00'); select pg_temp.ev(9,'CLOCK_OUT','2026-03-25 12:00+00');
+select pg_temp.sess(10,'b2','c3','f2','2026-03-24 13:00+00','2026-03-24 17:00+00','2026-03-24 17:05+00'); select pg_temp.ev(10,'CLOCK_IN','2026-03-24 13:00+00'); select pg_temp.ev(10,'CLOCK_OUT','2026-03-24 17:00+00');
+select pg_temp.sess(11,'b1','c1','f3','2026-03-24 08:00+00','2026-03-24 12:30+00','2026-03-24 12:35+00'); select pg_temp.ev(11,'CLOCK_IN','2026-03-24 08:00+00'); select pg_temp.ev(11,'CLOCK_OUT','2026-03-24 12:30+00');
+select pg_temp.sess(12,'b2','c1','f3','2026-03-25 13:00+00','2026-03-25 21:00+00','2026-03-25 21:05+00'); select pg_temp.ev(12,'CLOCK_IN','2026-03-25 13:00+00'); select pg_temp.ev(12,'CLOCK_OUT','2026-03-25 21:00+00');
+select pg_temp.sess(13,'b2','c4','f4','2026-03-25 13:30+00','2026-03-25 21:30+00','2026-03-25 21:40+00'); select pg_temp.ev(13,'CLOCK_IN','2026-03-25 13:30+00'); select pg_temp.ev(13,'CLOCK_OUT','2026-03-25 21:30+00');
+-- Device telemetry (CPU %): session 1 sampled every minute for its first 30 minutes; session 6 sparse (40 minutes before the gap, 20 after); session 8 fully sampled
+insert into telemetry_samples(session_id,at,cpu_pct) select '00000000-0000-4000-8000-000000000101', timestamptz '2026-03-24 08:00+00' + (i||' minutes')::interval, 10 + (i % 7) from generate_series(0,29) i;
+insert into telemetry_samples(session_id,at,cpu_pct) select '00000000-0000-4000-8000-000000000106', timestamptz '2026-03-31 07:00+00' + (i||' minutes')::interval, 20 from generate_series(0,39) i;
+insert into telemetry_samples(session_id,at,cpu_pct) select '00000000-0000-4000-8000-000000000106', timestamptz '2026-03-31 12:00+00' + (i||' minutes')::interval, 20 from generate_series(0,19) i;
+insert into telemetry_samples(session_id,at,cpu_pct) select '00000000-0000-4000-8000-000000000108', timestamptz '2026-03-24 08:30+00' + (i||' minutes')::interval, 15 from generate_series(0,479) i;

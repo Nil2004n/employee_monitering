@@ -21,7 +21,7 @@
 | 2 | Independent agent, automatic sync, recovery, protected storage, collectors; log monitoring and on-device analysis | closed (Linux; see `status.md`) |
 | 2B | Remaining endpoint features: 2B-1 work-activity evidence (F1-F6) | recorded 2026-12-03; F1-F5 implemented locally and F6 for X11 (migration prepared, not applied; Wayland, macOS, multi-display, server retention and real policies pending) |
 | 3a | Workspace hub: web login, roles, join code, people, announcements | **built and verified locally on synthetic data (2026-12-03); migration prepared, not applied**; join code/invite deferred; see `supabase/HUB_CONTRACT.md` and `web/README.md` |
-| 3b | Monitoring views: employees, devices, sessions, timesheets, telemetry, screenshots, findings | planned; not started |
+| 3b | Monitoring views: employees, devices, sessions, timesheets, telemetry, screenshots, findings | **slice 1 (sessions, breaks, daily timesheets; workspace-scoped access) built and verified locally, migration prepared, not applied**; charts, screenshots, findings, app/domain/rating views pending; see `supabase/MONITORING_CONTRACT.md` |
 | 3c | Tasks and review: tasks, submissions, private review feedback | planned; not started |
 | 3d | Portfolio: private profile, opt-in public section | planned; boundary with Phases 4 and 5 below |
 | 4 | Project and workspace administration (projects, teams, `workspace_type` settings, cohort features if chosen) | later |

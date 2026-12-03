@@ -18,12 +18,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import render
 
 RPCS = {"hub_my_workspaces", "hub_people", "hub_list_announcements", "hub_post_announcement",
-        "hub_update_announcement", "hub_delete_announcement"}
-TABLES = {"announcements", "workspaces", "workspace_members", "employees", "work_sessions"}
+        "hub_update_announcement", "hub_delete_announcement",
+        "mon_workspace_context", "mon_sessions", "mon_session_detail", "mon_timesheet"}
+TABLES = {"announcements", "workspaces", "workspace_members", "employees", "work_sessions", "session_events", "telemetry_samples", "devices"}
 EMBED = re.compile(r"^workspace:workspaces\(id,code,name,tenant_id\)$")   # the agent's one embedded read (PostgREST resource embedding)
 IDENT = re.compile(r"^[a-z_][a-z0-9_]{0,40}$")
 WEB = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-STATIC = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/api.js": "api.js",
+STATIC = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/api.js": "api.js", "/ui.js": "ui.js", "/time.js": "time.js",
           "/config.js": "config.js", "/style.css": "style.css"}
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8"}
 CSP = render.csp("demo", header=True)

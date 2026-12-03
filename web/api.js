@@ -48,3 +48,11 @@ export const hub = {
   update: (id, title, body) => rpc("hub_update_announcement", { p_id: id, p_title: title, p_body: body }),
   remove: (id) => rpc("hub_delete_announcement", { p_id: id }),
 };
+
+// Sessions and timesheets (Phase 3b). Read-only; the database decides who may read what.
+export const mon = {
+  context: (workspaceId) => rpc("mon_workspace_context", { p_workspace: workspaceId }).then((r) => r[0]),
+  sessions: (workspaceId, employeeId, o = {}) => rpc("mon_sessions", { p_workspace: workspaceId, p_employee: employeeId, p_from: o.from || null, p_to: o.to || null, p_limit: o.limit || 25, p_before: o.before || null }),
+  session: (sessionId) => rpc("mon_session_detail", { p_session: sessionId }),
+  timesheet: (workspaceId, employeeId, from, to) => rpc("mon_timesheet", { p_workspace: workspaceId, p_employee: employeeId, p_from: from, p_to: to }),
+};

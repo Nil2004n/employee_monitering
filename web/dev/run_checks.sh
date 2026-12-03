@@ -10,8 +10,12 @@ echo "== CSP generator unit checks"
 python3 "$HERE/../test/csp_unit_test.py" 2>&1 | grep -E "^(Ran|OK|FAILED)"
 echo "== HTTP-level access tests (ordinary identities through the gateway)"
 python3 "$HERE/../test/access_api_test.py" 2>&1 | grep -E "^(Ran|OK|FAILED|FAIL|ERROR)" || { python3 "$HERE/../test/access_api_test.py"; exit 1; }
+echo "== sessions and timesheets API: ordinary identities, scoped access, exact numbers"
+python3 "$HERE/../test/monitoring_api_test.py" 2>&1 | grep -E "^(Ran|OK|FAILED|FAIL|ERROR)" || { python3 "$HERE/../test/monitoring_api_test.py"; exit 1; }
 echo "== browser end-to-end (headless Chromium, demo configuration)"
 node "$HERE/../test/e2e.mjs" ${1:+"$1"} | tail -2
+echo "== sessions and timesheets: manager and employee journeys, tampering, keyboard, wide and narrow layouts"
+node "$HERE/../test/e2e_time.mjs" ${1:+"$1"} | tail -2
 echo "== CSP header and meta in real Chromium (hosted-test configuration, no live API call)"
 node "$HERE/../test/csp_browser.mjs" | tail -2
 echo "== hosted-mode harness: fail-closed unit and CLI tests (no network, placeholder credentials)"

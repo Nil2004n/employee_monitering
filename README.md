@@ -268,6 +268,10 @@ For a new project, apply the migrations in numeric order first. Never apply
 | `disk almost full` / `limit reached` | free space, or let uploads finish |
 | `profile path is too long` | choose a shorter `KEYRING_HOME` |
 
+## Web portal (Phase 3, local only)
+`web/` holds the manager and employee web app, built in slices and run **locally on synthetic data** (nothing is deployed, no migration is applied to the project): the workspace hub (sign-in, People, announcements), and sessions with daily timesheets.
+Start with `web/README.md` (one-command demo, click-through for both roles, tests) and `supabase/HUB_CONTRACT.md` / `supabase/MONITORING_CONTRACT.md`. The agent is unchanged. The web views never start, stop or recover a session, and they present device evidence as context, not as employee output.
+
 ## 9. Not included
 
 Sign-up and account management (the employee web page, next phase): this tool

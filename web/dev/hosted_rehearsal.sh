@@ -1,5 +1,5 @@
 #!/bin/sh
-# LOCAL DRESS REHEARSAL of the hosted verification sequence (packet revision 2, steps A to E) against a throwaway local PostgreSQL,
+# LOCAL DRESS REHEARSAL of the hosted verification sequence (Phase 3a packet, steps A to E; the Phase 3b monitoring migration is NOT part of it) against a throwaway local PostgreSQL,
 # the local mock gateway and the PACKAGED agent. It exercises the hosted-mode harness against MOCK responses only; it calls no live API,
 # touches no Supabase project, and uses random local passwords that belong to no hosted account.
 #   A  fixtures in the packet's shape (before the migration)         then the agent's membership lookup  -> checkpoint 1
@@ -20,7 +20,7 @@ q() { psql -X -q -h "$D" -U postgres -d postgres -v ON_ERROR_STOP=1 "$@"; }
 count() { q -Atc "select $1"; }
 say() { printf '\n== %s\n' "$*"; }
 q -f "$ROOT/supabase/tests/local_stub.sql" >/dev/null
-for m in "$ROOT"/supabase/migrations/*.sql; do case "$m" in *workspace_hub.sql) continue ;; esac; q -f "$m" >/dev/null 2>&1 || { echo "migration failed: $m"; exit 1; }; done
+for m in "$ROOT"/supabase/migrations/*.sql; do case "$m" in *workspace_hub.sql|*monitoring_sessions.sql) continue ;; esac; q -f "$m" >/dev/null 2>&1 || { echo "migration failed: $m"; exit 1; }; done
 
 say "A. fixtures in the packet's shape (before the hub migration: no role column)"
 q -f "$HERE/hosted_shape.sql"; python3 "$HERE/rehearsal_users.py" "$D"

@@ -1,37 +1,15 @@
-import { hub, session, signIn, signOut, ApiError } from "./api.js";
+import { hub, session, signIn, signOut } from "./api.js";
 import { config } from "./config.js";
+import { h, UUID, explain, problem } from "./ui.js";
+import { timeIndex, employeePage, sessionPage } from "./time.js";
 
 const app = document.getElementById("app");
 const who = document.getElementById("who");
 const signoutBtn = document.getElementById("signout");
 const banner = document.getElementById("banner");
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// Everything user-supplied is inserted as text, never as markup.
-function h(tag, attrs = {}, ...kids) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === "class") el.className = v;
-    else if (k === "text") el.textContent = v;
-    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
-    else if (v === true) el.setAttribute(k, "");
-    else if (v !== false && v != null) el.setAttribute(k, v);
-  }
-  for (const kid of kids.flat()) if (kid != null) el.append(kid);
-  return el;
-}
-const show = (...nodes) => { app.replaceChildren(...nodes); };
+const show = (...nodes) => { app.replaceChildren(...nodes); app.focus({ preventScroll: true }); };
 const fmt = (iso) => new Date(iso).toLocaleString();
-
-function explain(e) {
-  if (e instanceof ApiError) {
-    if (e.status === 401 || e.status === 403) return "You do not have access to this. If you followed a link, check that it is for a workspace you belong to.";
-    if (e.status === 0) return e.message;
-    return e.message;
-  }
-  return "Something went wrong.";
-}
-const problem = (msg) => h("p", { class: "problem", role: "alert", "data-testid": "problem", text: msg });
 
 function chrome() {
   who.textContent = session.signedIn ? session.email : "";
@@ -72,16 +50,21 @@ async function landing() {
         " (used to start a session on your device; it is not a way to join a workspace)")))));
 }
 
-async function workspace(id, tab) {
+async function workspace(id, tab, extra) {
   if (!UUID.test(id)) return show(problem("That workspace link is not valid."));
-  const tabs = h("nav", { class: "tabs" },
-    h("a", { href: "#/w/" + id, class: tab === "people" ? "" : "on", "data-testid": "tab-announcements", text: "Announcements" }),
-    h("a", { href: "#/w/" + id + "/people", class: tab === "people" ? "on" : "", "data-testid": "tab-people", text: "People" }),
+  const tabs = h("nav", { class: "tabs", "aria-label": "Workspace sections" },
+    h("a", { href: "#/w/" + id, class: tab === "announcements" ? "on" : "", "aria-current": tab === "announcements" ? "page" : null, "data-testid": "tab-announcements", text: "Announcements" }),
+    h("a", { href: "#/w/" + id + "/people", class: tab === "people" ? "on" : "", "aria-current": tab === "people" ? "page" : null, "data-testid": "tab-people", text: "People" }),
+    h("a", { href: "#/w/" + id + "/time", class: tab === "time" ? "on" : "", "aria-current": tab === "time" ? "page" : null, "data-testid": "tab-time", text: "Sessions & timesheets" }),
     h("a", { href: "#/", text: "All workspaces" }));
   const body = h("section");
   show(tabs, body);
   try {
-    if (tab === "people") await peopleView(id, body); else await announcementsView(id, body);
+    if (tab === "people") await peopleView(id, body);
+    else if (tab === "time") await timeIndex(id, body);
+    else if (tab === "employee") await employeePage(id, extra, body);
+    else if (tab === "session") await sessionPage(id, extra, body);
+    else await announcementsView(id, body);
   } catch (e) { body.replaceChildren(problem(explain(e))); }
 }
 
@@ -167,7 +150,14 @@ async function route() {
   chrome();
   if (!session.signedIn) return signInView();
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
-  if (parts[0] === "w" && parts[1]) return workspace(parts[1], parts[2] === "people" ? "people" : "announcements");
+  if (parts[0] === "w" && parts[1]) {
+    const sec = parts[2];
+    if (sec === "people") return workspace(parts[1], "people");
+    if (sec === "time") return workspace(parts[1], "time");
+    if (sec === "e" && parts[3]) return workspace(parts[1], "employee", parts[3]);
+    if (sec === "s" && parts[3]) return workspace(parts[1], "session", parts[3]);
+    return workspace(parts[1], "announcements");
+  }
   return landing();
 }
 

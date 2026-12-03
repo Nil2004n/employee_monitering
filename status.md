@@ -199,6 +199,12 @@ Maven 281 tests, Node 5, local SQL 202 PASS / 13 EDIT / 5 LIMIT. The two-session
 (local only; remote not checked) and housekeeping: `supabase/CLOCKIN_EVENTS_FIX.md`. The Phase A packet is revision 3
 and awaits fresh approval. This fix is kept out of any workspace or Phase 3 change set.
 
+### Phase 3b slice 1: sessions, breaks and daily timesheets (2026-12-04; local, synthetic data; nothing applied, nothing remote)
+New unapplied migration `20261205000000_monitoring_sessions.sql` (workspace timezone table, read-only `mon_*` functions; no older table or policy changed) and `web/time.js` (+ `ui.js`). Access: an employee reads their own; a manager reads sessions that **record their workspace** for **current members** (not the person's other workspaces);
+peers, outsiders, other tenants, anonymous: nothing; break notes are the employee's alone. Time: work = clock-in/resume to break/clock-out minus **known** interruptions; breaks and gaps are never work; no clock-out is never invented and its open time is not counted; an interruption of unknown length is flagged, not deducted; coverage is shown apart and never changes a total;
+days are workspace-timezone days (midnight split and DST tested). Local verification: SQL 400 PASS on PostgreSQL 18.4 and 17.11 (95 new; five weakenings caught), HTTP 12, real Chromium 41 (manager and employee journeys, tampering, keyboard focus, wide and narrow layouts). **Not hosted-verified.** Contract and click-through: `supabase/MONITORING_CONTRACT.md`, `web/README.md`.
+The Phase 3a hosted packet (revision 2a, steps A to E) is unchanged and still **pending approval**. Charts, screenshots, findings and app/domain/rating views are the next increments.
+
 ### Phase 3a hosted-mode harness and step 0 (2026-12-03; local work plus a read-only recheck; nothing applied, no live API call)
 Step 0 of the packet (read-only recheck) was approved and done: the remote state is identical to revision 2 and there are no collisions; steps A to E are not approved. Built locally `web/test/hosted_e2e.mjs` (+ `agent_lookup.mjs`, `hosted_config.mjs`,
 `hosted_audit.mjs`, `hosted_api.mjs`) and `web/dev/hosted_rehearsal.sh`: explicit hosted mode pinned to `peicgddznzeumuftieok`, synthetic credentials only from a 0600 file, publishable key only, per-request audit, fail-closed on a wrong project, a rejected or missing credentials file or key, and on any
