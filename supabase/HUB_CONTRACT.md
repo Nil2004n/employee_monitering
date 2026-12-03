@@ -69,3 +69,6 @@ explicit check and `search_path = ''`.
 5. A real-stack verification (GoTrue + PostgREST) after step 1, with synthetic accounts only.
 6. Later migrations: invite credential (design above), `workspaces.workspace_type`, manager tools for roles/invites.
 The privacy, consent, retention and local-law review remains unresolved and must precede enrolling any real person.
+
+## Hosted verification
+Not done. The review, the read-only preflight, the proposed synthetic verification, the hosting checklist and the retention decision are in `HUB_HOSTED_VERIFICATION_PACKET.md`.

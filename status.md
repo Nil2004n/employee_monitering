@@ -199,6 +199,13 @@ Maven 281 tests, Node 5, local SQL 202 PASS / 13 EDIT / 5 LIMIT. The two-session
 (local only; remote not checked) and housekeeping: `supabase/CLOCKIN_EVENTS_FIX.md`. The Phase A packet is revision 3
 and awaits fresh approval. This fix is kept out of any workspace or Phase 3 change set.
 
+### Phase 3a hosted-verification packet (2026-12-03; read-only preflight; nothing applied)
+`supabase/HUB_HOSTED_VERIFICATION_PACKET.md`: review of the unapplied migration (no existing membership can become a manager: 9 memberships become `employee`),
+function grants and search paths, agent lookup/clock-in preserved (identical before/after locally), read-only preflight of the project (PostgreSQL 17.12, no collisions,
+open sign-up and the GitHub provider observed **enabled**, leaked-password protection disabled), a proposed synthetic hosted verification (M manager in A and employee in B,
+E1/E2, X, O, N, anonymous; steps A to E, each needing approval), hosting checklist, and the open retention decision. Found: the web app's meta CSP (`connect-src 'self'`) would
+block a hosted deployment's API calls (code fix needed). **No hosted verification has been done**; local SQL/HTTP/Chromium results below remain local.
+
 ### Phase 3a workspace hub (2026-12-03; local, synthetic data; separate from Phase 2B; nothing remote)
 Built `web/` (sign-in, landing, People, announcements) and the **unapplied** migration `20261204000000_workspace_hub.sql`.
 Verified locally: SQL suite 305 PASS / 13 EDIT / 5 LIMIT on PostgreSQL 18.4 (103 new hub checks; seven deliberate weakenings are
