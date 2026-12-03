@@ -6,11 +6,13 @@ deployed, and no live monitoring data is read.** The agent (`src/`) is untouched
 
 | File | Purpose |
 |---|---|
-| `index.html`, `app.js`, `api.js`, `config.js`, `style.css` | the app. All user text is inserted as text (never markup); a strict CSP; the access token lives in memory only |
+| `index.html`, `app.js`, `api.js`, `style.css` | the app. All user text is inserted as text (never markup); the access token lives in memory only. `index.html` holds a CSP **placeholder**, never a hard-coded policy |
+| `dev/render.py` | the single source of the Content-Security-Policy and of the two build configurations (`demo`, `hosted-test`); writes the same policy into the meta tag and the header file; generates `config.js` |
+| `dev/serve_static.py` | serves a built directory on 127.0.0.1 with the CSP **HTTP header**; static only, no API, no network |
 | `../supabase/migrations/20261204000000_workspace_hub.sql` | **prepared, not applied**: role on memberships, helper functions, `announcements`, the `hub_*` functions |
 | `../supabase/HUB_CONTRACT.md` | roles, access matrix, where each rule is enforced, deferred items, changes needing approval |
 | `dev/` | local demo only: `up.sh`, `down.sh`, `gateway.py`, `seed.sql`, `run_checks.sh` |
-| `test/` | `access_api_test.py` (HTTP, ordinary identities) and `e2e.mjs` (real Chromium, over the DevTools protocol) |
+| `test/` | `access_api_test.py` (HTTP, ordinary identities), `e2e.mjs` (real Chromium, demo), `csp_unit_test.py` and `csp_browser.mjs` (the served CSP, header and meta, in real Chromium with no live API call), `cdp.mjs` (shared DevTools helper) |
 
 ## Run the local demo
 ```sh
@@ -29,7 +31,24 @@ request runs in a transaction as the role the token names, with `request.jwt.sub
 function checks decide. It does **not** prove PostgREST or GoTrue behaviour; that needs a run against the real stack after a
 migration is separately approved. **Never deploy or point it at a real project.**
 
-## Production configuration (not done)
-Replace `config.js` (`apiUrl` = project URL, `anonKey` = the **publishable** key; never a service key). Serve with the CSP as
-an HTTP header (including `frame-ancestors 'none'`). Hosting and framework are still an owner decision; this app has no build
-step so it can move to any static host.
+## Configurations and the Content-Security-Policy
+`dev/render.py` is the only place a policy is written. Everything is identical between modes except `connect-src`:
+| Mode | `connect-src` | `config.js` |
+|---|---|---|
+| `demo` (self-contained; what the gateway serves) | `'self'` | same-origin API, no key |
+| `hosted-test` | `'self'` and the one reviewed project origin `https://peicgddznzeumuftieok.supabase.co` | that origin and a **publishable** key only |
+```sh
+python3 web/dev/render.py --mode hosted-test --out /tmp/hub-hosted --publishable-key "$KEY"   # refuses anything else (see below)
+python3 web/dev/serve_static.py --dir /tmp/hub-hosted --port 8802                              # local file server with the CSP header
+```
+`render.py` refuses any origin other than the reviewed one, and any key that is not `sb_publishable_...` (or a legacy JWT whose role is exactly
+`anon`); a secret or service-role key is rejected, and a refused build leaves nothing behind. The meta policy and the HTTP header are the same
+string (the header adds `frame-ancestors 'none'`, which a meta tag cannot carry), so neither can intersect into something that blocks the intended request.
+A static host must send the header from `build.json`/`csp-header.txt`; this tool is not a deployment.
+Checked in real Chromium (`test/csp_browser.mjs`, 28 checks, no live call: name resolution is disabled except for loopback and every other
+request is intercepted and answered locally): the configured origin is allowed; an unrelated origin, another project, a look-alike host, plain http,
+another port and another loopback port are blocked; eval, inline script, foreign scripts and foreign images are still refused; the app's own sign-in
+request goes to the configured origin with the publishable key only; the demo build blocks the project origin; and the previous self-only meta policy is shown to block the request.
+
+## Not done
+Deployment, the hosting target (still an owner decision), and any live call. A service-role key must never appear in any configuration.

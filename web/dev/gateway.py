@@ -14,6 +14,8 @@ import argparse, base64, hashlib, hmac, json, os, re, sys, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import psycopg
 from psycopg import sql
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import render
 
 RPCS = {"hub_my_workspaces", "hub_people", "hub_list_announcements", "hub_post_announcement",
         "hub_update_announcement", "hub_delete_announcement"}
@@ -23,8 +25,7 @@ WEB = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 STATIC = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/api.js": "api.js",
           "/config.js": "config.js", "/style.css": "style.css"}
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8"}
-CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; "
-       "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+CSP = render.csp("demo", header=True)
 
 def b64u(b): return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
 def b64d(s): return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
@@ -94,8 +95,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urllib.parse.urlparse(self.path)
         if u.path in STATIC:
-            f = os.path.join(WEB, STATIC[u.path])
-            return self.send(200, open(f, "rb").read(), TYPES[os.path.splitext(f)[1]])
+            name = STATIC[u.path]
+            return self.send(200, render.render_file(name, "demo"), TYPES[os.path.splitext(name)[1]])
         if u.path.startswith("/rest/v1/"): return self.table("GET", u)
         self.send(404, {"message": "not found"})
 

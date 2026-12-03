@@ -48,13 +48,19 @@ for the helpers (answer only about the caller) and for the three reads that need
 explicit check and `search_path = ''`.
 
 ## Verification (local; nothing remote)
-- Local PostgreSQL **18.4** (PostgreSQL 17 is not installed locally; the project runs 17.12, first 17 execution would be on apply):
-  `supabase/tests/run_local.sh` **305 PASS, 13 EDIT, 5 LIMIT** on both builds (the earlier 202 plus 103 hub checks). Seven deliberate
-  weakenings of the policies/helpers/grants/trigger are each caught by the suite.
+- Local PostgreSQL **18.4**: `supabase/tests/run_local.sh` **305 PASS, 13 EDIT, 5 LIMIT** on both builds (the earlier 202 plus 103 hub checks). Seven
+  deliberate weakenings of the policies/helpers/grants/trigger are each caught by the suite.
+- **PostgreSQL 17.11** (Supabase image, throwaway container, non-superuser BYPASSRLS `postgres` like the hosted project): `supabase/tests/run_pg17.sh`
+  **305 PASS, 13 EDIT, 5 LIMIT** on both builds, including all 103 hub checks. The project runs 17.12; the first run on 17.12 itself is the apply.
+- Agent compatibility across the migration (`tests/agent_compat.sh`, both runners): the agent's exact lookups and upload path give identical output before and after
+  the migration for three employees, a session naming a workspace the employee is not in is refused by `sessions_member_insert` (0 rows), and 0 of the 5
+  pre-existing memberships become managers. Three deliberate breaks are caught.
 - HTTP, ordinary identities through the local gateway: `web/test/access_api_test.py`, 16 tests (including forged and expired tokens, direct
   table access with changed ids, and unchanged data afterwards).
 - Real Chromium, `web/test/e2e.mjs`: 32 checks (manager flows, member without manager controls, outsider changing the workspace id,
   bypass attempts using the member's own session, markup shown as text).
+- Content-Security-Policy, served configuration (`web/test/csp_unit_test.py` 10 checks; `web/test/csp_browser.mjs` 28 checks in real Chromium, no live call): header and meta
+  are one generated string; hosted-test `connect-src` is exactly `'self'` plus the reviewed project origin; unrelated origins and every other directive stay enforced.
 - **Not verified:** the real GoTrue and PostgREST (the gateway is a local stand-in with no authorization logic), PostgreSQL 17,
   hosting, browsers other than Chromium, accessibility review, load.
 
@@ -63,7 +69,8 @@ explicit check and `search_path = ''`.
    `employee`), three helper functions, `announcements` (RLS, grants, trigger) and six `hub_*` functions exposed over the API.
 2. Provision the first manager(s) of real workspaces (owner-run; there is deliberately no client path).
 3. Decisions: People visibility (managers see everyone's email; employees see managers and themselves; the alternative is a shared
-   roster); hard delete of announcements by managers (no soft delete or history); announcements retention.
+   roster). **Announcement retention is unresolved:** managers' deletes are hard deletes with no archive or deletion history. That is accepted for **synthetic
+   announcements only**; retention, archiving and deletion history must be decided (and, if soft delete is chosen, migrated) **before any real rollout**.
 4. Hosting and framework for `web/`, the production `config.js` (publishable key only), the CSP as an HTTP header, confirming that
    open sign-up is disabled, enabling leaked-password protection (existing advisor warning).
 5. A real-stack verification (GoTrue + PostgREST) after step 1, with synthetic accounts only.

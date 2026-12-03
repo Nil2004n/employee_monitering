@@ -1,6 +1,4 @@
-// Runtime configuration. In production replace both values (apiUrl = the project URL, anonKey = the PUBLISHABLE key).
-// A service-role key must never appear here or anywhere in the browser.
-// The local demo gateway serves this directory and the API from the same origin, so no key is needed there.
+// Demo configuration (generated): the local gateway serves the app and the API from one origin.
 export const config = {
   apiUrl: window.location.origin,
   anonKey: "local-demo-publishable-key",

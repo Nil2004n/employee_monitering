@@ -199,12 +199,13 @@ Maven 281 tests, Node 5, local SQL 202 PASS / 13 EDIT / 5 LIMIT. The two-session
 (local only; remote not checked) and housekeeping: `supabase/CLOCKIN_EVENTS_FIX.md`. The Phase A packet is revision 3
 and awaits fresh approval. This fix is kept out of any workspace or Phase 3 change set.
 
-### Phase 3a hosted-verification packet (2026-12-03; read-only preflight; nothing applied)
-`supabase/HUB_HOSTED_VERIFICATION_PACKET.md`: review of the unapplied migration (no existing membership can become a manager: 9 memberships become `employee`),
-function grants and search paths, agent lookup/clock-in preserved (identical before/after locally), read-only preflight of the project (PostgreSQL 17.12, no collisions,
-open sign-up and the GitHub provider observed **enabled**, leaked-password protection disabled), a proposed synthetic hosted verification (M manager in A and employee in B,
-E1/E2, X, O, N, anonymous; steps A to E, each needing approval), hosting checklist, and the open retention decision. Found: the web app's meta CSP (`connect-src 'self'`) would
-block a hosted deployment's API calls (code fix needed). **No hosted verification has been done**; local SQL/HTTP/Chromium results below remain local.
+### Phase 3a hosted-verification packet, revision 2 (2026-12-03; local work only; nothing applied, no live call)
+`supabase/HUB_HOSTED_VERIFICATION_PACKET.md` revised from `80cbd0c`. **CSP fixed:** one generated policy (`web/dev/render.py`) in the meta tag and the HTTP header; `hosted-test` allows only `'self'` and the
+reviewed project origin and a publishable key only; checked in real Chromium with no live call (28 checks: configured origin allowed, unrelated origins blocked, other directives still enforced, the old self-only meta shown to block the request).
+**Agent smoke narrowed:** membership lookup before and after the migration plus one listed denied write (0 rows expected, verified afterwards); no hosted clock-in, device, session, event or sampler write; full hosted clock-in compatibility is
+**unverified, not failed** (local evidence kept: identical lookup and upload path before and after the migration, 3 employees, PostgreSQL 18.4 and 17.11). **PostgreSQL 17.11** (throwaway Supabase container) now runs all suites: 305 PASS / 13 EDIT / 5 LIMIT, 103 hub checks.
+Exact fixture IDs, three role updates and the announcement write inventory (6 created, 2 edited, 2 deleted, 4 remain) are in the packet. Hard delete accepted for synthetic announcements only; **retention unresolved before real rollout**. Open sign-up, GitHub, leaked-password
+protection, hosting and fixture cleanup are outside the requested approval. **No hosted verification has been done.** Fresh approval is required before the first remote write.
 
 ### Phase 3a workspace hub (2026-12-03; local, synthetic data; separate from Phase 2B; nothing remote)
 Built `web/` (sign-in, landing, People, announcements) and the **unapplied** migration `20261204000000_workspace_hub.sql`.

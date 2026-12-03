@@ -17,3 +17,6 @@ auth.enc
 .xyz-agent/
 .claude/settings.local.json
 key.txt
+
+# generated Python bytecode
+__pycache__/

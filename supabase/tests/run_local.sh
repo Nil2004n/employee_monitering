@@ -40,3 +40,4 @@ for db in current latest; do
   echo "$db: $(grep -c 'NOTICE:  PASS' "$WORK/$db.out") PASS, $(grep -c 'NOTICE:  EDIT' "$WORK/$db.out") EDIT, $(grep -c 'NOTICE:  LIMIT' "$WORK/$db.out") LIMIT"
 done
 echo "ALL LOCAL SQL TESTS PASSED"
+echo "== agent compatibility across the hub migration"; sh tests/agent_compat.sh "psql -X -q -h $WORK -U postgres"

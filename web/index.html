@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <!-- The hosting layer must also send this as a header (frame-ancestors is ignored in a meta tag). -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <!-- The policy is generated: dev/render.py writes the same string here (meta) and into the HTTP header (which adds frame-ancestors).
+       Serve this file only through a build; the placeholder below is not a valid policy. -->
+  <meta http-equiv="Content-Security-Policy" content="__CSP__">
   <title>KeyRing workspace hub</title>
   <link rel="stylesheet" href="/style.css">
 </head>
