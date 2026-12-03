@@ -185,7 +185,7 @@ public final class SupabaseConfig {
         int activitySample = intProp(props, p, "activity.sample-sec", 2, 1, 30);
         String idleCommand = trim(props.getProperty("activity.idle-command"));
         String appNames = trim(props.getProperty("activity.app-names"));
-        appNames = appNames == null ? "named" : appNames.toLowerCase();
+        appNames = appNames == null ? "allowlist" : appNames.toLowerCase();
         if (!appNames.equals("named") && !appNames.equals("allowlist")) {
             throw new ConfigException("activity.app-names must be named or allowlist in " + p + ".");
         }
@@ -272,7 +272,7 @@ public final class SupabaseConfig {
     public int activitySampleSec() { return activitySampleSec; }
     /** Optional replacement for the idle-time command (prints idle milliseconds); null = auto-detect. */
     public String idleCommand() { return idleCommand; }
-    /** {@code named} (default: every normalized foreground app id) or {@code allowlist} (listed ids, else OTHER). */
+    /** {@code allowlist} (default: listed ids only, everything else OTHER) or {@code named} (explicit opt-in: every id). */
     public String appNames() { return appNames; }
     /** Application ids the employee allows to be named when {@code activity.app-names=allowlist}. */
     public java.util.Set<String> activityApps() { return activityApps; }

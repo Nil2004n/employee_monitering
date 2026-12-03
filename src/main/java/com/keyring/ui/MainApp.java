@@ -69,6 +69,9 @@ public final class MainApp extends Application {
     private Label screenshotLabel;
     private Label monitorLabel;
     private Button monitorBtn;
+    private Label activityLabel;
+    private Button activityBtn;
+    private Button appsBtn;
     private Label connectionLabel;
     private Label pendingLabel;
     private Label lastUploadLabel;
@@ -98,6 +101,13 @@ public final class MainApp extends Application {
         monitorLabel = wrapped();
         monitorBtn = new Button("Log monitoring…");
         monitorBtn.setOnAction(e -> toggleMonitoring());
+        activityLabel = wrapped();
+        activityBtn = new Button("Activity monitoring…");
+        activityBtn.setOnAction(e -> toggleConsent("enabled", "activity-disclosure", "activity-set",
+                "Turn on activity monitoring?"));
+        appsBtn = new Button("Application monitoring…");
+        appsBtn.setOnAction(e -> toggleConsent("appsEnabled", "apps-disclosure", "apps-set",
+                "Turn on application monitoring?"));
         connectionLabel = wrapped();
         pendingLabel = wrapped();
         lastUploadLabel = wrapped();
@@ -182,6 +192,9 @@ public final class MainApp extends Application {
         grid.add(screenshotLabel, 0, r++, 2, 1);
         grid.add(monitorLabel, 0, r++, 2, 1);
         grid.add(monitorBtn, 0, r++, 2, 1);
+        grid.add(activityLabel, 0, r++, 2, 1);
+        grid.add(activityBtn, 0, r++, 2, 1);
+        grid.add(appsBtn, 0, r++, 2, 1);
         grid.add(connectionLabel, 0, r++, 2, 1);
         grid.add(pendingLabel, 0, r++, 2, 1);
         grid.add(lastUploadLabel, 0, r++, 2, 1);
@@ -294,6 +307,40 @@ public final class MainApp extends Application {
         });
     }
 
+    /**
+     * One separate consent per feature (never combined). Off to on shows that feature's own disclosure and sends
+     * its version back; Cancel changes nothing; on to off is immediate.
+     */
+    private void toggleConsent(String key, String disclosureCmd, String setCmd, String title) {
+        Object a = snapshot.get("activity");
+        boolean on = a instanceof Map<?, ?> m && Boolean.TRUE.equals(m.get(key));
+        if (on) {
+            send(setCmd, Map.of("enabled", false));
+            return;
+        }
+        actions.execute(() -> {
+            String text;
+            String version;
+            try {
+                AgentClient.Reply reply = agent.call(disclosureCmd);
+                text = String.valueOf(reply.data().get("text"));
+                version = String.valueOf(reply.data().get("version"));
+            } catch (Exception e) {
+                Platform.runLater(() -> errorLabel.setText("Error: " + e.getMessage()));
+                return;
+            }
+            Platform.runLater(() -> {
+                Alert alert = new Alert(Alert.AlertType.CONFIRMATION, text, ButtonType.OK, ButtonType.CANCEL);
+                alert.setHeaderText(title);
+                alert.getDialogPane().setMinWidth(560);
+                var choice = alert.showAndWait();
+                if (choice.isPresent() && choice.get() == ButtonType.OK) {
+                    send(setCmd, Map.of("enabled", true, "disclosure", version));
+                }
+            });
+        });
+    }
+
     private void runLogin(SignIn method) {
         emailBtn.setDisable(true);
         errorLabel.setText("Signing in ...");
@@ -393,6 +440,16 @@ public final class MainApp extends Application {
         boolean monitoringOn = s.get("analysis") instanceof Map<?, ?> an && Boolean.TRUE.equals(an.get("enabled"));
         monitorBtn.setText(monitoringOn ? "Turn off log monitoring" : "Turn on log monitoring…");
         monitorBtn.setDisable(!up);
+        Map<?, ?> act = s.get("activity") instanceof Map<?, ?> am ? am : Map.of();
+        boolean idleOn = Boolean.TRUE.equals(act.get("enabled"));
+        boolean appsOn = Boolean.TRUE.equals(act.get("appsEnabled"));
+        activityBtn.setText(idleOn ? "Turn off activity monitoring" : "Turn on activity monitoring…");
+        appsBtn.setText(appsOn ? "Turn off application monitoring" : "Turn on application monitoring…");
+        activityBtn.setDisable(!up);
+        appsBtn.setDisable(!up);
+        activityLabel.setText(up ? "Activity: " + (idleOn ? "ON" : "OFF") + " · Applications: " + (appsOn ? "ON" : "OFF")
+                + (act.get("reason") == null ? "" : " · " + act.get("reason"))
+                : "Activity and application monitoring: unknown (agent not running)");
         pendingLabel.setText(s.get("evidenceError") != null
                 ? "Local evidence unreadable: " + s.get("evidenceError")
                 : "Pending uploads: " + text(s, "pendingSessions") + " sessions · "

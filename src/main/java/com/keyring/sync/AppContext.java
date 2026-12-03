@@ -110,7 +110,9 @@ public final class AppContext {
     /** The employee's separate choice about foreground-application usage (off until explicitly enabled). */
     public synchronized com.keyring.activity.ActivitySettings apps() {
         if (apps == null) {
-            apps = com.keyring.activity.ActivitySettings.apps(store.dir());
+            apps = com.keyring.activity.ActivitySettings.apps(store.dir(),
+                    config == null ? "allowlist" : config.appNames(),
+                    config == null ? java.util.Set.of() : config.activityApps());
         }
         return apps;
     }

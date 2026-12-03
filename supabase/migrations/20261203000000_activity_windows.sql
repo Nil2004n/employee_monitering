@@ -20,13 +20,13 @@ create table if not exists activity_windows (
   end_reason text check (char_length(end_reason) <= 120),
   idle_enabled boolean not null,                              -- idle monitoring was on for this window
   apps_enabled boolean not null,                              -- application monitoring was on for this window
-  active_ms bigint not null check (active_ms >= 0),          -- observed, idle counter below the threshold
+  below_threshold_ms bigint not null check (below_threshold_ms >= 0),          -- observed; idle counter below the threshold = some input within the last threshold (NOT an amount of input)
   idle_ms bigint not null check (idle_ms >= 0),              -- observed, idle counter at or above the threshold
   unknown_ms bigint not null check (unknown_ms >= 0),        -- idle source unsupported, denied or failed: never idle
   unobserved_ms bigint not null check (unobserved_ms >= 0),  -- no reading at all (agent off, gap, suspend)
   app_unknown_ms bigint not null check (app_unknown_ms >= 0),-- foreground application could not be read
-  rateable_ms bigint not null check (rateable_ms >= 0),      -- every enabled signal was read successfully
-  app_ms jsonb not null default '{}'::jsonb                   -- {"<normalized app id>": {active_ms, idle_ms, unclassified_ms}}
+  fully_observed_ms bigint not null check (fully_observed_ms >= 0),      -- every enabled signal was read successfully
+  app_ms jsonb not null default '{}'::jsonb                   -- {"<normalized app id>": {below_threshold_ms, idle_ms, unclassified_ms}}
     check (jsonb_typeof(app_ms) = 'object' and octet_length(app_ms::text) <= 6000),
   source text not null check (char_length(source) <= 60),
   source_state text not null check (source_state in ('ok', 'unsupported', 'denied', 'failed', 'mixed', 'none', 'off')),
@@ -38,9 +38,9 @@ create table if not exists activity_windows (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (window_end >= window_start),
-  check (active_ms + idle_ms + unknown_ms <= (extract(epoch from (window_end - window_start)) * 1000)::bigint + 1000),
+  check (below_threshold_ms + idle_ms + unknown_ms <= (extract(epoch from (window_end - window_start)) * 1000)::bigint + 1000),
   check (app_unknown_ms <= (extract(epoch from (window_end - window_start)) * 1000)::bigint + 1000),
-  check (rateable_ms <= (extract(epoch from (window_end - window_start)) * 1000)::bigint + 1000)
+  check (fully_observed_ms <= (extract(epoch from (window_end - window_start)) * 1000)::bigint + 1000)
 );
 
 create index if not exists activity_windows_session_start on activity_windows (session_id, window_start);

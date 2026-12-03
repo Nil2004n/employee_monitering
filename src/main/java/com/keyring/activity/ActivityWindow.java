@@ -12,21 +12,21 @@ import java.util.TreeMap;
  * One closed observation window of work activity (about a minute, wall-minute aligned). Every duration is a
  * measured amount of observed time in milliseconds, so none can add up to more than the window.
  *
- * <p>Idle accounting (only when idle monitoring was on): {@code activeMs} (idle counter below the
+ * <p>Idle accounting (only when idle monitoring was on): {@code belowThresholdMs} (idle counter below the
  * threshold), {@code idleMs} (at or above it), {@code unknownMs} (source unsupported, denied or failed).
  * Window time with no reading at all (a gap, an agent stop) is {@link #unobservedMs()}; together with
  * {@code unknownMs} it is the window's UNKNOWN time. Nothing is ever extended over a gap.
  *
  * <p>App accounting (only when app monitoring was on): {@code apps} maps a normalized application id
- * (or {@code OTHER}) to its foreground milliseconds while ACTIVE, IDLE, or UNCLASSIFIED (idle signal off or
- * unknown); {@code appUnknownMs} is time the foreground app could not be read. {@code rateableMs} is time in
+ * (or {@code OTHER}) to its foreground milliseconds while BELOW the idle threshold, IDLE, or UNCLASSIFIED (idle signal off or
+ * unknown); {@code appUnknownMs} is time the foreground app could not be read. {@code fullyObservedMs} is time in
  * which every enabled signal was read successfully.
  *
  * <p>No input content, window title, path, command line or URL exists in this record.
  */
 public record ActivityWindow(String id, String sessionId, long startMs, long endMs, boolean partial,
                              String endReason, boolean idleEnabled, boolean appsEnabled,
-                             long activeMs, long idleMs, long unknownMs, long appUnknownMs, long rateableMs,
+                             long belowThresholdMs, long idleMs, long unknownMs, long appUnknownMs, long fullyObservedMs,
                              Map<String, long[]> apps, String sourceState, String source,
                              String appSourceState, String appSource, long idleThresholdMs, long sampleMs,
                              String version) {
@@ -39,7 +39,7 @@ public record ActivityWindow(String id, String sessionId, long startMs, long end
 
     /** Window time with no reading at all. Never idle, never active. */
     public long unobservedMs() {
-        long observed = Math.max(activeMs + idleMs + unknownMs, rateOrAppObserved());
+        long observed = Math.max(belowThresholdMs + idleMs + unknownMs, rateOrAppObserved());
         return Math.max(0, lengthMs() - observed);
     }
 
@@ -53,7 +53,7 @@ public record ActivityWindow(String id, String sessionId, long startMs, long end
 
     /** Fraction of the window with a successful idle reading (0-1). */
     public double coverage() {
-        return lengthMs() <= 0 ? 0 : Math.min(1.0, (double) (activeMs + idleMs) / lengthMs());
+        return lengthMs() <= 0 ? 0 : Math.min(1.0, (double) (belowThresholdMs + idleMs) / lengthMs());
     }
 
     /**
@@ -61,9 +61,9 @@ public record ActivityWindow(String id, String sessionId, long startMs, long end
      * observed. It describes how recently input occurred; it is not a count of inputs and not a measure of
      * work.
      */
-    public Double inputRecencyShare() {
-        long observed = activeMs + idleMs;
-        return observed <= 0 ? null : (double) activeMs / observed;
+    public Double belowThresholdShare() {
+        long observed = belowThresholdMs + idleMs;
+        return observed <= 0 ? null : (double) belowThresholdMs / observed;
     }
 
     public String toJson() {
@@ -76,11 +76,11 @@ public record ActivityWindow(String id, String sessionId, long startMs, long end
         m.put("endReason", endReason);
         m.put("idleEnabled", idleEnabled);
         m.put("appsEnabled", appsEnabled);
-        m.put("activeMs", activeMs);
+        m.put("belowThresholdMs", belowThresholdMs);
         m.put("idleMs", idleMs);
         m.put("unknownMs", unknownMs);
         m.put("appUnknownMs", appUnknownMs);
-        m.put("rateableMs", rateableMs);
+        m.put("fullyObservedMs", fullyObservedMs);
         m.put("apps", appsJson());
         m.put("sourceState", sourceState);
         m.put("source", source);
@@ -92,12 +92,12 @@ public record ActivityWindow(String id, String sessionId, long startMs, long end
         return JsonOut.write(m);
     }
 
-    /** The upload and storage shape of {@code apps}: id -> {active_ms, idle_ms, unclassified_ms}. */
+    /** The upload and storage shape of {@code apps}: id -> {below_threshold_ms, idle_ms, unclassified_ms}. */
     public Map<String, Object> appsJson() {
         Map<String, Object> out = new TreeMap<>();
         apps.forEach((k, v) -> {
             Map<String, Object> o = new LinkedHashMap<>();
-            o.put("active_ms", v[0]);
+            o.put("below_threshold_ms", v[0]);
             o.put("idle_ms", v[1]);
             o.put("unclassified_ms", v[2]);
             out.put(k, o);
@@ -112,7 +112,7 @@ public record ActivityWindow(String id, String sessionId, long startMs, long end
         if (r.get("apps") instanceof Map<?, ?> raw) {
             for (Map.Entry<?, ?> e : raw.entrySet()) {
                 if (e.getValue() instanceof Map<?, ?> v) {
-                    apps.put(String.valueOf(e.getKey()), new long[] {num(v.get("active_ms")), num(v.get("idle_ms")),
+                    apps.put(String.valueOf(e.getKey()), new long[] {num(v.get("below_threshold_ms")), num(v.get("idle_ms")),
                             num(v.get("unclassified_ms"))});
                 }
             }
@@ -120,8 +120,8 @@ public record ActivityWindow(String id, String sessionId, long startMs, long end
         return new ActivityWindow(r.required("id"), r.required("sessionId"), r.requiredLong("start"),
                 r.requiredLong("end"), Boolean.TRUE.equals(r.get("partial")), r.str("endReason"),
                 Boolean.TRUE.equals(r.get("idleEnabled")), Boolean.TRUE.equals(r.get("appsEnabled")),
-                r.requiredLong("activeMs"), r.requiredLong("idleMs"), r.requiredLong("unknownMs"),
-                r.requiredLong("appUnknownMs"), r.requiredLong("rateableMs"), apps, r.required("sourceState"),
+                r.requiredLong("belowThresholdMs"), r.requiredLong("idleMs"), r.requiredLong("unknownMs"),
+                r.requiredLong("appUnknownMs"), r.requiredLong("fullyObservedMs"), apps, r.required("sourceState"),
                 r.required("source"), r.required("appSourceState"), r.required("appSource"),
                 r.requiredLong("idleThresholdMs"), r.requiredLong("sampleMs"), r.required("version"));
     }

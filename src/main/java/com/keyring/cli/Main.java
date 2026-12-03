@@ -310,7 +310,7 @@ public final class Main {
                 if (running) {
                     Map<String, Object> request = new LinkedHashMap<>();
                     request.put("enabled", true);
-                    request.put("disclosure", apps ? com.keyring.activity.ActivitySettings.APPS_DISCLOSURE_VERSION
+                    request.put("disclosure", apps ? ctx.apps().version()
                             : com.keyring.activity.ActivitySettings.DISCLOSURE_VERSION);
                     return print(client.call(setCmd, request));
                 }

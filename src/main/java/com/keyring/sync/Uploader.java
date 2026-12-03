@@ -409,14 +409,14 @@ public final class Uploader {
             row.put("window_end", iso(w.endMs()));
             row.put("partial", w.partial());
             row.put("end_reason", w.endReason());
-            row.put("active_ms", w.activeMs());
+            row.put("below_threshold_ms", w.belowThresholdMs());
             row.put("idle_ms", w.idleMs());
             row.put("unknown_ms", w.unknownMs());
             row.put("unobserved_ms", w.unobservedMs());
             row.put("idle_enabled", w.idleEnabled());
             row.put("apps_enabled", w.appsEnabled());
             row.put("app_unknown_ms", w.appUnknownMs());
-            row.put("rateable_ms", w.rateableMs());
+            row.put("fully_observed_ms", w.fullyObservedMs());
             row.put("app_ms", w.appsJson());
             row.put("source", w.source());
             row.put("source_state", w.sourceState());

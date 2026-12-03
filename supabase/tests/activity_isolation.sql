@@ -38,7 +38,7 @@ insert into work_sessions(id,tenant_id,workspace_id,employee_id,device_id,clock_
 
 -- A complete row; the arguments let a test forge exactly one binding.
 create or replace function t.row(id text, sess text, tenant text, ws text, emp text, dev text) returns text language sql as $f$
-  select format($q$insert into activity_windows(id,session_id,tenant_id,workspace_id,employee_id,device_id,window_start,window_end,partial,idle_enabled,apps_enabled,active_ms,idle_ms,unknown_ms,unobserved_ms,app_unknown_ms,rateable_ms,app_ms,source,source_state,app_source,app_source_state,idle_threshold_ms,sample_ms,activity_version) values (%L,%L,%L,%L,%L,%L,'2026-01-01 09:00Z','2026-01-01 09:01Z',false,true,true,40000,10000,0,10000,0,50000,'{"firefox":{"active_ms":40000,"idle_ms":10000,"unclassified_ms":0}}','xprintidle','ok','xprop','ok',300000,2000,'activity/2')$q$, id, sess, tenant, ws, emp, dev);
+  select format($q$insert into activity_windows(id,session_id,tenant_id,workspace_id,employee_id,device_id,window_start,window_end,partial,idle_enabled,apps_enabled,below_threshold_ms,idle_ms,unknown_ms,unobserved_ms,app_unknown_ms,fully_observed_ms,app_ms,source,source_state,app_source,app_source_state,idle_threshold_ms,sample_ms,activity_version) values (%L,%L,%L,%L,%L,%L,'2026-01-01 09:00Z','2026-01-01 09:01Z',false,true,true,40000,10000,0,10000,0,50000,'{"firefox":{"below_threshold_ms":40000,"idle_ms":10000,"unclassified_ms":0}}','xprintidle','ok','xprop','ok',300000,2000,'activity/2')$q$, id, sess, tenant, ws, emp, dev);
 $f$;
 create or replace function t.upload(who text) returns void language plpgsql as $fn$
 declare sfx text := '-0000-0000-0000-00000000000'||who;
@@ -46,7 +46,7 @@ begin
   for i in 1..2 loop  -- the second pass is an upload retry (upsert by stable id)
     perform t.rows('PASS '||who||' upserts a window, pass '||i,
       t.row('72000000'||sfx,'52000000'||sfx,'12000000-0000-0000-0000-000000000001','22000000-0000-0000-0000-000000000001','e2000000'||sfx,'d2000000'||sfx)
-      || ' on conflict (id) do update set active_ms=excluded.active_ms, idle_ms=excluded.idle_ms, app_ms=excluded.app_ms, updated_at=now()', 1);
+      || ' on conflict (id) do update set below_threshold_ms=excluded.below_threshold_ms, idle_ms=excluded.idle_ms, app_ms=excluded.app_ms, updated_at=now()', 1);
   end loop;
 end $fn$;
 set role authenticated;
@@ -61,7 +61,7 @@ select t.denied('PASS anonymous cannot insert activity_windows', t.row(gen_rando
 reset role; set role authenticated; set request.jwt.sub = 'a2222222-0000-0000-0000-000000000000';
 
 \echo '== A against B'
-select t.rows('PASS A cannot update B window', $q$update activity_windows set active_ms=0 where id='72000000-0000-0000-0000-00000000000b'$q$, 0);
+select t.rows('PASS A cannot update B window', $q$update activity_windows set below_threshold_ms=0 where id='72000000-0000-0000-0000-00000000000b'$q$, 0);
 select t.denied('PASS A cannot delete', 'delete from activity_windows');
 select t.denied('PASS A cannot truncate', 'truncate activity_windows');
 select t.denied('PASS A cannot add a window to B''s session', t.row(gen_random_uuid()::text,'52000000-0000-0000-0000-00000000000b','12000000-0000-0000-0000-000000000001','22000000-0000-0000-0000-000000000001','e2000000-0000-0000-0000-00000000000a','d2000000-0000-0000-0000-00000000000a'));
@@ -81,13 +81,13 @@ select t.denied('PASS an oversized application map is refused', format($q$update
 select t.denied('PASS an unknown application source state is refused', $q$update activity_windows set app_source_state='productive' where id='72000000-0000-0000-0000-00000000000a'$q$);
 select t.denied('PASS an unknown source state is refused', $q$update activity_windows set source_state='idle' where id='72000000-0000-0000-0000-00000000000a'$q$);
 select t.denied('PASS negative durations are refused', $q$update activity_windows set idle_ms=-1 where id='72000000-0000-0000-0000-00000000000a'$q$);
-select t.denied('PASS rateable time cannot exceed the window', $q$update activity_windows set rateable_ms=999999999 where id='72000000-0000-0000-0000-00000000000a'$q$);
-select t.denied('PASS observed time cannot exceed the window', $q$update activity_windows set active_ms=999999999 where id='72000000-0000-0000-0000-00000000000a'$q$);
+select t.denied('PASS rateable time cannot exceed the window', $q$update activity_windows set fully_observed_ms=999999999 where id='72000000-0000-0000-0000-00000000000a'$q$);
+select t.denied('PASS observed time cannot exceed the window', $q$update activity_windows set below_threshold_ms=999999999 where id='72000000-0000-0000-0000-00000000000a'$q$);
 select t.denied('PASS an oversized source name is refused', format($q$update activity_windows set source=%L where id='72000000-0000-0000-0000-00000000000a'$q$, repeat('x', 61)));
 
 \echo '== self-reported by design (not tamper-proof)'
 begin;
 select t.rows('EDIT the owner can rewrite their own durations (device-reported, not tamper-proof)', $q$update activity_windows set idle_ms=0 where id='72000000-0000-0000-0000-00000000000a'$q$, 1);
-select t.rows('EDIT the owner can rewrite their own application map', $q$update activity_windows set app_ms='{"other":{"active_ms":1,"idle_ms":0,"unclassified_ms":0}}' where id='72000000-0000-0000-0000-00000000000a'$q$, 1);
+select t.rows('EDIT the owner can rewrite their own application map', $q$update activity_windows set app_ms='{"other":{"below_threshold_ms":1,"idle_ms":0,"unclassified_ms":0}}' where id='72000000-0000-0000-0000-00000000000a'$q$, 1);
 rollback;
 reset role;

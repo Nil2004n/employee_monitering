@@ -146,8 +146,8 @@ class ActivitySyncTest {
         uploaderSharing().upload(null);
         Map<String, Object> w = Json.obj(Json.parse(fake.activityWindows.values().iterator().next()), "row");
         assertEquals(Set.of("id", "session_id", "tenant_id", "workspace_id", "employee_id", "device_id",
-                "window_start", "window_end", "partial", "end_reason", "idle_enabled", "apps_enabled", "active_ms",
-                "idle_ms", "unknown_ms", "unobserved_ms", "app_unknown_ms", "rateable_ms", "app_ms", "source",
+                "window_start", "window_end", "partial", "end_reason", "idle_enabled", "apps_enabled", "below_threshold_ms",
+                "idle_ms", "unknown_ms", "unobserved_ms", "app_unknown_ms", "fully_observed_ms", "app_ms", "source",
                 "source_state", "app_source", "app_source_state", "idle_threshold_ms", "sample_ms",
                 "activity_version", "updated_at"), w.keySet());
         String all = String.join("\n", fake.activityWindows.values());
@@ -162,7 +162,7 @@ class ActivitySyncTest {
         store(sid);
         String raw = new String(Files.readAllBytes(dir.resolve("telemetry").resolve(sid).resolve("activity.jsonl")),
                 StandardCharsets.ISO_8859_1);
-        assertFalse(raw.contains("activeMs") || raw.contains("firefox") || raw.contains("{"), "sealed, not plain JSON");
+        assertFalse(raw.contains("belowThresholdMs") || raw.contains("firefox") || raw.contains("{"), "sealed, not plain JSON");
         assertEquals(windows(sid).size(), evidence.activityWindows(sid).size(), "and it reads back");
     }
 

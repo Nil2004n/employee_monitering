@@ -19,8 +19,9 @@ import java.util.UUID;
  *   <li>A reading covers the time since the previous reading (or the interval start), at most
  *       {@code 2.5 x sampleMs}. Anything longer, such as a suspend, is NOT attributed to anything: it stays
  *       unknown (unobserved). A reading is never extended over a gap.</li>
- *   <li>Idle: a reading with the idle counter at or above the threshold is IDLE, otherwise ACTIVE. Quiet time
- *       before the threshold counts as active; this is a convention, not a measure of effort.</li>
+ *   <li>Idle: a reading with the idle counter at or above the threshold is IDLE, otherwise BELOW-THRESHOLD (input
+ *       occurred within the threshold). Quiet time before the threshold counts as below-threshold; this is a
+ *       convention, not a measure of effort or of how much input occurred.</li>
  *   <li>Idle source unsupported, denied or failed: the span is UNKNOWN, never idle.</li>
  *   <li>Apps: the foreground application id is attributed to the same span, split by that span's idle
  *       class. An unreadable foreground app is app-unknown time.</li>

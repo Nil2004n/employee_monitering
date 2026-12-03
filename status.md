@@ -88,18 +88,28 @@ Contract: `supabase/ACTIVITY_CONTRACT.md` (`activity/2`). The JavaFX window has 
 **Not started:** F2 browser domains, F5 category policy and rating, F6 screenshot completion. No rating, category
 or score exists anywhere in the code. Decisions: 5-minute default idle threshold; input recency = share of observed
 time below the threshold (no input counts, no native hook); gaps and failed sources are unknown, never idle;
-application names `named` by default with an `allowlist` option (stored as `OTHER` before persistence).
-- **Local tests (this machine, Linux):** 231 Maven tests, 0 failures (186 existing + 45 new: engine, idle and
-  app sources, worker with a fake clock, mock-server upload, and the real agent daemon with a scripted idle
-  command). Local PostgreSQL 18 policy tests: 125 PASS, 11 EDIT, 3 LIMIT on both local builds (previously
-  99/9/3). These are mocked or local, **not live**.
-- **Synthetic X11 demonstration (Xvfb + `xfwm4`, two real windows with secret-looking titles, `xdotool` input):**
-  real `xprop` foreground ids (`editorapp`, then `browserapp`) attributed per window and split by idle class;
-  input recency fell from 1.00 to 0.06 as the idle counter crossed the 8 s demo threshold; when both sources lost
-  the display the time became unknown (never idle) and a gap stayed unobserved; the window titles
-  (`SECRET-TITLE...`, `PRIVATE-DOC.pdf`) never appeared in any output. Caveats: `xprintidle` is **not installed**,
-  so idle came from a stand-in helper with one persistent X connection (on Xvfb each new client connection resets
-  the idle timer, so a per-sample `xprintidle` spawn was not demonstrated); no real keyboard or pointer was used.
+application names default to `allowlist` (unlisted ids become `OTHER` before storage, upload and diagnostics); `named` is an explicit opt-in whose disclosure and consent are version-matched.
+- **Local tests (this machine, Linux):** 235 Maven tests, 0 failures (186 existing + 49 new). Local PostgreSQL 18
+  policy tests: 125 PASS, 11 EDIT, 3 LIMIT on both local builds. These are mocked or local, **not live**.
+- **Naming and schema reconciliation (follow-up checkpoint):** the default is `allowlist`; the apps consent version
+  encodes the mode and a checksum of the approved list, so switching to `named` or editing the list asks again
+  (unit tests). Columns were renamed so below-threshold time is not mistaken for input: `below_threshold_ms`,
+  `idle_ms`, `fully_observed_ms` (was `rateable_ms`), input recency = `below_threshold_share`; `activity/2` contract,
+  migration, payload tests and SQL tests were changed together.
+- **Idle provider verified (exact binary):** real `xprintidle` 0.3.0-1 (fetched with `apt-get download`, extracted
+  without installing), a new process per sample, on the real Xorg session of this machine (display `:0.0`, XFCE):
+  idle rose by ~2004 ms per 2 s sample, crossed a threshold set 9 s above the starting value, and fell to 6 ms after a
+  synthetic 1-pixel pointer move that was restored. On **Xvfb** the real binary reads ~1970 ms every time (each new
+  connection resets the timer), so Xvfb cannot test per-sample providers; earlier Xvfb idle demos used a persistent
+  stand-in and are not evidence for `xprintidle`.
+- **JavaFX controls verified on a synthetic desktop (Xvfb + `xfwm4`, real window; scripted idle command; xdotool
+  clicks):** two separate buttons and dialogs (no combined toggle). Activity: Cancel left no consent file, OK
+  created it; Applications: the allowlist disclosure named `editorapp`, OK enabled it mid-session, the toggle then
+  disabled it. Stored windows showed no application data before the application consent (a new interval started at
+  consent), the unapproved window class stored only as `OTHER`, the break gap unrecorded, and no title or unlisted
+  name in storage. The idle values on that desktop were scripted, not a real device.
+- **Synthetic X11 demonstration earlier (Xvfb + `xfwm4`, real windows):** real `xprop` foreground ids attributed per
+  window; sources losing the display produced unknown, not idle; titles never appeared.
 - **Overhead (short synthetic observation, not a benchmark):** about 4 ms of agent-thread CPU per 2 s sample
   (three short child processes), roughly 0.2 % of one core.
 - **Not demonstrated:** GNOME IdleMonitor, any Wayland desktop, Windows, macOS, a live upload (migration not

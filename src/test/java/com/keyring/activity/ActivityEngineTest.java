@@ -36,24 +36,24 @@ class ActivityEngineTest {
     @Test
     void belowTheThresholdIsActiveAtOrAboveIsIdleAndRecencyIsTheObservedShare() {
         ActivityWindow act = run(idleOnly(T0), T0 + S, T0 + MIN, IdleSource.Reading.ok(500), null).get(0);
-        assertEquals(MIN, act.activeMs());
+        assertEquals(MIN, act.belowThresholdMs());
         assertEquals(0, act.idleMs());
-        assertEquals(1.0, act.inputRecencyShare());
+        assertEquals(1.0, act.belowThresholdShare());
         ActivityWindow idle = run(idleOnly(T0), T0 + S, T0 + MIN, IdleSource.Reading.ok(TH), null).get(0);
         assertEquals(MIN, idle.idleMs());
-        assertEquals(0.0, idle.inputRecencyShare());
+        assertEquals(0.0, idle.belowThresholdShare());
         // half and half
         ActivityEngine e = idleOnly(T0);
         run(e, T0 + S, T0 + 30_000, IdleSource.Reading.ok(10), null);
         List<ActivityWindow> w = run(e, T0 + 32_000, T0 + MIN, IdleSource.Reading.ok(TH + 1), null);
-        assertEquals(0.5, w.get(0).inputRecencyShare(), 0.001);
+        assertEquals(0.5, w.get(0).belowThresholdShare(), 0.001);
     }
 
     @Test
     void nothingObservedHasNoRecencyShareRatherThanZero() {
         ActivityWindow w = run(idleOnly(T0), T0 + S, T0 + MIN,
                 IdleSource.Reading.of(IdleSource.State.FAILED, "x"), null).get(0);
-        assertNull(w.inputRecencyShare());
+        assertNull(w.belowThresholdShare());
     }
 
     @Test
@@ -61,7 +61,7 @@ class ActivityEngineTest {
         for (IdleSource.State st : List.of(IdleSource.State.UNSUPPORTED, IdleSource.State.DENIED, IdleSource.State.FAILED)) {
             ActivityWindow w = run(idleOnly(T0), T0 + S, T0 + MIN, IdleSource.Reading.of(st, "x"), null).get(0);
             assertEquals(0, w.idleMs(), st.name());
-            assertEquals(0, w.activeMs(), st.name());
+            assertEquals(0, w.belowThresholdMs(), st.name());
             assertEquals(MIN, w.unknownMs(), st.name());
             assertEquals(st.name().toLowerCase(), w.sourceState());
             assertEquals(0, w.coverage());
@@ -74,7 +74,7 @@ class ActivityEngineTest {
         run(e, T0 + S, T0 + 20_000, IdleSource.Reading.ok(100), null);
         e.sample(T0 + 50_000, T0 + 50_000, IdleSource.Reading.ok(400_000), null); // 30 s suspend
         ActivityWindow a = e.finalizeEnded(T0 + MIN).get(0);
-        assertEquals(25_000, a.activeMs() + a.idleMs() + a.unknownMs(), "20 s plus one capped span, not the 30 s gap");
+        assertEquals(25_000, a.belowThresholdMs() + a.idleMs() + a.unknownMs(), "20 s plus one capped span, not the 30 s gap");
         assertEquals(MIN - 25_000, a.unobservedMs(), "the rest is unknown (unobserved)");
     }
 
@@ -88,8 +88,8 @@ class ActivityEngineTest {
         assertArrayEquals(new long[] {30_000, 0, 0}, a.apps().get("firefox"));
         assertArrayEquals(new long[] {0, 30_000, 0}, a.apps().get("code"));
         long appTotal = a.apps().values().stream().mapToLong(v -> v[0] + v[1] + v[2]).sum();
-        assertEquals(a.activeMs() + a.idleMs(), appTotal, "app time refines the same spans; it never adds time");
-        assertEquals(MIN, a.rateableMs());
+        assertEquals(a.belowThresholdMs() + a.idleMs(), appTotal, "app time refines the same spans; it never adds time");
+        assertEquals(MIN, a.fullyObservedMs());
     }
 
     @Test
@@ -98,8 +98,8 @@ class ActivityEngineTest {
                 AppSource.Reading.of(IdleSource.State.UNSUPPORTED, "no wm")).get(0);
         assertTrue(w.apps().isEmpty());
         assertEquals(MIN, w.appUnknownMs());
-        assertEquals(MIN, w.activeMs(), "idle accounting is independent");
-        assertEquals(0, w.rateableMs(), "not every enabled signal was read");
+        assertEquals(MIN, w.belowThresholdMs(), "idle accounting is independent");
+        assertEquals(0, w.fullyObservedMs(), "not every enabled signal was read");
         assertEquals("unsupported", w.appSourceState());
     }
 
@@ -113,7 +113,7 @@ class ActivityEngineTest {
     void appsAloneAreUnclassifiedAndIdleAccountingStaysOff() {
         ActivityEngine e = new ActivityEngine("s1", T0, MIN, TH, S, "off", "xprop", false, true);
         ActivityWindow w = run(e, T0 + S, T0 + MIN, null, FF).get(0);
-        assertEquals(0, w.activeMs() + w.idleMs() + w.unknownMs());
+        assertEquals(0, w.belowThresholdMs() + w.idleMs() + w.unknownMs());
         assertEquals("off", w.sourceState());
         assertArrayEquals(new long[] {0, 0, MIN}, w.apps().get("firefox"));
         assertEquals(0, w.unobservedMs());
@@ -136,7 +136,7 @@ class ActivityEngineTest {
     void nothingBeforeTheIntervalStartIsAttributed() {
         ActivityWindow w = run(idleOnly(T0 + 30_000), T0 + 32_000, T0 + MIN, IdleSource.Reading.ok(10), null).get(0);
         assertEquals(T0 + 30_000, w.startMs());
-        assertEquals(30_000, w.activeMs());
+        assertEquals(30_000, w.belowThresholdMs());
         assertTrue(w.partial(), "started mid-minute");
     }
 
@@ -166,7 +166,7 @@ class ActivityEngineTest {
         ActivityWindow back = ActivityWindow.fromJson(w.toJson());
         assertEquals(w.toJson(), back.toJson());
         assertEquals(java.util.Set.of("id", "sessionId", "start", "end", "partial", "endReason", "idleEnabled",
-                "appsEnabled", "activeMs", "idleMs", "unknownMs", "appUnknownMs", "rateableMs", "apps", "sourceState",
+                "appsEnabled", "belowThresholdMs", "idleMs", "unknownMs", "appUnknownMs", "fullyObservedMs", "apps", "sourceState",
                 "source", "appSourceState", "appSource", "idleThresholdMs", "sampleMs", "version"),
                 com.keyring.auth.Json.obj(com.keyring.auth.Json.parse(w.toJson()), "w").keySet());
     }

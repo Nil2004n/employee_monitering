@@ -110,7 +110,7 @@ class ActivityWorkerTest {
         store = new SessionStore(dir);
         agent = new AgentService(store);
         settings = ActivitySettings.idle(dir);
-        appSettings = ActivitySettings.apps(dir);
+        appSettings = ActivitySettings.apps(dir, "named", Set.of());
         sink = new MemStore();
         idle = new FakeIdle();
         app = new FakeApp();
@@ -185,7 +185,7 @@ class ActivityWorkerTest {
         worker.finalizeSession(agent.clockOut());
         long measured = 0;
         for (ActivityWindow w : sink.records(sid)) {
-            measured += w.activeMs() + w.idleMs() + w.unknownMs();
+            measured += w.belowThresholdMs() + w.idleMs() + w.unknownMs();
         }
         assertTrue(measured <= 40_000, "about 15 sampled seconds before and after, none from the break: " + measured);
     }
@@ -215,7 +215,7 @@ class ActivityWorkerTest {
         assertEquals("DEGRADED", worker.status().get("state"));
         for (ActivityWindow w : sink.records(sid)) {
             assertEquals(0, w.idleMs());
-            assertEquals(0, w.activeMs());
+            assertEquals(0, w.belowThresholdMs());
             assertEquals("unsupported", w.sourceState());
                     }
         assertFalse(sink.records(sid).isEmpty());
@@ -297,7 +297,7 @@ class ActivityWorkerTest {
         for (ActivityWindow w : sink.records(sid)) {
             assertEquals(false, w.idleEnabled());
             assertEquals("off", w.sourceState());
-            assertEquals(0, w.activeMs() + w.idleMs() + w.unknownMs());
+            assertEquals(0, w.belowThresholdMs() + w.idleMs() + w.unknownMs());
             assertTrue(w.apps().containsKey("firefox"));
         }
         assertFalse(sink.records(sid).isEmpty());
@@ -356,7 +356,7 @@ class ActivityWorkerTest {
         for (ActivityWindow w : sink.records(sid)) {
             assertTrue(w.apps().isEmpty());
             assertEquals("unsupported", w.appSourceState());
-            assertTrue(w.activeMs() > 0 || w.partial());
+            assertTrue(w.belowThresholdMs() > 0 || w.partial());
         }
     }
 

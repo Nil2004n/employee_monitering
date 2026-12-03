@@ -100,7 +100,7 @@ class AgentActivityTest {
 
             assertTrue(c.call("clock-in", Map.of("workspace", "TEST-WS")).ok());
             String sid = (String) c.call("status").data().get("sessionId");
-            await("active", () -> "active".equals(field(c, "current")));
+            await("below threshold", () -> "below-threshold".equals(field(c, "current")));
             Files.writeString(value, "45000"); // no input for 45 s, threshold 30 s
             await("idle", () -> "idle".equals(field(c, "current")));
             Files.writeString(value, "FAIL");  // the source stops working: unknown, never idle
@@ -113,7 +113,7 @@ class AgentActivityTest {
             assertTrue(String.valueOf(field(c, "reason")).contains("break"));
             assertTrue(c.call("resume").ok());
             Files.writeString(value, "100");
-            await("active again", () -> "active".equals(field(c, "current")));
+            await("below threshold again", () -> "below-threshold".equals(field(c, "current")));
 
             assertTrue(c.call("clock-out").ok());
             EvidenceStore store = new EvidenceStore(profile);
@@ -122,10 +122,10 @@ class AgentActivityTest {
                 windows.add(ActivityWindow.fromJson(j));
             }
             assertFalse(windows.isEmpty(), "the last windows exist before clock-out returns");
-            assertTrue(windows.stream().anyMatch(w -> w.activeMs() > 0));
+            assertTrue(windows.stream().anyMatch(w -> w.belowThresholdMs() > 0));
             assertTrue(windows.stream().anyMatch(w -> w.idleMs() > 0), "the 45 s reading counted as idle");
             assertTrue(windows.stream().anyMatch(w -> w.unknownMs() > 0), "the failing source is unknown");
-            assertTrue(windows.stream().allMatch(w -> w.activeMs() + w.idleMs() + w.unknownMs() <= w.lengthMs() + 1500));
+            assertTrue(windows.stream().allMatch(w -> w.belowThresholdMs() + w.idleMs() + w.unknownMs() <= w.lengthMs() + 1500));
             assertTrue(windows.stream().anyMatch(w -> "break".equals(w.endReason()) || (w.endReason() != null
                     && w.endReason().contains("break"))), "the break closed a partial window");
             await("measuring to stop", () -> "WAITING".equals(field(c, "state")));

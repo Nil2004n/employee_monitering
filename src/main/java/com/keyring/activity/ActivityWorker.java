@@ -203,7 +203,7 @@ public final class ActivityWorker implements AutoCloseable {
             if (r != null) {
                 sourceState = r.state().name().toLowerCase();
                 sourceDetail = r.detail();
-                lastClass = r.state() != IdleSource.State.OK ? "unknown" : r.idleMs() >= thresholdMs ? "idle" : "active";
+                lastClass = r.state() != IdleSource.State.OK ? "unknown" : r.idleMs() >= thresholdMs ? "idle" : "below-threshold";
             } else {
                 lastClass = null;
             }

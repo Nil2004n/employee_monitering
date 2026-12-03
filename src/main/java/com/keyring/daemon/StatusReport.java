@@ -311,7 +311,7 @@ public final class StatusReport {
             line(out, "activity monitoring", "ON - source " + a.get("source") + " (" + a.get("sourceState")
                     + (a.get("sourceDetail") == null ? "" : ": " + a.get("sourceDetail")) + ")");
             line(out, "  now", (a.get("current") == null ? "not measuring" : String.valueOf(a.get("current")))
-                    + " (idle at " + a.get("idleThresholdSec") + " s or more since the last input)");
+                    + " (below-threshold = input within the last " + a.get("idleThresholdSec") + " s; idle = longer)");
         } else {
             line(out, "activity monitoring", "OFF (enable: keyring activity on)");
         }

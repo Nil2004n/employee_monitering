@@ -24,7 +24,6 @@ import java.util.TreeSet;
 public final class ActivitySettings {
     public static final String DISCLOSURE_VERSION = "work-activity/2";
     public static final String FEATURE_IDLE = "idle";
-    public static final String APPS_DISCLOSURE_VERSION = "app-usage/1";
     public static final String FEATURE_APPS = "apps";
 
     public record State(boolean enabled, long enabledAtMs, Set<String> features, String disclosure) {
@@ -44,8 +43,21 @@ public final class ActivitySettings {
     }
 
     /** Consent for foreground application usage (separate from idle time). */
-    public static ActivitySettings apps(Path home) {
-        return new ActivitySettings(home.resolve("apps.json"), FEATURE_APPS, APPS_DISCLOSURE_VERSION);
+    public static ActivitySettings apps(Path home, String mode, Set<String> approved) {
+        return new ActivitySettings(home.resolve("apps.json"), FEATURE_APPS, appsVersion(mode, approved));
+    }
+
+    /**
+     * The disclosure version for the CURRENT naming configuration. Consent is valid only for exactly this
+     * version, so switching to {@code named}, or changing the approved list, asks again with the matching text.
+     */
+    public static String appsVersion(String mode, Set<String> approved) {
+        if (!"allowlist".equals(mode)) {
+            return "app-usage/2:named";
+        }
+        java.util.zip.CRC32 crc = new java.util.zip.CRC32();
+        crc.update(String.join(",", new TreeSet<>(approved)).getBytes(StandardCharsets.UTF_8));
+        return "app-usage/2:allowlist:" + Long.toHexString(crc.getValue());
     }
 
     public ActivitySettings(Path file, String feature, String version) {
@@ -104,12 +116,13 @@ public final class ActivitySettings {
         return "Activity monitoring measures, ONLY while a work session is RUNNING, how recently you used the\n"
                 + "keyboard or pointer. It is not active before you enable it, during breaks, or after clock-out,\n"
                 + "and nothing is back-filled. A break is never counted as idle time.\n\n"
-                + "Collected, per minute: seconds ACTIVE (less than " + idleThresholdSec + " seconds since the last input),\n"
-                + "seconds IDLE (" + idleThresholdSec + " seconds or more since the last input) and seconds UNKNOWN (the\n"
+                + "Collected, per minute: seconds BELOW the idle threshold (less than " + idleThresholdSec + " seconds since the\n"
+                + "last input), seconds IDLE (" + idleThresholdSec + " seconds or more since the last input) and seconds UNKNOWN (the\n"
                 + "idle-time source could not be read, or no reading was taken). The only input signal read is\n"
                 + "\"time since the last input\" from " + idleSourceName + ".\n\n"
-                + "The result is input recency: the share of observed time below the idle threshold. It is not a\n"
-                + "count of inputs and not a measure of work. NOT collected: which keys, what you typed, clipboard,\n"
+                + "The result is input recency: the share of observed time below the idle threshold. Time below the\n"
+                + "threshold means some input happened within the last " + idleThresholdSec + " seconds; it does not say how much\n"
+                + "input there was. It is not a count of inputs and not a measure of work. NOT collected: which keys, what you typed, clipboard,\n"
                 + "passwords, pointer positions or paths, application or window names, web addresses, page or screen\n"
                 + "contents. No input events are counted or logged.\n\n"
                 + "Unsupported, denied or failed sources are reported as unknown, never as idleness. Idle time is not\n"
@@ -126,10 +139,11 @@ public final class ActivitySettings {
                 + "clock-out, and nothing is back-filled.\n\n"
                 + "Collected: a normalized application id (for example \"firefox\") read from " + appSourceName + ",\n"
                 + (list ? "but ONLY for applications you listed in activity.approved-apps ("
-                + (approved.isEmpty() ? "none listed" : String.join(", ", new TreeSet<>(approved)))
-                + "); every other application is recorded as OTHER.\n"
-                : "for every application that is in the foreground. To record only applications you choose,\n"
-                + "set activity.app-names=allowlist and list them in activity.approved-apps.\n")
+                + (approved.isEmpty() ? "none listed, so every application is recorded as OTHER" : String.join(", ", new TreeSet<>(approved)))
+                + "); every other application is recorded as OTHER before anything is stored or sent.\n"
+                : "for EVERY application that is in the foreground (activity.app-names=named). This names each\n"
+                + "application you use, including personal ones. To record only applications you choose, set\n"
+                + "activity.app-names=allowlist (the default) and list them in activity.approved-apps.\n")
                 + "NOT collected: window titles, file names, document names, command-line arguments, paths, web\n"
                 + "addresses, page or screen contents, keystrokes, clipboard, passwords.\n\n"
                 + "If the foreground application cannot be read, that time is reported as unknown. Results stay\n"

@@ -133,7 +133,7 @@ public final class AgentDaemon implements AutoCloseable {
                         cfg == null ? null : cfg.idleCommand(), com.keyring.activity.IdleSources.processRunner()),
                 () -> com.keyring.activity.AppSources.detect(System.getProperty("os.name", ""), System.getenv(),
                         com.keyring.activity.IdleSources.processRunner()),
-                cfg == null ? "named" : cfg.appNames(), cfg == null ? java.util.Set.of() : cfg.activityApps(),
+                cfg == null ? "allowlist" : cfg.appNames(), cfg == null ? java.util.Set.of() : cfg.activityApps(),
                 s -> ctx.collectionBinding(s).bound(), thresholdSec * 1000L, sampleSec * 1000L,
                 cfg == null ? 256L * 1024 * 1024 : cfg.maxStoreBytes(),
                 System::currentTimeMillis, System::nanoTime);
@@ -377,12 +377,12 @@ public final class AgentDaemon implements AutoCloseable {
             case "apps-disclosure": {
                 Map<String, Object> d = new LinkedHashMap<>();
                 d.put("text", appsDisclosure(ctx.config()));
-                d.put("version", com.keyring.activity.ActivitySettings.APPS_DISCLOSURE_VERSION);
+                d.put("version", ctx.apps().version());
                 return ok("disclosure", d);
             }
             case "apps-set": {
                 if (Boolean.TRUE.equals(req.get("enabled"))) {
-                    if (!com.keyring.activity.ActivitySettings.APPS_DISCLOSURE_VERSION.equals(Json.str(req, "disclosure"))) {
+                    if (!ctx.apps().version().equals(Json.str(req, "disclosure"))) {
                         return fail(2, "application monitoring is enabled only after its disclosure is shown "
                                 + "and accepted (keyring apps on)");
                     }
@@ -543,7 +543,7 @@ public final class AgentDaemon implements AutoCloseable {
     public static String appsDisclosureFor(com.keyring.auth.SupabaseConfig cfg) {
         com.keyring.activity.AppSource src = com.keyring.activity.AppSources.detect(
                 System.getProperty("os.name", ""), System.getenv(), com.keyring.activity.IdleSources.processRunner());
-        return com.keyring.activity.ActivitySettings.appsDisclosure(src.name(), cfg == null ? "named" : cfg.appNames(),
+        return com.keyring.activity.ActivitySettings.appsDisclosure(src.name(), cfg == null ? "allowlist" : cfg.appNames(),
                 cfg == null ? java.util.Set.of() : cfg.activityApps());
     }
 
