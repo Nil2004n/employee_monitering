@@ -120,3 +120,17 @@ Closure record for the analysis verification: the agent and test processes were 
 test keyring session and the Xvfb display created for it were terminated; the temporary plaintext credential
 files were deleted; all database rows above remain; this verification created no Storage objects (the
 Storage objects listed earlier in this file belong to earlier runs and were not touched).
+
+## Added by Phase A (2026-12-03; kept, not deleted) — full inventory in `PHASE_A_VERIFICATION_20261203.md`
+Synthetic, `example.com`. Migration `20261203105755` created the tables `activity_windows` and `activity_ratings`.
+Passwords were generated locally, stored only as bcrypt hashes, and the plaintext files were deleted; no existing
+password was changed. Users F `f0000000-0000-4000-8000-000000000001`, G `f1000000-0000-4000-8000-000000000001`,
+H `f2000000-0000-4000-8000-000000000001` (`xyz-live-f@`, `-g@`, `-h@`); identities `0ecbccb5-9c2d-4aff-b9bb-49b3773943ae`,
+`0f5c07d7-9517-42cd-b3e6-a440b4c72662`, `67f7f1b9-6318-4506-974d-551f1195e7b0`; tenants `f0000000-…0002` (F and G) and
+`f2000000-…0002` (H); workspaces `f0000000-…0003` (`ACT-WS`) and `f2000000-…0003` (`ACT-WS-X`); employees
+`f0000000-…0004`, `f1000000-…0004`, `f2000000-…0004`; 3 workspace_members; devices `e9abea19-e2fb-4393-ad28-fb937d010ad7`
+(`synthetic-f`), `f1000000-…0005`, `f2000000-…0005`; sessions `0fc2d394-31f5-4fc9-ab02-f430a07e182f`,
+`9f3965fb-c96e-46c8-8b03-42b73592747a`, `f1000000-…0006`, `f2000000-…0006`; 6 events, 36 telemetry rows, 13 observations (all F's);
+9 activity windows; 4 activity ratings. Totals now: 9 users, 7 devices, 9 sessions, 22 events, 81 telemetry, 17 observations,
+8 screenshots, 8 Storage objects, 2 analysis windows, 3 findings, 9 activity windows, 4 activity ratings.
+Cleanup of this set is a separate approval, scoped to these IDs (Storage objects through the Storage API, if any appear).

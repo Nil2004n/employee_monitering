@@ -1,6 +1,6 @@
 # Work-activity evidence: application usage, idle time and input recency (Phase 2B-1 first slice)
 
-Version `activity/3` (column names distinguish below-threshold time from actual input). Migration `20261203000000_activity_windows.sql`
+Version `activity/3` (column names distinguish below-threshold time from actual input). Migration `20261203105755_activity_windows.sql (applied 2026-12-03; formerly 20261203000000)`
 (**prepared locally, NOT applied**; applying needs explicit approval). Covers F1 (foreground application),
 F2 (browser domains, Chromium), F3 (idle time) and F4 (input recency). Not yet implemented: F5 (category policy and
 rating), F6 (screenshot completion). This contract does not change what `ANALYSIS_CONTRACT.md` findings mean.

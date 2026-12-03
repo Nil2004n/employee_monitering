@@ -1,4 +1,4 @@
-# Preflight for approval: `20261203000000_activity_windows.sql` (NOT applied, nothing run remotely)
+# Preflight for approval: `20261203105755_activity_windows.sql (applied 2026-12-03; formerly 20261203000000)` (NOT applied, nothing run remotely)
 
 This is a request for approval, not a record of a change. Nothing in this file was executed against the project;
 `supabase db push` was not run; no fixture was created and no live policy was changed.

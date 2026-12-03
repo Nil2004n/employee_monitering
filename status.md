@@ -199,6 +199,15 @@ Maven 281 tests, Node 5, local SQL 202 PASS / 13 EDIT / 5 LIMIT. The two-session
 (local only; remote not checked) and housekeeping: `supabase/CLOCKIN_EVENTS_FIX.md`. The Phase A packet is revision 3
 and awaits fresh approval. This fix is kept out of any workspace or Phase 3 change set.
 
+### Phase A live verification (2026-12-03; project `peicgddznzeumuftieok`; synthetic data)
+Applied migration **`20261203105755_activity_windows`** (PostgreSQL 17.12; post-apply checks passed), created fixtures F/G/H, ran
+the packaged agent (fix `b9a9ea3`, hostname `synthetic-f` via a private UTS namespace, private keyring, screenshots off, one profile,
+two sessions): one **rated** (74.979) and one **insufficient** result, equal to an independent recompute; replay of session 2
+left session 1 and all event ids/bindings unchanged; 50 anonymous/same-workspace/cross-tenant attempts, 0 unauthorized
+successes, targets unchanged; owner edits and 10 constraint rejections reported separately. Not exercised: domains via Chromium
+live, Phase B screenshots, Storage, historical audit. Record: `supabase/PHASE_A_VERIFICATION_20261203.md`. The privacy,
+consent, retention and local-law review remains unresolved.
+
 ### What is verified, by layer (kept separate, not summed; none re-run on 2026-12-03)
 - **Local, real machine, Linux/X11:** agent, CLI and JavaFX client, recovery, encryption, journal monitoring
   with real `journalctl` and a synthetic desktop (details above).

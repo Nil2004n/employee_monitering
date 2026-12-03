@@ -1,5 +1,5 @@
 -- Work-activity windows (Phase 2B-1: F1 application usage, F3 idle time, F4 input recency): per-minute aggregates.
--- PREPARED LOCALLY, NOT APPLIED. Applying needs explicit approval. Rename to the applied version when applied.
+-- APPLIED to project peicgddznzeumuftieok on 2026-12-03 as version 20261203105755 (file renamed from 20261203000000; content unchanged).
 --
 -- No input content exists in this table by design: durations, normalized application ids and source states only.
 -- OPTION B HARDENING (still unapplied): the JSON columns are validated for structure, not just size: container type,

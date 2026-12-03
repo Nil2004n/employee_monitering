@@ -1,7 +1,7 @@
 # Activity-based rating (Phase 2B-1 F5)
 
 Version `activity-rating/1`. Table `activity_ratings` is in the **prepared, unapplied** migration
-`20261203000000_activity_windows.sql`. It exercises the contract with **versioned synthetic policies**; there is no
+`20261203105755_activity_windows.sql (applied 2026-12-03; formerly 20261203000000)`. It exercises the contract with **versioned synthetic policies**; there is no
 manager policy editor and no way for an employee to publish a rule to a workspace.
 
 ## What it is, and is not

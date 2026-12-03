@@ -1,3 +1,5 @@
+> **EXECUTED 2026-12-03 (Phase A only): see `PHASE_A_VERIFICATION_20261203.md`.** The text below is the approved plan as written.
+
 # Phase 2B live-verification approval packet, revision 3 (Option B + clock-in fix; prepared 2026-12-03; **nothing in it has been executed remotely**)
 
 **Revision 3 (this file, after fix commit `b9a9ea3`).** The approved step-0 dry run of revision 2 found a product defect (a
