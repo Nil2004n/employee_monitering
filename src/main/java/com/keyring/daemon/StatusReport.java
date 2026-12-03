@@ -96,7 +96,8 @@ public final class StatusReport {
         }
         com.keyring.analysis.MonitoringSettings.State monitoring = ctx.monitoring().load();
         m.put("monitoringEnabled", monitoring.enabled());
-        m.put("activityEnabled", ctx.activity().load().allows(com.keyring.activity.ActivitySettings.FEATURE_IDLE));
+        m.put("activityEnabled", ctx.activity().allowed());
+        m.put("appsEnabled", ctx.apps().allowed());
         evidence(ctx, s, m);
         uploads(ctx, s, m);
         return m;
@@ -293,30 +294,38 @@ public final class StatusReport {
         return out.toString();
     }
 
-    /** Just the work-activity part of the status (for "keyring activity"). */
+    /** Just the work-activity part of the status (for "keyring activity" and "keyring apps"). */
     @SuppressWarnings("unchecked")
     public static String renderActivity(Map<String, Object> m) {
         StringBuilder out = new StringBuilder();
-        boolean enabled = Boolean.TRUE.equals(m.get("activityEnabled"));
+        boolean idleOn = Boolean.TRUE.equals(m.get("activityEnabled"));
+        boolean appsOn = Boolean.TRUE.equals(m.get("appsEnabled"));
         if (!(m.get("activity") instanceof Map<?, ?> raw)) {
-            line(out, "activity monitoring", (enabled ? "ON, but the agent is not running"
-                    : "OFF (enable: keyring activity on)"));
+            line(out, "activity monitoring", idleOn ? "ON, but the agent is not running" : "OFF (enable: keyring activity on)");
+            line(out, "application monitoring", appsOn ? "ON, but the agent is not running" : "OFF (enable: keyring apps on)");
             return out.toString();
         }
         Map<String, Object> a = (Map<String, Object>) raw;
-        boolean on = Boolean.TRUE.equals(a.get("enabled"));
-        line(out, "activity monitoring", (on ? "ON" : "OFF (enable: keyring activity on)") + " - "
-                + a.get("state") + ", " + a.get("reason"));
-        if (on) {
-            line(out, "  source", a.get("source") + " (" + a.get("sourceState")
+        line(out, "worker", a.get("state") + ", " + a.get("reason"));
+        if (Boolean.TRUE.equals(a.get("enabled"))) {
+            line(out, "activity monitoring", "ON - source " + a.get("source") + " (" + a.get("sourceState")
                     + (a.get("sourceDetail") == null ? "" : ": " + a.get("sourceDetail")) + ")");
             line(out, "  now", (a.get("current") == null ? "not measuring" : String.valueOf(a.get("current")))
-                    + " (idle after " + a.get("idleThresholdSec") + " s without input)");
-            line(out, "  windows", a.get("windowsFinalized") + " stored, " + a.get("droppedWindows") + " dropped"
-                    + (m.get("activityWindowsPending") == null ? ""
-                    : ", " + m.get("activityWindowsPending") + " waiting for upload"));
-            line(out, "  note", "unknown time is never counted as idle; results are device-reported, not tamper-proof");
+                    + " (idle at " + a.get("idleThresholdSec") + " s or more since the last input)");
+        } else {
+            line(out, "activity monitoring", "OFF (enable: keyring activity on)");
         }
+        if (Boolean.TRUE.equals(a.get("appsEnabled"))) {
+            line(out, "application monitoring", "ON - source " + a.get("appSource") + " (" + a.get("appSourceState")
+                    + (a.get("appSourceDetail") == null ? "" : ": " + a.get("appSourceDetail")) + ")");
+            line(out, "  foreground", a.get("currentApp") == null ? "not recording" : String.valueOf(a.get("currentApp")));
+        } else {
+            line(out, "application monitoring", "OFF (enable: keyring apps on)");
+        }
+        line(out, "windows", a.get("windowsFinalized") + " stored, " + a.get("droppedWindows") + " dropped"
+                + (m.get("activityWindowsPending") == null ? "" : ", " + m.get("activityWindowsPending") + " waiting for upload"));
+        line(out, "note", "unknown time is never counted as idle; input recency is not a count of inputs or a measure"
+                + " of work; results are device-reported, not tamper-proof");
         return out.toString();
     }
 

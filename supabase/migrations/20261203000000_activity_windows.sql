@@ -1,7 +1,8 @@
--- Work-activity windows (Phase 2B-1, F3/F4): per-minute aggregates of idle and input presence.
+-- Work-activity windows (Phase 2B-1: F1 application usage, F3 idle time, F4 input recency): per-minute aggregates.
 -- PREPARED LOCALLY, NOT APPLIED. Applying needs explicit approval. Rename to the applied version when applied.
 --
--- No input content exists in this table by design: durations, a coarse level and the source state only.
+-- No input content exists in this table by design: durations, normalized application ids and source states only.
+-- No window titles, paths, command lines or URLs. The application ids are bounded in count and size.
 -- Rows are written by the employee's own device with the employee's own sign-in and are NOT tamper-proof;
 -- the owner can edit their own rows. Same ownership model as analysis_windows: a row's session, employee,
 -- workspace, tenant and device must equal the session's own. No manager access (needs the Phase 3 role model).
@@ -17,14 +18,20 @@ create table if not exists activity_windows (
   window_end timestamptz not null,
   partial boolean not null default false,
   end_reason text check (char_length(end_reason) <= 120),
-  active_ms bigint not null check (active_ms >= 0),          -- observed, input-free time before the idle threshold counts as active
-  idle_ms bigint not null check (idle_ms >= 0),              -- observed, no input for the threshold or longer
-  unknown_ms bigint not null check (unknown_ms >= 0),        -- source unsupported, denied or failed: never idle
+  idle_enabled boolean not null,                              -- idle monitoring was on for this window
+  apps_enabled boolean not null,                              -- application monitoring was on for this window
+  active_ms bigint not null check (active_ms >= 0),          -- observed, idle counter below the threshold
+  idle_ms bigint not null check (idle_ms >= 0),              -- observed, idle counter at or above the threshold
+  unknown_ms bigint not null check (unknown_ms >= 0),        -- idle source unsupported, denied or failed: never idle
   unobserved_ms bigint not null check (unobserved_ms >= 0),  -- no reading at all (agent off, gap, suspend)
-  input_ms bigint not null check (input_ms >= 0),            -- subset of active_ms in which input was detected
-  activity_level text check (activity_level in ('none', 'low', 'moderate', 'high')), -- null = not enough coverage
+  app_unknown_ms bigint not null check (app_unknown_ms >= 0),-- foreground application could not be read
+  rateable_ms bigint not null check (rateable_ms >= 0),      -- every enabled signal was read successfully
+  app_ms jsonb not null default '{}'::jsonb                   -- {"<normalized app id>": {active_ms, idle_ms, unclassified_ms}}
+    check (jsonb_typeof(app_ms) = 'object' and octet_length(app_ms::text) <= 6000),
   source text not null check (char_length(source) <= 60),
-  source_state text not null check (source_state in ('ok', 'unsupported', 'denied', 'failed', 'mixed', 'none')),
+  source_state text not null check (source_state in ('ok', 'unsupported', 'denied', 'failed', 'mixed', 'none', 'off')),
+  app_source text not null check (char_length(app_source) <= 60),
+  app_source_state text not null check (app_source_state in ('ok', 'unsupported', 'denied', 'failed', 'mixed', 'none', 'off')),
   idle_threshold_ms bigint not null check (idle_threshold_ms between 1000 and 86400000),
   sample_ms bigint not null check (sample_ms between 100 and 600000),
   activity_version text not null check (char_length(activity_version) between 1 and 40),
@@ -32,7 +39,8 @@ create table if not exists activity_windows (
   updated_at timestamptz not null default now(),
   check (window_end >= window_start),
   check (active_ms + idle_ms + unknown_ms <= (extract(epoch from (window_end - window_start)) * 1000)::bigint + 1000),
-  check (input_ms <= active_ms)
+  check (app_unknown_ms <= (extract(epoch from (window_end - window_start)) * 1000)::bigint + 1000),
+  check (rateable_ms <= (extract(epoch from (window_end - window_start)) * 1000)::bigint + 1000)
 );
 
 create index if not exists activity_windows_session_start on activity_windows (session_id, window_start);

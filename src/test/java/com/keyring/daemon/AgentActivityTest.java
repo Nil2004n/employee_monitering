@@ -87,6 +87,13 @@ class AgentActivityTest {
             assertTrue(text.contains("ONLY while a work session is RUNNING"));
             assertTrue(text.contains("NOT collected") && text.contains("which keys"));
             assertTrue(text.contains("30 seconds"), "the configured threshold is disclosed");
+            // Application usage has its own disclosure and its own consent; activity consent does not cover it.
+            assertEquals(2, c.call("apps-set", Map.of("enabled", true)).code());
+            assertEquals(2, c.call("apps-set", Map.of("enabled", true, "disclosure", disc.data().get("version"))).code(),
+                    "the activity disclosure is not consent to application monitoring");
+            String appsText = (String) c.call("apps-disclosure").data().get("text");
+            assertTrue(appsText.contains("NOT collected: window titles"));
+            assertEquals(false, activity(c).get("appsEnabled"));
             assertTrue(c.call("activity-set", Map.of("enabled", true, "disclosure", disc.data().get("version"))).ok());
             assertEquals("WAITING", field(c, "state"), "enabled, but no session is running");
             assertNull(field(c, "current"));

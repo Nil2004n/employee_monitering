@@ -97,13 +97,22 @@ public final class AppContext {
     }
 
     private com.keyring.activity.ActivitySettings activity;
+    private com.keyring.activity.ActivitySettings apps;
 
-    /** The employee's choice about work-activity monitoring (off until explicitly enabled). */
+    /** The employee's choice about idle-time and input-recency monitoring (off until explicitly enabled). */
     public synchronized com.keyring.activity.ActivitySettings activity() {
         if (activity == null) {
-            activity = new com.keyring.activity.ActivitySettings(store.dir());
+            activity = com.keyring.activity.ActivitySettings.idle(store.dir());
         }
         return activity;
+    }
+
+    /** The employee's separate choice about foreground-application usage (off until explicitly enabled). */
+    public synchronized com.keyring.activity.ActivitySettings apps() {
+        if (apps == null) {
+            apps = com.keyring.activity.ActivitySettings.apps(store.dir());
+        }
+        return apps;
     }
 
     private void checkWorkspace(String workspaceCode) throws AgentException {

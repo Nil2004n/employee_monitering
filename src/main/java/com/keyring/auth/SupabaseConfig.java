@@ -38,6 +38,8 @@ public final class SupabaseConfig {
     private final int idleThresholdSec;
     private final int activitySampleSec;
     private final String idleCommand;
+    private final String appNames;
+    private final java.util.Set<String> activityApps;
     private final Path source;
 
     private SupabaseConfig(String url, String anonKey, boolean persistTokens,
@@ -45,7 +47,10 @@ public final class SupabaseConfig {
                            float shotQuality, long maxStoreBytes, int offlineMaxDays,
                            java.util.Set<String> collectors, java.util.Set<String> logSources,
                            java.util.Set<String> approvedApps, String journalctl,
-                           int idleThresholdSec, int activitySampleSec, String idleCommand, Path source) {
+                           int idleThresholdSec, int activitySampleSec, String idleCommand,
+                           String appNames, java.util.Set<String> activityApps, Path source) {
+        this.appNames = appNames;
+        this.activityApps = activityApps;
         this.idleThresholdSec = idleThresholdSec;
         this.activitySampleSec = activitySampleSec;
         this.idleCommand = idleCommand;
@@ -179,11 +184,31 @@ public final class SupabaseConfig {
         int idleThreshold = intProp(props, p, "activity.idle-threshold-sec", 300, 30, 3600);
         int activitySample = intProp(props, p, "activity.sample-sec", 2, 1, 30);
         String idleCommand = trim(props.getProperty("activity.idle-command"));
+        String appNames = trim(props.getProperty("activity.app-names"));
+        appNames = appNames == null ? "named" : appNames.toLowerCase();
+        if (!appNames.equals("named") && !appNames.equals("allowlist")) {
+            throw new ConfigException("activity.app-names must be named or allowlist in " + p + ".");
+        }
+        java.util.Set<String> activityApps = new java.util.LinkedHashSet<>();
+        String rawActivityApps = trim(props.getProperty("activity.approved-apps"));
+        if (rawActivityApps != null) {
+            for (String app : rawActivityApps.split(",")) {
+                String a = app.trim().toLowerCase();
+                if (a.isEmpty()) {
+                    continue;
+                }
+                if (!a.matches("[a-z0-9._-]{1,64}")) {
+                    throw new ConfigException("activity.approved-apps holds an invalid name in " + p + ".");
+                }
+                activityApps.add(a);
+            }
+        }
         return new SupabaseConfig(url, key, persist,
                 sampleSec, shotSec, display, quality, maxMb * 1024L * 1024L,
                 offlineDays, java.util.Set.copyOf(collectors), java.util.Set.copyOf(logSources),
                 java.util.Set.copyOf(apps), journalctl == null ? "journalctl" : journalctl,
-                idleThreshold, activitySample, idleCommand, p);
+                idleThreshold, activitySample, idleCommand, appNames,
+                java.util.Set.copyOf(activityApps), p);
     }
 
     private static int intProp(java.util.Properties props, Path p, String key,
@@ -247,5 +272,9 @@ public final class SupabaseConfig {
     public int activitySampleSec() { return activitySampleSec; }
     /** Optional replacement for the idle-time command (prints idle milliseconds); null = auto-detect. */
     public String idleCommand() { return idleCommand; }
+    /** {@code named} (default: every normalized foreground app id) or {@code allowlist} (listed ids, else OTHER). */
+    public String appNames() { return appNames; }
+    /** Application ids the employee allows to be named when {@code activity.app-names=allowlist}. */
+    public java.util.Set<String> activityApps() { return activityApps; }
     public Path source() { return source; }
 }

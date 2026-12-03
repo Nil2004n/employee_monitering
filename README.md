@@ -64,7 +64,8 @@ keyring resume
 keyring clock-out                   # local and immediate; upload follows automatically
 keyring recover                     # acknowledge an interruption
 keyring monitor [on|off|status]     # log monitoring (see Collection)
-keyring activity [on|off|status]    # idle time and input level (off until enabled; needs xprintidle on X11)
+keyring activity [on|off|status]    # idle time and input recency (off until enabled; needs xprintidle on X11)
+keyring apps [on|off|status]        # foreground application usage (off until enabled; needs xprop and an EWMH window manager)
 keyring findings                    # latest explainable results
 keyring upload [session-id]         # retry now
 keyring shots | keyring fetch-shot <id> [--out file]

@@ -81,28 +81,33 @@ below as increments land; nothing is verified on Windows, macOS or Wayland. Veri
 "Pending (not verified)" and is not a feature. The MAINTAIN/REFERENCES/TRIGGER grants on the 10 older tables
 remain a separate least-privilege follow-up, **not authorized**.
 
-### Phase 2B-1 increment 2: F3 idle time and F4 activity level (2026-12-03; Linux/X11, local only)
-Implemented in `activity/` (idle source, engine, consent, worker), wired into the agent, CLI (`keyring activity
-on|off|status`), evidence store, uploader and a prepared (NOT applied) migration. Contract:
-`supabase/ACTIVITY_CONTRACT.md`. The JavaFX window has no control for it yet (CLI only). F1, F2, F5 and F6 are
-not started. Decisions: external idle command (`xprintidle`, GNOME IdleMonitor), no native hook, no input event
-counts, Wayland other than GNOME reported unsupported (see the contract).
-- **Local tests (this machine, Linux):** 217 Maven tests, 0 failures (186 existing + 31 new: engine, sources,
-  worker with fake clock, mock-server upload, and the real agent daemon with a scripted idle command).
-  Local PostgreSQL 18 policy tests: 123 PASS, 11 EDIT, 3 LIMIT (was 99/9/3; +24 PASS and +2 EDIT for
-  `activity_windows`). These are mocked or local, **not live**.
-- **Synthetic X11 demonstration (Xvfb, `xdotool` input, real X idle counter via libXss):** active with input
-  graded `high`; the counter then crossed the 8 s demo threshold and time became idle with level `none`; when the
-  source failed that time became `unknown`, never idle; the closed window and a gap were reported as unobserved.
-  Two caveats: `xprintidle` is **not installed** here, so the demo used a stand-in helper with one persistent X
-  connection (on Xvfb each new client connection resets the idle timer, so a per-sample `xprintidle` spawn was
-  not demonstrated on any X server); and no real keyboard or pointer was involved.
-- **Overhead (short synthetic observation, not a benchmark):** about 3 ms of agent-thread CPU plus about 2 ms
-  for the child command per 2 s sample, roughly 0.2 % of one core; one extra helper process only while measuring.
+### Phase 2B-1 first slice: application usage, idle time and input recency (2026-12-03; Linux/X11, local only)
+Implemented in `activity/` and wired into the agent, CLI (`keyring activity on|off|status` and `keyring apps
+on|off|status`, two separate consents), evidence store, uploader and a prepared (**NOT applied**) migration.
+Contract: `supabase/ACTIVITY_CONTRACT.md` (`activity/2`). The JavaFX window has no control for it yet (CLI only).
+**Not started:** F2 browser domains, F5 category policy and rating, F6 screenshot completion. No rating, category
+or score exists anywhere in the code. Decisions: 5-minute default idle threshold; input recency = share of observed
+time below the threshold (no input counts, no native hook); gaps and failed sources are unknown, never idle;
+application names `named` by default with an `allowlist` option (stored as `OTHER` before persistence).
+- **Local tests (this machine, Linux):** 231 Maven tests, 0 failures (186 existing + 45 new: engine, idle and
+  app sources, worker with a fake clock, mock-server upload, and the real agent daemon with a scripted idle
+  command). Local PostgreSQL 18 policy tests: 125 PASS, 11 EDIT, 3 LIMIT on both local builds (previously
+  99/9/3). These are mocked or local, **not live**.
+- **Synthetic X11 demonstration (Xvfb + `xfwm4`, two real windows with secret-looking titles, `xdotool` input):**
+  real `xprop` foreground ids (`editorapp`, then `browserapp`) attributed per window and split by idle class;
+  input recency fell from 1.00 to 0.06 as the idle counter crossed the 8 s demo threshold; when both sources lost
+  the display the time became unknown (never idle) and a gap stayed unobserved; the window titles
+  (`SECRET-TITLE...`, `PRIVATE-DOC.pdf`) never appeared in any output. Caveats: `xprintidle` is **not installed**,
+  so idle came from a stand-in helper with one persistent X connection (on Xvfb each new client connection resets
+  the idle timer, so a per-sample `xprintidle` spawn was not demonstrated); no real keyboard or pointer was used.
+- **Overhead (short synthetic observation, not a benchmark):** about 4 ms of agent-thread CPU per 2 s sample
+  (three short child processes), roughly 0.2 % of one core.
 - **Not demonstrated:** GNOME IdleMonitor, any Wayland desktop, Windows, macOS, a live upload (migration not
-  applied), the real `xprintidle` binary.
-- **Uploaded fields:** listed in the contract; no input content exists in any of them.
-- **Pending approvals:** applying the migration, any live check, and any privilege change.
+  applied), the real `xprintidle` binary, a non-EWMH window manager.
+- **Uploaded fields:** listed in the contract; no input content or window title exists in any of them.
+- **Pending approvals:** applying the migration, any live check, any privilege change.
+- **What blocks Phase 3:** nothing here blocks 3a (workspace hub). Viewing these metrics (3b) needs the applied
+  migration, manager read policies and verified access checks first.
 
 ### What is verified, by layer (kept separate, not summed; none re-run on 2026-12-03)
 - **Local, real machine, Linux/X11:** agent, CLI and JavaFX client, recovery, encryption, journal monitoring

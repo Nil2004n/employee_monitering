@@ -384,8 +384,8 @@ public final class Uploader {
     }
 
     /**
-     * Uploads work-activity windows (aggregates only: durations in milliseconds, a coarse level, the
-     * source state). Bound to the session's tenant, workspace, employee and device. Retry-safe: stable ids.
+     * Uploads work-activity windows (aggregates only: durations in milliseconds, per-application foreground
+     * durations, the source states). Bound to the session's tenant, workspace, employee and device. Retry-safe: stable ids.
      */
     private int uploadActivity(SupabaseClient client, AuthState login, Membership m, String deviceId,
                                String sessionId) throws AuthException, IOException {
@@ -413,10 +413,15 @@ public final class Uploader {
             row.put("idle_ms", w.idleMs());
             row.put("unknown_ms", w.unknownMs());
             row.put("unobserved_ms", w.unobservedMs());
-            row.put("input_ms", w.inputMs());
-            row.put("activity_level", w.level());
+            row.put("idle_enabled", w.idleEnabled());
+            row.put("apps_enabled", w.appsEnabled());
+            row.put("app_unknown_ms", w.appUnknownMs());
+            row.put("rateable_ms", w.rateableMs());
+            row.put("app_ms", w.appsJson());
             row.put("source", w.source());
             row.put("source_state", w.sourceState());
+            row.put("app_source", w.appSource());
+            row.put("app_source_state", w.appSourceState());
             row.put("idle_threshold_ms", w.idleThresholdMs());
             row.put("sample_ms", w.sampleMs());
             row.put("activity_version", w.version());

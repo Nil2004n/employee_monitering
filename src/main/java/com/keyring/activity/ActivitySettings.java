@@ -22,24 +22,46 @@ import java.util.TreeSet;
  * given for, so a changed disclosure asks again.
  */
 public final class ActivitySettings {
-    public static final String DISCLOSURE_VERSION = "work-activity/1";
+    public static final String DISCLOSURE_VERSION = "work-activity/2";
     public static final String FEATURE_IDLE = "idle";
+    public static final String APPS_DISCLOSURE_VERSION = "app-usage/1";
+    public static final String FEATURE_APPS = "apps";
 
     public record State(boolean enabled, long enabledAtMs, Set<String> features, String disclosure) {
         public static State off() {
             return new State(false, 0, Set.of(), null);
         }
 
-        /** True only when enabled for this feature under the current disclosure text. */
-        public boolean allows(String feature) {
-            return enabled && features.contains(feature) && DISCLOSURE_VERSION.equals(disclosure);
-        }
     }
 
     private final Path file;
+    private final String feature;
+    private final String version;
 
-    public ActivitySettings(Path home) {
-        this.file = home.resolve("activity.json");
+    /** Consent for idle time and input recency (separate from app usage). */
+    public static ActivitySettings idle(Path home) {
+        return new ActivitySettings(home.resolve("activity.json"), FEATURE_IDLE, DISCLOSURE_VERSION);
+    }
+
+    /** Consent for foreground application usage (separate from idle time). */
+    public static ActivitySettings apps(Path home) {
+        return new ActivitySettings(home.resolve("apps.json"), FEATURE_APPS, APPS_DISCLOSURE_VERSION);
+    }
+
+    public ActivitySettings(Path file, String feature, String version) {
+        this.file = file;
+        this.feature = feature;
+        this.version = version;
+    }
+
+    public String version() {
+        return version;
+    }
+
+    /** True only when enabled for this feature under the current disclosure text. */
+    public boolean allowed() {
+        State s = load();
+        return s.enabled() && s.features().contains(feature) && version.equals(s.disclosure());
     }
 
     public synchronized State load() {
@@ -59,8 +81,8 @@ public final class ActivitySettings {
         }
     }
 
-    public synchronized void enable(Set<String> features, long nowMs) throws IOException {
-        write(true, nowMs, features);
+    public synchronized void enable(long nowMs) throws IOException {
+        write(true, nowMs, Set.of(feature));
     }
 
     public synchronized void disable() throws IOException {
@@ -73,23 +95,46 @@ public final class ActivitySettings {
         m.put("enabled", enabled);
         m.put("enabledAt", at);
         m.put("features", new TreeSet<>(features));
-        m.put("disclosure", DISCLOSURE_VERSION);
+        m.put("disclosure", version);
         Durable.write(file, JsonOut.write(m));
     }
 
-    /** What the employee is shown before enabling; lists exactly what is and is not collected. */
+    /** What the employee is shown before enabling idle monitoring; lists exactly what is and is not collected. */
     public static String disclosure(int idleThresholdSec, String idleSourceName) {
-        return "Work-activity monitoring measures, ONLY while a work session is RUNNING, whether you were using\n"
-                + "the keyboard or pointer. It is not active before you enable it, during breaks, or after clock-out,\n"
-                + "and nothing is back-filled.\n\n"
-                + "Collected, per minute: seconds active, seconds idle (no input for " + idleThresholdSec + " seconds or more),\n"
-                + "seconds the idle-time source could not be read, and a coarse input-activity level (none, low,\n"
-                + "moderate, high). The only input read is \"time since the last input\" from " + idleSourceName + ".\n\n"
-                + "NOT collected: which keys, what you typed, clipboard, passwords, pointer positions or paths,\n"
-                + "application or window names, web addresses, page contents, or screen contents. No input events\n"
-                + "are counted or logged.\n\n"
-                + "When the source is unsupported, denied or fails, that time is reported as unknown; it is never\n"
-                + "treated as idleness. Results stay encrypted on this computer and upload after clock-out. They are\n"
-                + "device-reported and editable by you; they are not tamper-proof. You can turn this off at any time.\n";
+        return "Activity monitoring measures, ONLY while a work session is RUNNING, how recently you used the\n"
+                + "keyboard or pointer. It is not active before you enable it, during breaks, or after clock-out,\n"
+                + "and nothing is back-filled. A break is never counted as idle time.\n\n"
+                + "Collected, per minute: seconds ACTIVE (less than " + idleThresholdSec + " seconds since the last input),\n"
+                + "seconds IDLE (" + idleThresholdSec + " seconds or more since the last input) and seconds UNKNOWN (the\n"
+                + "idle-time source could not be read, or no reading was taken). The only input signal read is\n"
+                + "\"time since the last input\" from " + idleSourceName + ".\n\n"
+                + "The result is input recency: the share of observed time below the idle threshold. It is not a\n"
+                + "count of inputs and not a measure of work. NOT collected: which keys, what you typed, clipboard,\n"
+                + "passwords, pointer positions or paths, application or window names, web addresses, page or screen\n"
+                + "contents. No input events are counted or logged.\n\n"
+                + "Unsupported, denied or failed sources are reported as unknown, never as idleness. Idle time is not\n"
+                + "deducted from your timesheet and never clocks you out. Results stay encrypted on this computer and\n"
+                + "upload after clock-out. They are device-reported and editable by you; they are not tamper-proof.\n"
+                + "You can turn this off at any time.\n";
+    }
+
+    /** What the employee is shown before enabling application usage. */
+    public static String appsDisclosure(String appSourceName, String mode, Set<String> approved) {
+        boolean list = "allowlist".equals(mode);
+        return "Application usage records, ONLY while a work session is RUNNING, which application was in the\n"
+                + "foreground, per minute, in seconds. It is not active before you enable it, during breaks, or after\n"
+                + "clock-out, and nothing is back-filled.\n\n"
+                + "Collected: a normalized application id (for example \"firefox\") read from " + appSourceName + ",\n"
+                + (list ? "but ONLY for applications you listed in activity.approved-apps ("
+                + (approved.isEmpty() ? "none listed" : String.join(", ", new TreeSet<>(approved)))
+                + "); every other application is recorded as OTHER.\n"
+                : "for every application that is in the foreground. To record only applications you choose,\n"
+                + "set activity.app-names=allowlist and list them in activity.approved-apps.\n")
+                + "NOT collected: window titles, file names, document names, command-line arguments, paths, web\n"
+                + "addresses, page or screen contents, keystrokes, clipboard, passwords.\n\n"
+                + "If the foreground application cannot be read, that time is reported as unknown. Results stay\n"
+                + "encrypted on this computer and upload after clock-out. They are device-reported and editable by\n"
+                + "you; they are not tamper-proof. Nothing here is used to rate you unless a workspace policy is later\n"
+                + "applied on this computer and you are shown the result. You can turn this off at any time.\n";
     }
 }

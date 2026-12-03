@@ -173,7 +173,10 @@ public final class Main {
                     return monitor(ctx, client, args);
                 }
                 case "activity": {
-                    return activity(ctx, client, args);
+                    return activity(ctx, client, args, "activity", "activity-disclosure", "activity-set");
+                }
+                case "apps": {
+                    return activity(ctx, client, args, "apps", "apps-disclosure", "apps-set");
                 }
                 case "findings": {
                     return findings(ctx, client);
@@ -274,9 +277,11 @@ public final class Main {
         }
     }
 
-    /** {@code keyring activity [status|on|off]}: explicit work-activity monitoring (idle time, input level). */
-    static int activity(AppContext ctx, AgentClient client, String[] args) throws IOException {
+    /** {@code keyring activity|apps [status|on|off]}: explicit, separately consented activity monitoring. */
+    static int activity(AppContext ctx, AgentClient client, String[] args, String noun, String disclosureCmd,
+                        String setCmd) throws IOException {
         String sub = args.length >= 2 ? args[1] : "status";
+        boolean apps = noun.equals("apps");
         boolean running = client.isRunning();
         switch (sub) {
             case "status": {
@@ -284,18 +289,19 @@ public final class Main {
                 return 0;
             }
             case "on": {
-                String text = running
-                        ? String.valueOf(client.call("activity-disclosure").data().get("text"))
+                String text = running ? String.valueOf(client.call(disclosureCmd).data().get("text"))
+                        : apps ? com.keyring.daemon.AgentDaemon.appsDisclosureFor(ctx.config())
                         : com.keyring.daemon.AgentDaemon.activityDisclosure(ctx.config());
                 System.out.println(text);
                 if (!Arrays.asList(args).contains("--yes")) {
                     Console console = System.console();
                     if (console == null) {
                         System.err.println("error: no terminal to confirm in; read the text above and "
-                                + "run: keyring activity on --yes");
+                                + "run: keyring " + noun + " on --yes");
                         return 2;
                     }
-                    String answer = console.readLine("Type 'yes' to enable activity monitoring: ");
+                    String answer = console.readLine("Type 'yes' to enable " + (apps ? "application" : "activity")
+                            + " monitoring: ");
                     if (answer == null || !answer.trim().equalsIgnoreCase("yes")) {
                         System.out.println("not enabled.");
                         return 0;
@@ -304,12 +310,12 @@ public final class Main {
                 if (running) {
                     Map<String, Object> request = new LinkedHashMap<>();
                     request.put("enabled", true);
-                    request.put("disclosure", com.keyring.activity.ActivitySettings.DISCLOSURE_VERSION);
-                    return print(client.call("activity-set", request));
+                    request.put("disclosure", apps ? com.keyring.activity.ActivitySettings.APPS_DISCLOSURE_VERSION
+                            : com.keyring.activity.ActivitySettings.DISCLOSURE_VERSION);
+                    return print(client.call(setCmd, request));
                 }
-                ctx.activity().enable(java.util.Set.of(com.keyring.activity.ActivitySettings.FEATURE_IDLE),
-                        System.currentTimeMillis());
-                System.out.println("activity monitoring is ON. The agent is not running: it takes effect when the "
+                (apps ? ctx.apps() : ctx.activity()).enable(System.currentTimeMillis());
+                System.out.println(noun + " monitoring is ON. The agent is not running: it takes effect when the "
                         + "agent runs and a session is running (keyring start).");
                 return 0;
             }
@@ -317,14 +323,14 @@ public final class Main {
                 if (running) {
                     Map<String, Object> request = new LinkedHashMap<>();
                     request.put("enabled", false);
-                    return print(client.call("activity-set", request));
+                    return print(client.call(setCmd, request));
                 }
-                ctx.activity().disable();
-                System.out.println("activity monitoring is OFF.");
+                (apps ? ctx.apps() : ctx.activity()).disable();
+                System.out.println(noun + " monitoring is OFF.");
                 return 0;
             }
             default:
-                System.err.println("usage: keyring activity [status|on [--yes]|off]");
+                System.err.println("usage: keyring " + noun + " [status|on [--yes]|off]");
                 return 2;
         }
     }
@@ -796,7 +802,8 @@ public final class Main {
         System.out.println("  clock-out                  finish; upload follows automatically");
         System.out.println("  recover                    acknowledge an interrupted session");
         System.out.println("  monitor [on|off|status]    log monitoring (off until you enable it)");
-        System.out.println("  activity [on|off|status]   idle time and input level (off until you enable it)");
+        System.out.println("  activity [on|off|status]   idle time and input recency (off until you enable it)");
+        System.out.println("  apps [on|off|status]       foreground application usage (off until you enable it)");
         System.out.println("  findings                   latest explainable results of log monitoring");
         System.out.println("  upload [session-id]        retry pending uploads now");
         System.out.println("  shots | fetch-shot ID      local and uploaded screenshots");

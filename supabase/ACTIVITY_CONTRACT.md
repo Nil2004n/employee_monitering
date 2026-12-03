@@ -1,54 +1,72 @@
-# Work-activity evidence: idle time and input level (Phase 2B-1, F3 and F4)
+# Work-activity evidence: application usage, idle time and input recency (Phase 2B-1 first slice)
 
-Version `activity/1`. Migration `20261203000000_activity_windows.sql`
-(**prepared locally, NOT applied**; applying needs explicit approval). F1/F2 (applications, domains), F5 (rating)
-and F6 (screenshots) extend this contract in later increments; none is implemented here.
+Version `activity/2`. Migration `20261203000000_activity_windows.sql`
+(**prepared locally, NOT applied**; applying needs explicit approval). Covers F1 (foreground application),
+F3 (idle time) and F4 (input recency). Not yet implemented: F2 (browser domains), F5 (category policy and
+rating), F6 (screenshot completion). This contract does not change what `ANALYSIS_CONTRACT.md` findings mean.
 
-## What it measures
-While a work session is **RUNNING**, bound to the signed-in employee, not pending recovery, and the employee
-enabled it for the current disclosure text (`keyring activity on`), the agent reads one number about once
-every 2 s: **milliseconds since the last keyboard or pointer input**, from an idle-time source. It classifies
-each span of observed time and uploads per-minute totals after clock-out.
+## Two separate consents
+- **Activity** (`keyring activity on`): idle time and input recency. Disclosure `work-activity/2`.
+- **Applications** (`keyring apps on`): the foreground application. Disclosure `app-usage/1`.
+Each is off until its own disclosure is shown and accepted; consent for one is not consent for the other, and a
+consent given for a different disclosure text is ignored. Each stops at break, clock-out, disablement, logout,
+sign-in loss or a pending recovery, and nothing is back-filled: an interval starts at "now", and enabling
+or disabling either feature mid-session closes the current partial window and starts a new interval.
 
-## Idle-time sources (Linux only so far)
-| Desktop | Source | State |
+## Signals (Linux/X11 only so far)
+| Signal | Source | State |
 |---|---|---|
-| X11 | `xprintidle` (separate install), or `activity.idle-command` (any command printing idle milliseconds) | implemented; tool absent on the development machine, see "Verified" |
-| GNOME (X11 or Wayland) | `org.gnome.Mutter.IdleMonitor.GetIdletime` via `gdbus` | implemented, tested with a fake runner only; **not run on GNOME** |
-| Other Wayland | `ext-idle-notify-v1` needs a native Wayland client | **not implemented**: reported `unsupported` |
-| Windows, macOS | none | **not implemented**: reported `unsupported` |
+| Idle time | `xprintidle` (separate install) or `activity.idle-command`; GNOME `IdleMonitor` via `gdbus` | X11 path run with a stand-in helper only; GNOME fake-runner tests only |
+| Foreground app | `xprop -root _NET_ACTIVE_WINDOW`, then that window's `WM_CLASS` | implemented; run on Xvfb with `xfwm4` and real windows |
+| Wayland (except GNOME idle), Windows, macOS | none | **not implemented**: reported `unsupported` |
 
-No input hook is used. JNativeHook was evaluated and not added: it is a global key and mouse hook (X11 only on
-Linux, Accessibility permission on macOS, native library) and could observe key events. **Input event counts
-are not collected**: the "activity level" is derived from the idle counter alone.
+No global keyboard or mouse hook is used (JNativeHook was evaluated and rejected: it can observe key events,
+is X11-only on Linux, needs Accessibility permission on macOS and ships a native library). The window **title
+property is never requested**, nor file names, command lines or paths.
 
 ## Semantics
-- A reading covers the time since the previous reading, capped at 2.5 sample intervals. A longer gap
-  (suspend, stall) is **unobserved**: not active, not idle.
-- Reading OK and idle counter >= threshold (default 300 s, `activity.idle-threshold-sec`): **idle**. Otherwise
-  **active**. Quiet time before the threshold counts as active: a convention, not a measure of effort.
-- **Input detected** in a span when the idle counter is smaller than the span (it was reset inside it).
-- Source unsupported, denied or failed: **unknown**. Never idle.
-- Breaks, clock-out, a pending recovery, a lost sign-in and disabling all stop measuring at once. Each interval
-  starts at "now": nothing is back-filled. A crash loses at most the unfinalized minute (it stays unobserved).
-- `activity_level` is the share of observed time with input: `none`, `low` (<25 %), `moderate` (<75 %), `high`;
-  **null** when less than half of the window was observed. It is a coarse presence indicator, not a score.
+- A reading covers the time since the previous reading, capped at 2.5 sample intervals (default 2 s samples).
+  Longer gaps (suspend, stall) are attributed to nothing: they are **unknown (unobserved)**. A reading is never
+  extended over a gap.
+- **Idle threshold** default 300 s (`activity.idle-threshold-sec`, 30-3600). Reading below it: **active**; at or
+  above it: **idle**. Quiet time before the threshold counts as active, a convention and not effort.
+- Idle source unsupported, denied or failed: **unknown** (`unknown_ms`), never idle.
+- **Input recency** = `active_ms / (active_ms + idle_ms)`, the share of observed time below the idle threshold;
+  null when nothing was observed. It is not a count of inputs and not a measure of work.
+- **Unknown time** of a window = `unknown_ms` + `unobserved_ms` (no reading at all). Breaks are never fed to the
+  engine, so a break is never idle time. Idle time is not deducted from timesheets and never clocks anyone out.
+- **Applications:** the id of the foreground app is attributed to the same spans as the idle reading, once, split
+  by that span's class: `active_ms`, `idle_ms`, or `unclassified_ms` (idle signal off or unknown). An unreadable
+  foreground is `app_unknown_ms`. App detail never adds time; it refines the same spans. At most 20 named
+  applications per window; further ones are merged into `OTHER`.
+- `rateable_ms`: time in which every enabled signal was read successfully (input to the later rating).
 
-## Uploaded fields (`activity_windows`, one row per closed minute window)
+## Application naming (decision, owner-delegated)
+Default `activity.app-names=named`: the normalized application id (lowercase window class, for example
+`firefox`, at most 64 characters of `[a-z0-9._-]`) is recorded for every foreground application, because the
+disclosure lists it and category policies need names. For privacy-first use set `activity.app-names=allowlist`
+and `activity.approved-apps=...`: only listed ids are named; every other application is mapped to `OTHER`
+**before** anything is stored. The disclosure shown reflects the active mode.
+
+## Uploaded fields (`activity_windows`, one row per closed window)
 `id`, `session_id`, `tenant_id`, `workspace_id`, `employee_id`, `device_id`, `window_start`, `window_end`,
-`partial`, `end_reason`, `active_ms`, `idle_ms`, `unknown_ms`, `unobserved_ms`, `input_ms`, `activity_level`,
-`source` (tool name), `source_state` (`ok|unsupported|denied|failed|mixed|none`), `idle_threshold_ms`,
-`sample_ms`, `activity_version`, `updated_at`. Ids are stable hashes of session, interval and window start, so a
-retry or replay upserts and never double-counts. Rows missing for a time range mean **not observed**.
+`partial`, `end_reason`, `idle_enabled`, `apps_enabled`, `active_ms`, `idle_ms`, `unknown_ms`, `unobserved_ms`,
+`app_unknown_ms`, `rateable_ms`, `app_ms` (`{"<app id>": {active_ms, idle_ms, unclassified_ms}}`), `source`,
+`source_state`, `app_source`, `app_source_state` (`ok|unsupported|denied|failed|mixed|none|off`),
+`idle_threshold_ms`, `sample_ms`, `activity_version`, `updated_at`. Ids are stable hashes of session, interval
+and window start, so retries and replays upsert and never double-count. Missing rows mean **not observed**.
+Pending windows are stored encrypted (`telemetry/<session>/activity.jsonl`, bounded by the local evidence cap),
+uploaded after clock-out, and deleted locally only after the server confirmed the whole session.
 
 ## Never collected or uploaded
-Key identity or content, which button, clipboard, passwords, pointer position or path, application or window
-names, URLs, page or screen contents. No input event is counted or stored. The idle source's error text is not
-kept (only its fixed state).
+Key identity or content, which button, clipboard, passwords, pointer position or path, window titles, file or
+document names, command lines, paths, URLs, page or screen contents. No input event is counted or stored. A
+source's error text is not stored (only its fixed state).
 
 ## Trust and server enforcement
 Same model as `ANALYSIS_CONTRACT.md`: a row's session, employee, workspace, tenant and device must equal the
-session's own (restrictive policies, tested on a local database); enumerated level and state; non-negative
-durations; `input_ms <= active_ms`; observed time cannot exceed the window; no DELETE or TRUNCATE for clients.
-**Not enforced:** the owner can edit their own rows. These rows are device-reported and not tamper-proof.
-Unknown or missing time must never be shown as idleness or unproductivity.
+session's own (restrictive policies, tested on a local database); enumerated states; non-negative durations;
+observed times cannot exceed the window; `app_ms` must be a JSON object under 6000 characters; no DELETE or
+TRUNCATE for clients. **Not enforced:** the owner can edit their own rows, and the server cannot check that
+application ids are real. These rows are device-reported and not tamper-proof. Unknown or missing time must
+never be presented as idleness or unproductivity. No rating, category or recommendation exists in this slice.

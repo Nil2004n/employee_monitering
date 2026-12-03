@@ -101,10 +101,10 @@ class ActivitySyncTest {
 
     private List<com.keyring.activity.ActivityWindow> windows(String sid) {
         long start = T0 / M * M;
-        com.keyring.activity.ActivityEngine e = new com.keyring.activity.ActivityEngine(sid, start, M, 300_000, 2_000, "xprintidle");
+        com.keyring.activity.ActivityEngine e = new com.keyring.activity.ActivityEngine(sid, start, M, 300_000, 2_000, "xprintidle", "xprop", true, true);
         List<com.keyring.activity.ActivityWindow> out = new java.util.ArrayList<>();
         for (long t = start + 2_000; t <= start + 3 * M; t += 2_000) {
-            e.sample(t, t, com.keyring.activity.IdleSource.Reading.ok(500));
+            e.sample(t, t, com.keyring.activity.IdleSource.Reading.ok(500), com.keyring.activity.AppSource.Reading.ok("firefox"));
             out.addAll(e.finalizeEnded(t));
         }
         return out;
@@ -133,7 +133,8 @@ class ActivitySyncTest {
             assertEquals("ws-1", o.get("workspace_id"));
             assertEquals("emp-1", o.get("employee_id"));
             assertNotNull(o.get("device_id"));
-            assertEquals("activity/1", o.get("activity_version"));
+            assertEquals("activity/2", o.get("activity_version"));
+            assertTrue(o.get("app_ms").toString().contains("firefox"));
         }
         assertFalse(evidence.hasSession(sid));
     }
@@ -145,9 +146,10 @@ class ActivitySyncTest {
         uploaderSharing().upload(null);
         Map<String, Object> w = Json.obj(Json.parse(fake.activityWindows.values().iterator().next()), "row");
         assertEquals(Set.of("id", "session_id", "tenant_id", "workspace_id", "employee_id", "device_id",
-                "window_start", "window_end", "partial", "end_reason", "active_ms", "idle_ms", "unknown_ms",
-                "unobserved_ms", "input_ms", "activity_level", "source", "source_state", "idle_threshold_ms",
-                "sample_ms", "activity_version", "updated_at"), w.keySet());
+                "window_start", "window_end", "partial", "end_reason", "idle_enabled", "apps_enabled", "active_ms",
+                "idle_ms", "unknown_ms", "unobserved_ms", "app_unknown_ms", "rateable_ms", "app_ms", "source",
+                "source_state", "app_source", "app_source_state", "idle_threshold_ms", "sample_ms",
+                "activity_version", "updated_at"), w.keySet());
         String all = String.join("\n", fake.activityWindows.values());
         for (String canary : new String[] {"hunter2", "alice", "token=", "/home/", "https://", "password", "kali-laptop"}) {
             assertFalse(all.contains(canary), canary);
@@ -160,7 +162,7 @@ class ActivitySyncTest {
         store(sid);
         String raw = new String(Files.readAllBytes(dir.resolve("telemetry").resolve(sid).resolve("activity.jsonl")),
                 StandardCharsets.ISO_8859_1);
-        assertFalse(raw.contains("activeMs") || raw.contains("{"), "sealed, not plain JSON");
+        assertFalse(raw.contains("activeMs") || raw.contains("firefox") || raw.contains("{"), "sealed, not plain JSON");
         assertEquals(windows(sid).size(), evidence.activityWindows(sid).size(), "and it reads back");
     }
 

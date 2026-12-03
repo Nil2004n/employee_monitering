@@ -34,7 +34,11 @@ public final class ActivityWorker implements AutoCloseable {
     public static final long WINDOW_MS = 60_000;
 
     private final SessionStore store;
-    private final ActivitySettings settings;
+    private final ActivitySettings idleSettings;
+    private final ActivitySettings appSettings;
+    private final Supplier<AppSource> appFactory;
+    private final String appMode;
+    private final java.util.Set<String> approvedApps;
     private final ActivityStore sink;
     private final Supplier<IdleSource> sourceFactory;
     private final Binding binding;
@@ -47,6 +51,9 @@ public final class ActivityWorker implements AutoCloseable {
     private final List<ActivityWindow> unsaved = new ArrayList<>();
 
     private IdleSource source;
+    private AppSource appSource;
+    private boolean engineIdleOn;
+    private boolean engineAppsOn;
     private ActivityEngine engine;
     private String engineSession;
     private volatile State state = State.DISABLED;
@@ -56,6 +63,10 @@ public final class ActivityWorker implements AutoCloseable {
     private volatile String sourceState = "none";
     private volatile String sourceDetail;
     private volatile String sourceName = "none";
+    private volatile String appSourceState = "none";
+    private volatile String appSourceDetail;
+    private volatile String appSourceName = "none";
+    private volatile String lastApp;
     private volatile String lastClass; // active | idle | unknown
     private volatile long windowsFinalized;
     private volatile long droppedWindows;
@@ -64,11 +75,16 @@ public final class ActivityWorker implements AutoCloseable {
     private final Object signal = new Object();
     private boolean wakeRequested;
 
-    public ActivityWorker(SessionStore store, ActivitySettings settings, ActivityStore sink,
-                          Supplier<IdleSource> sourceFactory, Binding binding, long thresholdMs,
+    public ActivityWorker(SessionStore store, ActivitySettings idleSettings, ActivitySettings appSettings,
+                          ActivityStore sink, Supplier<IdleSource> sourceFactory, Supplier<AppSource> appFactory,
+                          String appMode, java.util.Set<String> approvedApps, Binding binding, long thresholdMs,
                           long sampleMs, long maxStoreBytes, LongSupplier wallMs, LongSupplier nanos) {
         this.store = store;
-        this.settings = settings;
+        this.idleSettings = idleSettings;
+        this.appSettings = appSettings;
+        this.appFactory = appFactory;
+        this.appMode = appMode;
+        this.approvedApps = approvedApps;
         this.sink = sink;
         this.sourceFactory = sourceFactory;
         this.binding = binding;
@@ -148,42 +164,75 @@ public final class ActivityWorker implements AutoCloseable {
         try {
             flush();
             long wall = wallMs.getAsLong();
-            ActivitySettings.State st = settings.load();
+            boolean idleOn = idleSettings.allowed();
+            boolean appsOn = appSettings.allowed();
             Session s = readSession();
-            String stop = stopReason(st, s);
-            if (engine != null && (stop != null || !engineSession.equals(s.sessionId()))) {
-                closeInterval(endBound(s, wall), stop == null ? "session changed" : stop);
+            String stop = stopReason(idleOn, appsOn, s);
+            boolean reconfigured = engine != null && (engineIdleOn != idleOn || engineAppsOn != appsOn);
+            if (engine != null && (stop != null || reconfigured || !engineSession.equals(s.sessionId()))) {
+                closeInterval(endBound(s, wall), stop != null ? stop : reconfigured ? "monitoring settings changed"
+                        : "session changed");
             }
             if (stop != null) {
-                state = st.enabled() ? State.WAITING : State.DISABLED;
+                state = (idleOn || appsOn) ? State.WAITING : State.DISABLED;
                 reason = stop;
                 lastClass = null;
+                lastApp = null;
                 return;
             }
             if (engine == null) {
-                source = sourceFactory.get();
-                sourceName = source.name();
-                engine = new ActivityEngine(s.sessionId(), wall, WINDOW_MS, thresholdMs, sampleMs, source.name());
+                source = idleOn ? sourceFactory.get() : null;
+                appSource = appsOn ? appFactory.get() : null;
+                sourceName = source == null ? "off" : source.name();
+                appSourceName = appSource == null ? "off" : appSource.name();
+                engineIdleOn = idleOn;
+                engineAppsOn = appsOn;
+                engine = new ActivityEngine(s.sessionId(), wall, WINDOW_MS, thresholdMs, sampleMs, sourceName,
+                        appSourceName, idleOn, appsOn);
                 engineSession = s.sessionId();
             }
-            IdleSource.Reading r = source.read();
-            // The session may have changed while the source was read: such a reading is discarded.
-            if (stopReason(settings.load(), readSession()) != null) {
+            IdleSource.Reading r = source == null ? null : source.read();
+            AppSource.Reading ar = appSource == null ? null : appSource.read();
+            if (ar != null && ar.state() == IdleSource.State.OK) {
+                ar = AppSource.Reading.ok(AppSources.apply(ar.appId(), appMode, approvedApps));
+            }
+            // The session may have changed while the sources were read: such readings are discarded.
+            if (stopReason(idleSettings.allowed(), appSettings.allowed(), readSession()) != null) {
                 return;
             }
-            sourceState = r.state().name().toLowerCase();
-            sourceDetail = r.detail();
-            lastClass = r.state() != IdleSource.State.OK ? "unknown" : r.idleMs() >= thresholdMs ? "idle" : "active";
-            engine.sample(wallMs.getAsLong(), nanos.getAsLong() / 1_000_000L, r);
+            if (r != null) {
+                sourceState = r.state().name().toLowerCase();
+                sourceDetail = r.detail();
+                lastClass = r.state() != IdleSource.State.OK ? "unknown" : r.idleMs() >= thresholdMs ? "idle" : "active";
+            } else {
+                lastClass = null;
+            }
+            if (ar != null) {
+                appSourceState = ar.state().name().toLowerCase();
+                appSourceDetail = ar.detail();
+                lastApp = ar.state() == IdleSource.State.OK ? ar.appId() : "unknown";
+            } else {
+                lastApp = null;
+            }
+            engine.sample(wallMs.getAsLong(), nanos.getAsLong() / 1_000_000L, r, ar);
             enqueue(engine.finalizeEnded(wallMs.getAsLong()));
+            boolean allOk = (r == null || r.state() == IdleSource.State.OK)
+                    && (ar == null || ar.state() == IdleSource.State.OK);
             if (storageProblem != null) {
                 state = State.DEGRADED;
                 reason = storageProblem;
                 error = storageProblem;
+            } else if (allOk) {
+                state = State.RUNNING;
+                reason = "sampling";
+                error = null;
             } else {
-                state = r.state() == IdleSource.State.OK ? State.RUNNING : State.DEGRADED;
-                reason = r.state() == IdleSource.State.OK ? "sampling" : "idle-time source " + sourceState
-                        + (r.detail() == null ? "" : ": " + r.detail());
+                state = State.DEGRADED;
+                reason = (r != null && r.state() != IdleSource.State.OK ? "idle-time source " + sourceState
+                        + (r.detail() == null ? "" : ": " + r.detail()) : "")
+                        + (ar != null && ar.state() != IdleSource.State.OK ? (r != null && r.state() != IdleSource.State.OK
+                        ? "; " : "") + "application source " + appSourceState
+                        + (ar.detail() == null ? "" : ": " + ar.detail()) : "");
                 error = null;
             }
         } finally {
@@ -199,9 +248,9 @@ public final class ActivityWorker implements AutoCloseable {
         }
     }
 
-    private String stopReason(ActivitySettings.State st, Session s) {
-        if (!st.allows(ActivitySettings.FEATURE_IDLE)) {
-            return "activity monitoring is off";
+    private String stopReason(boolean idleOn, boolean appsOn, Session s) {
+        if (!idleOn && !appsOn) {
+            return "activity and application monitoring are off";
         }
         if (s == null || !s.isActive()) {
             return "no work session is running";
@@ -307,28 +356,33 @@ public final class ActivityWorker implements AutoCloseable {
         return state;
     }
 
-    /** What the CLI and window show. Contains no input content. */
+    /** What the CLI and window show. Contains no input content and no window titles. */
     public Map<String, Object> status() {
-        ActivitySettings.State st = settings.load();
+        boolean idleOn = idleSettings.allowed();
+        boolean appsOn = appSettings.allowed();
         Map<String, Object> m = new LinkedHashMap<>();
         State shown = state;
         String why = reason;
-        boolean on = st.allows(ActivitySettings.FEATURE_IDLE);
-        if (!on) {
+        if (!idleOn && !appsOn) {
             shown = State.DISABLED;
-            why = "activity monitoring is off";
+            why = "activity and application monitoring are off";
         } else if (shown == State.DISABLED) {
             shown = State.WAITING;
             why = "starting";
         }
-        m.put("enabled", on);
+        m.put("enabled", idleOn);
+        m.put("appsEnabled", appsOn);
         m.put("state", shown.name());
         m.put("reason", why);
         m.put("source", sourceName);
         m.put("sourceState", sourceState);
         m.put("sourceDetail", sourceDetail);
+        m.put("appSource", appSourceName);
+        m.put("appSourceState", appSourceState);
+        m.put("appSourceDetail", appSourceDetail);
         m.put("idleThresholdSec", thresholdMs / 1000);
         m.put("current", lastClass);
+        m.put("currentApp", lastApp);
         m.put("windowsFinalized", windowsFinalized);
         m.put("droppedWindows", droppedWindows);
         m.put("error", error);

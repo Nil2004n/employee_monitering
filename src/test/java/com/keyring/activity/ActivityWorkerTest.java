@@ -77,10 +77,28 @@ class ActivityWorkerTest {
         }
     }
 
+    static final class FakeApp implements AppSource {
+        volatile Reading next = Reading.ok("firefox");
+        int reads;
+
+        @Override
+        public String name() {
+            return "fake-xprop";
+        }
+
+        @Override
+        public Reading read() {
+            reads++;
+            return next;
+        }
+    }
+
     final AtomicLong wall = new AtomicLong();
     SessionStore store;
     AgentService agent;
     ActivitySettings settings;
+    ActivitySettings appSettings;
+    FakeApp app;
     MemStore sink;
     FakeIdle idle;
     boolean bound = true;
@@ -91,15 +109,21 @@ class ActivityWorkerTest {
         wall.set(System.currentTimeMillis() / 60_000 * 60_000 + 60_000 - 1); // just before a minute boundary
         store = new SessionStore(dir);
         agent = new AgentService(store);
-        settings = new ActivitySettings(dir);
+        settings = ActivitySettings.idle(dir);
+        appSettings = ActivitySettings.apps(dir);
         sink = new MemStore();
         idle = new FakeIdle();
-        worker = new ActivityWorker(store, settings, sink, () -> idle, s -> bound, 300_000, 2_000, 1L << 40,
-                wall::get, () -> wall.get() * 1_000_000L);
+        app = new FakeApp();
+        worker = new ActivityWorker(store, settings, appSettings, sink, () -> idle, () -> app, "named", Set.of(),
+                s -> bound, 300_000, 2_000, 1L << 40, wall::get, () -> wall.get() * 1_000_000L);
     }
 
     void enable() throws IOException {
-        settings.enable(Set.of(ActivitySettings.FEATURE_IDLE), wall.get());
+        settings.enable(wall.get());
+    }
+
+    void enableApps() throws IOException {
+        appSettings.enable(wall.get());
     }
 
     String clockIn() throws Exception {
@@ -193,8 +217,7 @@ class ActivityWorkerTest {
             assertEquals(0, w.idleMs());
             assertEquals(0, w.activeMs());
             assertEquals("unsupported", w.sourceState());
-            assertNull(w.level());
-        }
+                    }
         assertFalse(sink.records(sid).isEmpty());
     }
 
@@ -260,5 +283,96 @@ class ActivityWorkerTest {
         assertTrue(sink.records(sid).get(n - 1).partial());
         ticks(5);
         assertEquals(n, sink.records(sid).size());
+    }
+
+    @Test
+    void appAndIdleConsentAreIndependent() throws Exception {
+        String sid = clockIn();
+        enableApps(); // apps only
+        worker.cycle();
+        assertEquals(0, idle.reads, "idle monitoring is off: its source is not read");
+        assertEquals(1, app.reads);
+        ticks(35);
+        worker.finalizeSession(agent.clockOut());
+        for (ActivityWindow w : sink.records(sid)) {
+            assertEquals(false, w.idleEnabled());
+            assertEquals("off", w.sourceState());
+            assertEquals(0, w.activeMs() + w.idleMs() + w.unknownMs());
+            assertTrue(w.apps().containsKey("firefox"));
+        }
+        assertFalse(sink.records(sid).isEmpty());
+    }
+
+    @Test
+    void enablingTheSecondFeatureMidSessionStartsANewIntervalWithoutBackfill() throws Exception {
+        String sid = clockIn();
+        enable();
+        worker.cycle();
+        ticks(10);
+        enableApps();
+        worker.cycle();
+        ticks(10);
+        worker.finalizeSession(agent.clockOut());
+        List<ActivityWindow> ws = sink.records(sid);
+        long firstIntervalApps = 0, secondIntervalApps = 0;
+        for (ActivityWindow w : ws) {
+            long a = w.apps().values().stream().mapToLong(v -> v[0] + v[1] + v[2]).sum();
+            if (w.appsEnabled()) {
+                secondIntervalApps += a;
+            } else {
+                firstIntervalApps += a;
+            }
+        }
+        assertEquals(0, firstIntervalApps, "no application time before app consent");
+        assertTrue(secondIntervalApps > 0);
+        assertTrue(ws.stream().anyMatch(w -> "monitoring settings changed".equals(w.endReason())));
+    }
+
+    @Test
+    void appsAreNotReadOnABreakOrBeforeConsent() throws Exception {
+        clockIn();
+        worker.cycle();
+        assertEquals(0, app.reads, "no consent: not read");
+        enableApps();
+        worker.cycle();
+        ticks(3);
+        agent.startBreak("tea");
+        int before = app.reads;
+        ticks(10);
+        assertEquals(before, app.reads);
+    }
+
+    @Test
+    void anUnsupportedAppSourceIsReportedAndNeverGuessed() throws Exception {
+        app.next = AppSource.Reading.of(IdleSource.State.UNSUPPORTED, "no wm");
+        String sid = clockIn();
+        enable();
+        enableApps();
+        worker.cycle();
+        ticks(35);
+        worker.finalizeSession(agent.clockOut());
+        assertEquals("unsupported", worker.status().get("appSourceState"));
+        assertTrue(worker.status().get("reason").toString().contains("application source"));
+        for (ActivityWindow w : sink.records(sid)) {
+            assertTrue(w.apps().isEmpty());
+            assertEquals("unsupported", w.appSourceState());
+            assertTrue(w.activeMs() > 0 || w.partial());
+        }
+    }
+
+    @Test
+    void anAllowListMapsUnlistedApplicationsToOtherBeforeAnythingIsStored() throws Exception {
+        worker = new ActivityWorker(store, settings, appSettings, sink, () -> idle, () -> app, "allowlist", Set.of("code"),
+                s -> bound, 300_000, 2_000, 1L << 40, wall::get, () -> wall.get() * 1_000_000L);
+        app.next = AppSource.Reading.ok("banking-app");
+        String sid = clockIn();
+        enableApps();
+        worker.cycle();
+        ticks(35);
+        worker.finalizeSession(agent.clockOut());
+        String all = String.join("\n", sink.activityWindows(sid));
+        assertFalse(all.contains("banking"), "an unlisted application name never reaches storage");
+        assertTrue(all.contains("OTHER"));
+        assertEquals("OTHER", worker.status().get("currentApp"));
     }
 }

@@ -121,10 +121,10 @@ Tables: `tenants`, `workspaces`, `employees`, `workspace_members`, `devices`,
   short-lived access.
 
 ## Phase 2B and Phase 3: instructions for the next implementer
-Read `plan.md` first (phase table, Phase 2B, constraints, stages 3a-3d). Planning only so far; no web code exists.
+Read `plan.md` first (phase table, Phase 2B, constraints, stages 3a-3d). No web code exists.
 1. **Phase 2B-1** (F1-F6, work-activity evidence) is recorded in `plan.md` with its privacy constraints and the
-   reversal of the "no productivity score" decision for F5 only. Increments run in order 2 (idle/activity: implemented locally, see `supabase/ACTIVITY_CONTRACT.md`; migration prepared, not applied),
-   3 (apps/domains), 4 (screenshots), 5 (rating). Verification debt (`status.md`, "Pending") is separate.
+   reversal of the "no productivity score" decision for F5 only. The first slice (apps, idle, input recency) is implemented locally, see `supabase/ACTIVITY_CONTRACT.md` (migration prepared, not applied). Next in the owner's order: F2 domains (optional), F5 rating on synthetic
+   policies, F6 screenshots. Verification debt (`status.md`, "Pending") is separate.
 2. **Resolve before building:** the owner's confirmation of "companies first, `workspace_type` reserved";
    web project hosting and framework; and the privacy, consent, retention and local-law review, which is an
    **unresolved prerequisite** to monitoring real people.

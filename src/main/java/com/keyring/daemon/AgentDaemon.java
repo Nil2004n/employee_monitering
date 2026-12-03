@@ -128,9 +128,12 @@ public final class AgentDaemon implements AutoCloseable {
         com.keyring.auth.SupabaseConfig cfg = ctx.config();
         int thresholdSec = cfg == null ? 300 : cfg.idleThresholdSec();
         int sampleSec = cfg == null ? 2 : cfg.activitySampleSec();
-        activity = new com.keyring.activity.ActivityWorker(ctx.store(), ctx.activity(), ctx.evidence(),
+        activity = new com.keyring.activity.ActivityWorker(ctx.store(), ctx.activity(), ctx.apps(), ctx.evidence(),
                 () -> com.keyring.activity.IdleSources.detect(System.getProperty("os.name", ""), System.getenv(),
                         cfg == null ? null : cfg.idleCommand(), com.keyring.activity.IdleSources.processRunner()),
+                () -> com.keyring.activity.AppSources.detect(System.getProperty("os.name", ""), System.getenv(),
+                        com.keyring.activity.IdleSources.processRunner()),
+                cfg == null ? "named" : cfg.appNames(), cfg == null ? java.util.Set.of() : cfg.activityApps(),
                 s -> ctx.collectionBinding(s).bound(), thresholdSec * 1000L, sampleSec * 1000L,
                 cfg == null ? 256L * 1024 * 1024 : cfg.maxStoreBytes(),
                 System::currentTimeMillis, System::nanoTime);
@@ -362,15 +365,35 @@ public final class AgentDaemon implements AutoCloseable {
                         return fail(2, "activity monitoring is enabled only after its disclosure is shown "
                                 + "and accepted (keyring activity on)");
                     }
-                    ctx.activity().enable(java.util.Set.of(com.keyring.activity.ActivitySettings.FEATURE_IDLE),
-                            System.currentTimeMillis());
+                    ctx.activity().enable(System.currentTimeMillis());
                     activity.wake();
-                    return ok("activity monitoring is ON (idle time and input level). It measures only while a "
+                    return ok("activity monitoring is ON (idle time and input recency). It measures only while a "
                             + "session is running.", Map.of());
                 }
                 ctx.activity().disable();
                 activity.wake();
                 return ok("activity monitoring is OFF. Nothing more is measured.", Map.of());
+            }
+            case "apps-disclosure": {
+                Map<String, Object> d = new LinkedHashMap<>();
+                d.put("text", appsDisclosure(ctx.config()));
+                d.put("version", com.keyring.activity.ActivitySettings.APPS_DISCLOSURE_VERSION);
+                return ok("disclosure", d);
+            }
+            case "apps-set": {
+                if (Boolean.TRUE.equals(req.get("enabled"))) {
+                    if (!com.keyring.activity.ActivitySettings.APPS_DISCLOSURE_VERSION.equals(Json.str(req, "disclosure"))) {
+                        return fail(2, "application monitoring is enabled only after its disclosure is shown "
+                                + "and accepted (keyring apps on)");
+                    }
+                    ctx.apps().enable(System.currentTimeMillis());
+                    activity.wake();
+                    return ok("application monitoring is ON. It records the foreground application only while a "
+                            + "session is running.", Map.of());
+                }
+                ctx.apps().disable();
+                activity.wake();
+                return ok("application monitoring is OFF. Nothing more is recorded.", Map.of());
             }
             case "fetch-shot":
                 return ok(Retrieval.fetch(ctx, Json.str(req, "shotId"), Json.str(req, "out")),
@@ -511,6 +534,17 @@ public final class AgentDaemon implements AutoCloseable {
     String activityDisclosure() {
         com.keyring.auth.SupabaseConfig cfg = ctx.config();
         return activityDisclosure(cfg);
+    }
+
+    static String appsDisclosure(com.keyring.auth.SupabaseConfig cfg) {
+        return appsDisclosureFor(cfg);
+    }
+
+    public static String appsDisclosureFor(com.keyring.auth.SupabaseConfig cfg) {
+        com.keyring.activity.AppSource src = com.keyring.activity.AppSources.detect(
+                System.getProperty("os.name", ""), System.getenv(), com.keyring.activity.IdleSources.processRunner());
+        return com.keyring.activity.ActivitySettings.appsDisclosure(src.name(), cfg == null ? "named" : cfg.appNames(),
+                cfg == null ? java.util.Set.of() : cfg.activityApps());
     }
 
     public static String activityDisclosure(com.keyring.auth.SupabaseConfig cfg) {
