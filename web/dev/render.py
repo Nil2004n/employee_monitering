@@ -14,7 +14,7 @@ import argparse, base64, json, os, re, shutil, sys
 
 REVIEWED_ORIGIN = "https://peicgddznzeumuftieok.supabase.co"      # the one reviewed project origin; nothing else is accepted
 WEB = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-FILES = ["index.html", "app.js", "api.js", "ui.js", "time.js", "charts.js", "telemetry.js", "style.css"]            # config.js is generated per mode
+FILES = ["index.html", "app.js", "api.js", "ui.js", "time.js", "charts.js", "telemetry.js", "evidence.js", "style.css"]            # config.js is generated per mode
 PLACEHOLDER = "__CSP__"
 
 # Directive order and values. connect-src is the only one that differs between modes.
@@ -59,11 +59,11 @@ def config_js(mode, key=None):
     if mode == "demo":
         return ("// Demo configuration (generated): the local gateway serves the app and the API from one origin.\n"
                 "export const config = {\n  apiUrl: window.location.origin,\n  anonKey: \"local-demo-publishable-key\",\n"
-                "  demoNotice: \"Local demo with synthetic data. Nothing here is connected to a live project.\",\n};\n")
+                "  demoNotice: \"Local demo with synthetic data. Nothing here is connected to a live project.\",\n  features: { screenshots: true },   // the local demo shows synthetic images from the local Storage emulation\n};\n")
     key = check_publishable_key(key)
     return ("// Hosted-test configuration (generated). Publishable key only; a service-role key must never appear here.\n"
             f"export const config = {{\n  apiUrl: {json.dumps(check_origin(REVIEWED_ORIGIN))},\n  anonKey: {json.dumps(key)},\n"
-            "  demoNotice: \"Hosted-test configuration: synthetic accounts only.\",\n};\n")
+            "  demoNotice: \"Hosted-test configuration: synthetic accounts only.\",\n  features: { screenshots: false },   // the private screenshot viewer stays disabled in any hosted configuration until separately approved\n};\n")
 
 def render_index(mode):
     src = open(os.path.join(WEB, "index.html"), encoding="utf-8").read()

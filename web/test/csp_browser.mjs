@@ -66,6 +66,7 @@ try {
   let { p, out } = await session("hosted");
   const cfg = await p.eval(`import('/config.js').then(m => m.config)`);
   check("hosted-test config: apiUrl is the reviewed origin and the key is the publishable placeholder", cfg.apiUrl === ORIGIN && cfg.anonKey === KEY, JSON.stringify(cfg));
+  check("hosted-test config: the private screenshot viewer is disabled", cfg.features && cfg.features.screenshots === false, JSON.stringify(cfg.features));
   const okProbe = await probe(p, `${ORIGIN}/rest/v1/rpc/hub_my_workspaces`);
   check("configured project origin is ALLOWED (request left the page; intercepted locally)", okProbe.allowed && okProbe.violations.length === 0 && out.some((r) => r.url.startsWith(ORIGIN) && r.method === "GET"), JSON.stringify(okProbe));
   const same = await probe(p, "/config.js");

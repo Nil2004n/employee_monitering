@@ -14,12 +14,16 @@ echo "== sessions and timesheets API: ordinary identities, scoped access, exact 
 python3 "$HERE/../test/monitoring_api_test.py" 2>&1 | grep -E "^(Ran|OK|FAILED|FAIL|ERROR)" || { python3 "$HERE/../test/monitoring_api_test.py"; exit 1; }
 echo "== CPU/RAM, probes, devices: ordinary identities, minimised detail, honest gaps"
 python3 "$HERE/../test/monitoring_b_api_test.py" 2>&1 | grep -E "^(Ran|OK|FAILED|FAIL|ERROR)" || { python3 "$HERE/../test/monitoring_b_api_test.py"; exit 1; }
+echo "== screenshots (metadata and objects), findings, activity, rating: ordinary identities"
+python3 "$HERE/../test/monitoring_c_api_test.py" 2>&1 | grep -E "^(Ran|OK|FAILED|FAIL|ERROR)" || { python3 "$HERE/../test/monitoring_c_api_test.py"; exit 1; }
 echo "== browser end-to-end (headless Chromium, demo configuration)"
 node "$HERE/../test/e2e.mjs" ${1:+"$1"} | tail -2
 echo "== sessions and timesheets: manager and employee journeys, tampering, keyboard, wide and narrow layouts"
 node "$HERE/../test/e2e_time.mjs" ${1:+"$1"} | tail -2
 echo "== charts, probes, weekly timesheets, device context in real Chromium"
 node "$HERE/../test/e2e_b.mjs" ${1:+"$1"} | tail -2
+echo "== screenshots, findings, activity, rating in real Chromium"
+node "$HERE/../test/e2e_c.mjs" ${1:+"$1"} | tail -2
 echo "== CSP header and meta in real Chromium (hosted-test configuration, no live API call)"
 node "$HERE/../test/csp_browser.mjs" | tail -2
 echo "== hosted-mode harness: fail-closed unit and CLI tests (no network, placeholder credentials)"

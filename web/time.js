@@ -3,6 +3,7 @@
 import { hub, mon } from "./api.js";
 import { h, UUID, explain, problem, note, loading, fmtTime, fmtClock, fmtDateTimeFull, localDay, fmtDay, addDays, fmtDur } from "./ui.js";
 import { telemetrySection, probeSection } from "./telemetry.js";
+import { screenshotSection, findingsSection, activitySection } from "./evidence.js";
 
 const DEVICE_NOTE = "Device-reported and editable by the employee: not tamper-proof. Records upload after clock-out, so this is not a live feed; nobody is shown as offline because data is late.";
 
@@ -178,6 +179,6 @@ export async function sessionPage(ws, sid, into) {
     h("h2", { text: "Monitoring coverage" }),
     h("p", { "data-testid": "coverage", text: d.coverage.sample_count === 0 ? "No device samples were recorded for this session." : `${d.coverage.sample_count} CPU/RAM samples between ${fmtDateTimeFull(d.coverage.first_sample_at, tz)} and ${fmtDateTimeFull(d.coverage.last_sample_at, tz)}; ${d.coverage.sampled_minutes} of ${d.coverage.work_minutes} work minutes contain at least one sample.` }),
     note("Coverage describes the device monitoring, not the employee's work. Missing samples do not shorten the timesheet, and the timesheet is not a measure of output."),
-    await telemetrySection(sid, tz), await probeSection(sid, tz, own)
+    await telemetrySection(sid, tz), await probeSection(sid, tz, own), await screenshotSection(sid, tz), await findingsSection(sid, tz), await activitySection(sid, tz)
   ].filter(Boolean));
 }

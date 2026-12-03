@@ -54,9 +54,26 @@ export const mon = {
   context: (workspaceId) => rpc("mon_workspace_context", { p_workspace: workspaceId }).then((r) => r[0]),
   sessions: (workspaceId, employeeId, o = {}) => rpc("mon_sessions", { p_workspace: workspaceId, p_employee: employeeId, p_from: o.from || null, p_to: o.to || null, p_limit: o.limit || 25, p_before: o.before || null }),
   session: (sessionId) => rpc("mon_session_detail", { p_session: sessionId }),
+  screenshots: (sessionId, o = {}) => rpc("mon_screenshots", { p_session: sessionId, p_limit: o.limit || 24, p_before: o.before || null }),
+  screenshotRef: (shotId) => rpc("mon_screenshot_ref", { p_screenshot: shotId }),
+  findings: (sessionId, limit = 50) => rpc("mon_findings", { p_session: sessionId, p_limit: limit }),
+  activity: (sessionId) => rpc("mon_activity", { p_session: sessionId }),
+  rating: (sessionId) => rpc("mon_rating", { p_session: sessionId }),
   telemetry: (sessionId, buckets = 96) => rpc("mon_telemetry", { p_session: sessionId, p_buckets: buckets }),
   observations: (sessionId, o = {}) => rpc("mon_observations", { p_session: sessionId, p_limit: o.limit || 25, p_before: o.before || null }),
   probes: (sessionId) => rpc("mon_probe_summary", { p_session: sessionId }),
   devices: (workspaceId, employeeId) => rpc("mon_devices", { p_workspace: workspaceId, p_employee: employeeId }),
   timesheet: (workspaceId, employeeId, from, to) => rpc("mon_timesheet", { p_workspace: workspaceId, p_employee: employeeId, p_from: from, p_to: to }),
 };
+
+/** One private evidence image, fetched with the signed-in user's own token (Storage re-authorizes every request; no link is issued). Returns a data: URL. */
+export async function fetchEvidenceImage(path) {
+  if (!/^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(png|jpg)$/.test(path)) throw new ApiError(0, "Unexpected image reference.");
+  const res = await fetch(`${config.apiUrl}/storage/v1/object/authenticated/evidence/${path}`, { headers: { apikey: config.anonKey, Authorization: "Bearer " + (token || config.anonKey) } });
+  if (!res.ok) throw new ApiError(res.status, "Image not available.");
+  const type = (res.headers.get("content-type") || "").split(";")[0];
+  if (!["image/png", "image/jpeg"].includes(type)) throw new ApiError(0, "Unexpected image type.");
+  const buf = await res.arrayBuffer(); if (buf.byteLength > 4 * 1024 * 1024) throw new ApiError(0, "Image is too large.");
+  let bin = ""; const bytes = new Uint8Array(buf); for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return `data:${type};base64,${btoa(bin)}`;
+}

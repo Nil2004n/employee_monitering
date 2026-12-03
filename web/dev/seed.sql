@@ -84,3 +84,48 @@ insert into observations(id,session_id,at,kind,status,source,data,detail) values
  (gen_random_uuid(),'00000000-0000-4000-8000-000000000102','2026-03-25 08:15+00','processes','OK','procfs','{"own_process_count":58,"top":[{"pid":101,"name":"synthetic-editor","cpu_pct_of_one_core":41.5,"rss_bytes":500000000},{"pid":102,"name":"synthetic-browser","cpu_pct_of_one_core":18.0,"rss_bytes":900000000}]}',null),
  (gen_random_uuid(),'00000000-0000-4000-8000-000000000102','2026-03-25 12:45+00','processes','OK','procfs','{"own_process_count":55,"top":[{"pid":101,"name":"synthetic-editor","cpu_pct_of_one_core":22.0,"rss_bytes":480000000}]}',null),
  (gen_random_uuid(),'00000000-0000-4000-8000-000000000102','2026-03-25 14:30+00','processes','OK','procfs','{"own_process_count":53,"top":[{"pid":101,"name":"synthetic-editor","cpu_pct_of_one_core":30.0,"rss_bytes":490000000}]}',null);
+
+-- ================= Increments D, E, F: screenshots (synthetic images), log findings, app/domain activity and ratings =================
+-- Screenshots of Eli's session 1 (101): six attributed, plus two with a missing or different workspace binding (shown to nobody, counted as excluded).
+-- Ana's Design session (108): two; Ana's Support session (110): one (a Design manager must not reach it).
+create function pg_temp.shot(n int, sess int, emp text, auth text, ws text, at timestamptz) returns void language sql as $$
+  insert into screenshots(id,session_id,at,object_path,width_px,height_px,bytes,upload_state,tenant_id,workspace_id,employee_id,device_id,mime_type,sha256)
+  values (('00000000-0000-4000-8000-0000000002'||lpad(n::text,2,'0'))::uuid, ('00000000-0000-4000-8000-0000000001'||lpad(sess::text,2,'0'))::uuid, at,
+    '00000000-0000-4000-8000-0000000000'||auth||'/00000000-0000-4000-8000-0000000001'||lpad(sess::text,2,'0')||'/00000000-0000-4000-8000-0000000002'||lpad(n::text,2,'0')||'.png', 320, 180, 4000+n, 'done',
+    '00000000-0000-4000-8000-0000000000a1', case when ws is null then null else ('00000000-0000-4000-8000-0000000000'||ws)::uuid end, ('00000000-0000-4000-8000-0000000000'||emp)::uuid,
+    '00000000-0000-4000-8000-0000000000f1', 'image/png', 'synthetic') $$;
+select pg_temp.shot(1,1,'c2','d2','b1','2026-03-24 08:05+00'); select pg_temp.shot(2,1,'c2','d2','b1','2026-03-24 08:10+00'); select pg_temp.shot(3,1,'c2','d2','b1','2026-03-24 08:15+00');
+select pg_temp.shot(4,1,'c2','d2','b1','2026-03-24 08:20+00'); select pg_temp.shot(5,1,'c2','d2','b1','2026-03-24 08:25+00'); select pg_temp.shot(6,1,'c2','d2','b1','2026-03-24 08:30+00');
+select pg_temp.shot(7,1,'c2','d2',null,'2026-03-24 08:35+00'); select pg_temp.shot(8,1,'c2','d2','b2','2026-03-24 08:40+00');
+select pg_temp.shot(9,8,'c3','d3','b1','2026-03-24 08:45+00'); select pg_temp.shot(10,8,'c3','d3','b1','2026-03-24 08:50+00'); select pg_temp.shot(11,10,'c3','d3','b2','2026-03-24 13:10+00');
+insert into storage.buckets(id,name,public) values ('evidence','evidence',false) on conflict do nothing;
+insert into storage.objects(bucket_id,name,size) select 'evidence', object_path, bytes from screenshots;
+-- Log findings. Eli's sparse session (106): coverage incomplete, a crash pattern, a coincidence-worded interpretation, and "output not available". Eli's break session (102): windows but no findings.
+create function pg_temp.aw(n int, sess int, st timestamptz, ratio numeric, complete boolean, src_state text) returns void language sql as $$
+  insert into analysis_windows(id,session_id,tenant_id,workspace_id,employee_id,device_id,scope,window_start,window_end,analysis_version,partial,measurements,coverage)
+  values (('00000000-0000-4000-8000-0000000003'||lpad(n::text,2,'0'))::uuid, ('00000000-0000-4000-8000-0000000001'||lpad(sess::text,2,'0'))::uuid, '00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000b1',
+    '00000000-0000-4000-8000-0000000000c2','00000000-0000-4000-8000-0000000000f1','window', st, st + interval '60 seconds','log-rules/1', false, '{}',
+    jsonb_build_object('window_ms',60000,'observed_ms',(60000*ratio)::int,'ratio',ratio,'complete',complete,'sources',jsonb_build_object('user-journal',jsonb_build_object('state',src_state,'observed_ms',(60000*ratio)::int)))) $$;
+select pg_temp.aw(1,6,'2026-03-31 07:10+00',0.95,true,'AVAILABLE'); select pg_temp.aw(2,6,'2026-03-31 07:11+00',0.42,false,'UNAVAILABLE'); select pg_temp.aw(3,6,'2026-03-31 12:05+00',0.9,true,'AVAILABLE');
+select pg_temp.aw(4,2,'2026-03-25 08:10+00',0.97,true,'AVAILABLE'); select pg_temp.aw(5,2,'2026-03-25 08:11+00',0.98,true,'AVAILABLE');
+create function pg_temp.fd(n int, win int, rule text, kind text, dim text, sev text, q text, ident text, evid jsonb, expl text, lim text) returns void language sql as $$
+  insert into analysis_findings(id,window_id,session_id,tenant_id,workspace_id,employee_id,rule_id,kind,dimension,severity,analysis_version,identifier,window_start,window_end,evidence_quality,evidence,coverage,explanation,limitations)
+  select ('00000000-0000-4000-8000-0000000004'||lpad(n::text,2,'0'))::uuid, w.id, w.session_id, w.tenant_id, w.workspace_id, w.employee_id, rule, kind, dim, sev, 'log-rules/1', ident, w.window_start, w.window_end, q, evid, w.coverage, expl, lim
+  from analysis_windows w where w.id = ('00000000-0000-4000-8000-0000000003'||lpad(win::text,2,'0'))::uuid $$;
+select pg_temp.fd(1,1,'LOG-APP-ERROR-BURST','observation','device_efficiency','warning','sufficient','firefox','{"errors":7,"restarts":2}','Firefox logged 7 errors and 2 restarts in this minute (counted from the journal).','Counts come from the user journal on this device; they say nothing about the work being done.');
+select pg_temp.fd(2,1,'LOG-PRESSURE-WITH-ERRORS','interpretation','device_efficiency','notice','limited',null,'{"high_mem_samples":5,"errors":7}','High memory use and application errors coincided in this minute; this is a coincidence, not a cause.','Limited evidence: five samples; no claim about cause.');
+select pg_temp.fd(3,2,'LOG-COVERAGE-INCOMPLETE','observation','monitoring_quality','info','insufficient',null,'{"observed_ms":25200,"window_ms":60000}','Only 42% of this minute was observed; the user journal was unavailable.','Findings for this minute rest on incomplete input.');
+select pg_temp.fd(4,2,'LOG-OUTPUT-NOT-AVAILABLE','interpretation','output','info','insufficient',null,'{}','Logs cannot show what was delivered; no task-efficiency finding is made.','Reviewed submissions, not device logs, establish output.');
+-- App and domain activity: Ana's 4-hour Design session (108) is fully observed (240 windows); Eli's session 1 (101) is observed for 30 minutes only.
+create function pg_temp.act(sess int, emp text, dev text, st timestamptz) returns void language sql as $$
+  insert into activity_windows(id,session_id,tenant_id,workspace_id,employee_id,device_id,window_start,window_end,partial,idle_enabled,apps_enabled,below_threshold_ms,idle_ms,unknown_ms,unobserved_ms,app_unknown_ms,fully_observed_ms,app_ms,domains_enabled,browser_domain_unavailable_ms,domain_ms,browser_apps,source,source_state,app_source,app_source_state,idle_threshold_ms,sample_ms,activity_version)
+  values (gen_random_uuid(), ('00000000-0000-4000-8000-0000000001'||lpad(sess::text,2,'0'))::uuid, '00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000b1', ('00000000-0000-4000-8000-0000000000'||emp)::uuid,
+    ('00000000-0000-4000-8000-0000000000'||dev)::uuid, st, st + interval '60 seconds', false, true, true, 55000, 5000, 0, 0, 0, 60000,
+    '{"notepad":{"below_threshold_ms":30000,"idle_ms":0,"unclassified_ms":0},"firefox":{"below_threshold_ms":15000,"idle_ms":0,"unclassified_ms":0},"OTHER":{"below_threshold_ms":10000,"idle_ms":5000,"unclassified_ms":0}}',
+    true, 3000, '{"example.org":{"below_threshold_ms":12000,"idle_ms":0,"unclassified_ms":0}}', '["firefox"]', 'xprintidle','ok','xprop (_NET_ACTIVE_WINDOW, WM_CLASS)','ok', 300000, 2000, 'activity/3') $$;
+select pg_temp.act(9,'c3','f2', timestamptz '2026-03-25 08:00+00' + (i||' minutes')::interval) from generate_series(0,239) i;
+select pg_temp.act(1,'c2','f1', timestamptz '2026-03-24 08:00+00' + (i||' minutes')::interval) from generate_series(0,29) i;
+-- Ratings (activity-rating/1, synthetic local policy): Ana's session is rated; Eli's session 1 is INSUFFICIENT (observed 30 minutes of 8 hours); Eli's break session has none.
+insert into activity_ratings(id,session_id,tenant_id,workspace_id,employee_id,device_id,formula_version,policy_version,policy_source,role,status,rating,reason,productive_ms,neutral_ms,unproductive_ms,uncategorized_ms,idle_ms,uncovered_ms,eligible_running_ms,observed_ms,observation_coverage,policy_coverage,min_observation_coverage,min_policy_coverage,computed_at) values
+ (gen_random_uuid(),'00000000-0000-4000-8000-000000000109','00000000-0000-4000-8000-0000000000a1','00000000-0000-4000-8000-0000000000b1','00000000-0000-4000-8000-0000000000c3','00000000-0000-4000-8000-0000000000f2','activity-rating/1','demo-policy-1','synthetic-local','employee','rated',66.667,null,7200000,3600000,0,2400000,1200000,0,14400000,14400000,1.0,0.8182,0.8,0.8,'2026-03-25 12:01+00'),
+ (gen_random_uuid(),'00000000-0000-4000-8000-000000000101','00000000-0000-4000-8000-0000000000a1','00000000-0000-4000-8000-0000000000b1','00000000-0000-4000-8000-0000000000c2','00000000-0000-4000-8000-0000000000f1','activity-rating/1','demo-policy-1','synthetic-local','employee','insufficient',null,'less than 80% of eligible running time was observed with both signals',900000,450000,0,300000,150000,27000000,28800000,1800000,0.0625,0.8182,0.8,0.8,'2026-03-24 16:01+00');

@@ -12,8 +12,8 @@ q() { psql -X -q -h "$D" -U postgres -d postgres -v ON_ERROR_STOP=1 "$@"; }
 q -f "$ROOT/supabase/tests/local_stub.sql" >/dev/null
 for m in "$ROOT"/supabase/migrations/*.sql; do q -f "$m" >/dev/null 2>&1 || { echo "migration failed: $m" >&2; exit 1; }; done
 q -f "$HERE/seed.sql" >/dev/null
-python3 "$HERE/mkusers.py" "$D"
-python3 "$HERE/gateway.py" --dsn "host=$D user=postgres dbname=postgres" --users "$D/users.json" --port "$PORT" >"$D/gateway.log" 2>&1 &
+python3 "$HERE/mkusers.py" "$D"; mkdir -m 700 "$D/objects"; python3 "$HERE/mkobjects.py" "$D" "$D/objects" 2>/dev/null
+python3 "$HERE/gateway.py" --dsn "host=$D user=postgres dbname=postgres" --users "$D/users.json" --objects "$D/objects" --port "$PORT" >"$D/gateway.log" 2>&1 &
 echo $! > "$D/gateway.pid"; echo "$PORT" > "$D/port"
 for i in 1 2 3 4 5 6 7 8 9 10; do grep -q "demo gateway on" "$D/gateway.log" && break; sleep 0.5; done
 echo "local hub demo: http://127.0.0.1:$PORT/   (synthetic accounts; passwords in $D/passwords.json, mode 0600)"

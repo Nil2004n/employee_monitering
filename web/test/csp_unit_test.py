@@ -50,6 +50,8 @@ class Csp(unittest.TestCase):
             self.assertFalse(os.path.exists(os.path.join(d, "x", "config.js")))
             open(os.path.join(d, "f"), "w").write("x")
             with self.assertRaises(RuntimeError): render.build("demo", d)
+    def test_the_screenshot_viewer_is_enabled_only_in_the_local_demo(self):
+        self.assertIn("screenshots: true", render.config_js("demo")); self.assertIn("screenshots: false", render.config_js("hosted-test", KEY))
     def test_the_source_index_has_no_hard_coded_policy(self):
         src = open(os.path.join(os.path.dirname(__file__), "..", "index.html")).read()
         self.assertEqual(src.count("Content-Security-Policy"), 1); self.assertIn(f'content="{render.PLACEHOLDER}"', src); self.assertNotIn("connect-src", src)

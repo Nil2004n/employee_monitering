@@ -20,12 +20,15 @@ import render
 RPCS = {"hub_my_workspaces", "hub_people", "hub_list_announcements", "hub_post_announcement",
         "hub_update_announcement", "hub_delete_announcement",
         "mon_workspace_context", "mon_sessions", "mon_session_detail", "mon_timesheet",
-        "mon_telemetry", "mon_observations", "mon_probe_summary", "mon_devices"}
-TABLES = {"announcements", "workspaces", "workspace_members", "employees", "work_sessions", "session_events", "telemetry_samples", "devices", "observations"}
+        "mon_telemetry", "mon_observations", "mon_probe_summary", "mon_devices",
+        "mon_screenshots", "mon_screenshot_ref", "mon_findings", "mon_activity", "mon_rating"}
+TABLES = {"announcements", "workspaces", "workspace_members", "employees", "work_sessions", "session_events", "telemetry_samples", "devices", "observations", "screenshots", "analysis_windows", "analysis_findings", "activity_windows", "activity_ratings"}
+STORAGE = "/storage/v1/object/authenticated/evidence/"
+OBJ = re.compile(r"[0-9a-f-]{36}/[0-9a-f-]{36}/[0-9a-f-]{36}\.png")
 EMBED = re.compile(r"^workspace:workspaces\(id,code,name,tenant_id\)$")   # the agent's one embedded read (PostgREST resource embedding)
 IDENT = re.compile(r"^[a-z_][a-z0-9_]{0,40}$")
 WEB = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-STATIC = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/api.js": "api.js", "/ui.js": "ui.js", "/time.js": "time.js", "/charts.js": "charts.js", "/telemetry.js": "telemetry.js",
+STATIC = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/api.js": "api.js", "/ui.js": "ui.js", "/time.js": "time.js", "/charts.js": "charts.js", "/telemetry.js": "telemetry.js", "/evidence.js": "evidence.js",
           "/config.js": "config.js", "/style.css": "style.css"}
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8"}
 CSP = render.csp("demo", header=True)
@@ -101,7 +104,18 @@ class Handler(BaseHTTPRequestHandler):
             name = STATIC[u.path]
             return self.send(200, render.render_file(name, "demo"), TYPES[os.path.splitext(name)[1]])
         if u.path.startswith("/rest/v1/"): return self.table("GET", u)
+        if u.path.startswith(STORAGE): return self.object(u.path[len(STORAGE):])
         self.send(404, {"message": "not found"})
+
+    def object(self, name):
+        """Local emulation of Storage's authenticated GET: the caller's row-level security on storage.objects decides, exactly as Storage does.
+        This gateway holds no rule of its own; a name the caller cannot see answers 404, as Storage does. Bytes come from a local demo directory."""
+        if not self.server.objects or not OBJ.fullmatch(name): return self.send(404, {"message": "Object not found"})
+        s, rows = self.run(lambda cur: (cur.execute("select 1 from storage.objects where bucket_id = 'evidence' and name = %s", (name,)), cur.fetchall())[1])
+        if s != 200 or not rows: return self.send(404 if s == 200 else s, {"message": "Object not found"})
+        path = os.path.realpath(os.path.join(self.server.objects, name))
+        if not path.startswith(os.path.realpath(self.server.objects) + os.sep) or not os.path.isfile(path): return self.send(404, {"message": "Object not found"})
+        self.send(200, open(path, "rb").read(), "image/png")
 
     def do_POST(self):
         u = urllib.parse.urlparse(self.path)
@@ -169,9 +183,9 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--dsn", required=True); ap.add_argument("--users", required=True)
-    ap.add_argument("--port", type=int, default=8787); a = ap.parse_args()
+    ap.add_argument("--port", type=int, default=8787); ap.add_argument("--objects", default=None); a = ap.parse_args()
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
-    srv.dsn = a.dsn; srv.secret = os.urandom(32)
+    srv.dsn = a.dsn; srv.secret = os.urandom(32); srv.objects = a.objects
     srv.users = {u["email"].lower(): u for u in json.load(open(a.users))}
     print(f"local demo gateway on http://127.0.0.1:{a.port} (synthetic users only)", flush=True)
     srv.serve_forever()
