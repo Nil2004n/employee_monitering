@@ -98,6 +98,7 @@ public final class StatusReport {
         m.put("monitoringEnabled", monitoring.enabled());
         m.put("activityEnabled", ctx.activity().allowed());
         m.put("appsEnabled", ctx.apps().allowed());
+        m.put("domainsEnabled", ctx.domains().allowed());
         evidence(ctx, s, m);
         uploads(ctx, s, m);
         return m;
@@ -321,6 +322,12 @@ public final class StatusReport {
             line(out, "  foreground", a.get("currentApp") == null ? "not recording" : String.valueOf(a.get("currentApp")));
         } else {
             line(out, "application monitoring", "OFF (enable: keyring apps on)");
+        }
+        if (Boolean.TRUE.equals(a.get("domainsEnabled"))) {
+            line(out, "browser domain monitoring", "ON - " + (a.get("currentDomain") == null ? "not recording"
+                    : String.valueOf(a.get("currentDomain"))));
+        } else {
+            line(out, "browser domain monitoring", "OFF (enable: keyring domains on)");
         }
         line(out, "windows", a.get("windowsFinalized") + " stored, " + a.get("droppedWindows") + " dropped"
                 + (m.get("activityWindowsPending") == null ? "" : ", " + m.get("activityWindowsPending") + " waiting for upload"));

@@ -39,6 +39,9 @@ public final class SupabaseConfig {
     private final int activitySampleSec;
     private final String idleCommand;
     private final String appNames;
+    private final java.util.Set<String> browsers;
+    private final String domainNames;
+    private final java.util.Set<String> activityDomains;
     private final java.util.Set<String> activityApps;
     private final Path source;
 
@@ -48,7 +51,12 @@ public final class SupabaseConfig {
                            java.util.Set<String> collectors, java.util.Set<String> logSources,
                            java.util.Set<String> approvedApps, String journalctl,
                            int idleThresholdSec, int activitySampleSec, String idleCommand,
-                           String appNames, java.util.Set<String> activityApps, Path source) {
+                           String appNames, java.util.Set<String> activityApps,
+                           java.util.Set<String> browsers, String domainNames,
+                           java.util.Set<String> activityDomains, Path source) {
+        this.browsers = browsers;
+        this.domainNames = domainNames;
+        this.activityDomains = activityDomains;
         this.appNames = appNames;
         this.activityApps = activityApps;
         this.idleThresholdSec = idleThresholdSec;
@@ -190,6 +198,35 @@ public final class SupabaseConfig {
             throw new ConfigException("activity.app-names must be named or allowlist in " + p + ".");
         }
         java.util.Set<String> activityApps = new java.util.LinkedHashSet<>();
+        String domainNames = trim(props.getProperty("activity.domain-names"));
+        domainNames = domainNames == null ? "allowlist" : domainNames.toLowerCase();
+        if (!domainNames.equals("named") && !domainNames.equals("allowlist")) {
+            throw new ConfigException("activity.domain-names must be named or allowlist in " + p + ".");
+        }
+        java.util.Set<String> activityDomains = new java.util.LinkedHashSet<>();
+        String rawDomains = trim(props.getProperty("activity.approved-domains"));
+        if (rawDomains != null) {
+            for (String dom : rawDomains.split(",")) {
+                String x = dom.trim().toLowerCase();
+                if (x.isEmpty()) {
+                    continue;
+                }
+                if (!x.matches("(?=.{3,253}$)([a-z0-9][a-z0-9-]{0,61}\\.)+[a-z][a-z0-9-]{0,61}")) {
+                    throw new ConfigException("activity.approved-domains holds an invalid domain in " + p + ".");
+                }
+                activityDomains.add(x);
+            }
+        }
+        java.util.Set<String> browsers = new java.util.LinkedHashSet<>();
+        String rawBrowsers = trim(props.getProperty("activity.browsers"));
+        for (String b : (rawBrowsers == null ? "google-chrome,chromium,chromium-browser" : rawBrowsers).split(",")) {
+            String x = b.trim().toLowerCase();
+            if (x.matches("[a-z0-9._-]{1,64}")) {
+                browsers.add(x);
+            } else if (!x.isEmpty()) {
+                throw new ConfigException("activity.browsers holds an invalid name in " + p + ".");
+            }
+        }
         String rawActivityApps = trim(props.getProperty("activity.approved-apps"));
         if (rawActivityApps != null) {
             for (String app : rawActivityApps.split(",")) {
@@ -208,7 +245,8 @@ public final class SupabaseConfig {
                 offlineDays, java.util.Set.copyOf(collectors), java.util.Set.copyOf(logSources),
                 java.util.Set.copyOf(apps), journalctl == null ? "journalctl" : journalctl,
                 idleThreshold, activitySample, idleCommand, appNames,
-                java.util.Set.copyOf(activityApps), p);
+                java.util.Set.copyOf(activityApps), java.util.Set.copyOf(browsers), domainNames,
+                java.util.Set.copyOf(activityDomains), p);
     }
 
     private static int intProp(java.util.Properties props, Path p, String key,
@@ -276,5 +314,10 @@ public final class SupabaseConfig {
     public String appNames() { return appNames; }
     /** Application ids the employee allows to be named when {@code activity.app-names=allowlist}. */
     public java.util.Set<String> activityApps() { return activityApps; }
+    /** Application ids treated as Chromium browsers whose active-tab domain may refine app time. */
+    public java.util.Set<String> browsers() { return browsers; }
+    /** {@code allowlist} (default) or {@code named} for browser domains. */
+    public String domainNames() { return domainNames; }
+    public java.util.Set<String> activityDomains() { return activityDomains; }
     public Path source() { return source; }
 }

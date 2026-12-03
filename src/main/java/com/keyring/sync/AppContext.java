@@ -98,6 +98,8 @@ public final class AppContext {
 
     private com.keyring.activity.ActivitySettings activity;
     private com.keyring.activity.ActivitySettings apps;
+    private com.keyring.activity.ActivitySettings domains;
+    private com.keyring.activity.DomainTracker domainTracker;
 
     /** The employee's choice about idle-time and input-recency monitoring (off until explicitly enabled). */
     public synchronized com.keyring.activity.ActivitySettings activity() {
@@ -115,6 +117,24 @@ public final class AppContext {
                     config == null ? java.util.Set.of() : config.activityApps());
         }
         return apps;
+    }
+
+    /** The employee's separate choice about browser domains (off until explicitly enabled). */
+    public synchronized com.keyring.activity.ActivitySettings domains() {
+        if (domains == null) {
+            domains = com.keyring.activity.ActivitySettings.domains(store.dir(),
+                    config == null ? "allowlist" : config.domainNames(),
+                    config == null ? java.util.Set.of() : config.activityDomains());
+        }
+        return domains;
+    }
+
+    /** Latest browser-extension report (memory only). */
+    public synchronized com.keyring.activity.DomainTracker domainTracker() {
+        if (domainTracker == null) {
+            domainTracker = new com.keyring.activity.DomainTracker(() -> System.nanoTime() / 1_000_000L);
+        }
+        return domainTracker;
     }
 
     private void checkWorkspace(String workspaceCode) throws AgentException {

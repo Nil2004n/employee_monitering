@@ -40,6 +40,7 @@ public final class ActivityEngine {
     private final String appName;
     private final boolean idleEnabled;
     private final boolean appsEnabled;
+    private final boolean domainsEnabled;
     private final String intervalKey;
 
     private static final class Acc {
@@ -48,6 +49,8 @@ public final class ActivityEngine {
         long unknown;
         long appUnknown;
         long rateable;
+        long domainUnavailable;
+        final Map<String, long[]> domains = new TreeMap<>();
         final Map<String, long[]> apps = new TreeMap<>();
         final Set<String> idleStates = new LinkedHashSet<>();
         final Set<String> appStates = new LinkedHashSet<>();
@@ -59,8 +62,30 @@ public final class ActivityEngine {
     private long finalizedUpTo;
     private boolean closed;
 
+    /**
+     * The browser-domain detail of one span: not applicable (the foreground is not a browser, or domains are
+     * off), unavailable (a browser is foreground but no fresh, usable domain), or a domain id (already mapped
+     * to the allow-list or {@code OTHER}).
+     */
+    public record Domain(boolean applicable, String id) {
+        public static final Domain NOT_APPLICABLE = new Domain(false, null);
+        public static final Domain UNAVAILABLE = new Domain(true, null);
+
+        public static Domain of(String id) {
+            return new Domain(true, id);
+        }
+    }
+
     public ActivityEngine(String sessionId, long intervalStartMs, long windowMs, long thresholdMs, long sampleMs,
                           String idleName, String appName, boolean idleEnabled, boolean appsEnabled) {
+        this(sessionId, intervalStartMs, windowMs, thresholdMs, sampleMs, idleName, appName, idleEnabled,
+                appsEnabled, false);
+    }
+
+    public ActivityEngine(String sessionId, long intervalStartMs, long windowMs, long thresholdMs, long sampleMs,
+                          String idleName, String appName, boolean idleEnabled, boolean appsEnabled,
+                          boolean domainsEnabled) {
+        this.domainsEnabled = domainsEnabled && appsEnabled;
         this.sessionId = sessionId;
         this.intervalStartMs = intervalStartMs;
         this.windowMs = windowMs;
@@ -85,6 +110,15 @@ public final class ActivityEngine {
      * and mapped (allow-list or OTHER). Ignored after close.
      */
     public synchronized void sample(long wallMs, long monoMs, IdleSource.Reading idle, AppSource.Reading app) {
+        sample(wallMs, monoMs, idle, app, Domain.NOT_APPLICABLE);
+    }
+
+    /**
+     * As above, with the browser-domain detail of the same span. Domain detail only ever refines the
+     * foreground-app time of that span; it adds no time of its own.
+     */
+    public synchronized void sample(long wallMs, long monoMs, IdleSource.Reading idle, AppSource.Reading app,
+                                    Domain domain) {
         if (closed) {
             return;
         }
@@ -130,6 +164,18 @@ public final class ActivityEngine {
                     a.appUnknown += d;
                 }
                 a.appStates.add(app.state().name().toLowerCase());
+            }
+            if (domainsEnabled && appOk && domain.applicable()) {
+                if (domain.id() == null) {
+                    a.domainUnavailable += d;
+                } else {
+                    int cls = idle == null || !idleOk ? 2 : isIdle ? 1 : 0;
+                    String id = domain.id();
+                    if (!a.domains.containsKey(id) && a.domains.size() >= MAX_APPS_PER_WINDOW) {
+                        id = ActivityWindow.OTHER;
+                    }
+                    a.domains.computeIfAbsent(id, k -> new long[3])[cls] += d;
+                }
             }
             if ((idle == null || idleOk) && (app == null || appOk)) {
                 a.rateable += d;
@@ -178,7 +224,7 @@ public final class ActivityEngine {
                 .getBytes(StandardCharsets.UTF_8)).toString();
         return new ActivityWindow(id, sessionId, s, end, partial || startedMidWindow,
                 partial ? reason : startedMidWindow ? "started mid-minute" : null, idleEnabled, appsEnabled,
-                a.active, a.idle, a.unknown, a.appUnknown, a.rateable, a.apps,
+                a.active, a.idle, a.unknown, a.appUnknown, a.rateable, a.apps, domainsEnabled, a.domainUnavailable, a.domains,
                 state(a.idleStates, idleEnabled), idleEnabled ? idleName : "off",
                 state(a.appStates, appsEnabled), appsEnabled ? appName : "off", thresholdMs, sampleMs,
                 ActivityWindow.VERSION);

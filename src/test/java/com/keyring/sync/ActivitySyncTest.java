@@ -133,7 +133,7 @@ class ActivitySyncTest {
             assertEquals("ws-1", o.get("workspace_id"));
             assertEquals("emp-1", o.get("employee_id"));
             assertNotNull(o.get("device_id"));
-            assertEquals("activity/2", o.get("activity_version"));
+            assertEquals("activity/3", o.get("activity_version"));
             assertTrue(o.get("app_ms").toString().contains("firefox"));
         }
         assertFalse(evidence.hasSession(sid));
@@ -149,7 +149,7 @@ class ActivitySyncTest {
                 "window_start", "window_end", "partial", "end_reason", "idle_enabled", "apps_enabled", "below_threshold_ms",
                 "idle_ms", "unknown_ms", "unobserved_ms", "app_unknown_ms", "fully_observed_ms", "app_ms", "source",
                 "source_state", "app_source", "app_source_state", "idle_threshold_ms", "sample_ms",
-                "activity_version", "updated_at"), w.keySet());
+                "activity_version", "updated_at", "domains_enabled", "browser_domain_unavailable_ms", "domain_ms"), w.keySet());
         String all = String.join("\n", fake.activityWindows.values());
         for (String canary : new String[] {"hunter2", "alice", "token=", "/home/", "https://", "password", "kali-laptop"}) {
             assertFalse(all.contains(canary), canary);

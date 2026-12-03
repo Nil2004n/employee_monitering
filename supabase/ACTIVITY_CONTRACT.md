@@ -1,13 +1,15 @@
 # Work-activity evidence: application usage, idle time and input recency (Phase 2B-1 first slice)
 
-Version `activity/2` (column names distinguish below-threshold time from actual input). Migration `20261203000000_activity_windows.sql`
+Version `activity/3` (column names distinguish below-threshold time from actual input). Migration `20261203000000_activity_windows.sql`
 (**prepared locally, NOT applied**; applying needs explicit approval). Covers F1 (foreground application),
-F3 (idle time) and F4 (input recency). Not yet implemented: F2 (browser domains), F5 (category policy and
+F2 (browser domains, Chromium), F3 (idle time) and F4 (input recency). Not yet implemented: F5 (category policy and
 rating), F6 (screenshot completion). This contract does not change what `ANALYSIS_CONTRACT.md` findings mean.
 
-## Two separate consents
+## Three separate consents
 - **Activity** (`keyring activity on`): idle time and input recency. Disclosure `work-activity/2`.
-- **Applications** (`keyring apps on`): the foreground application. Disclosure `app-usage/1`.
+- **Applications** (`keyring apps on`): the foreground application. Disclosure `app-usage/2:<mode>[:<list checksum>]`.
+- **Browser domains** (`keyring domains on`): the registrable domain of the foreground browser's active tab.
+  Disclosure `domain-usage/1:<mode>[:<list checksum>]`. Needs application monitoring on as well.
 Each is off until its own disclosure is shown and accepted; consent for one is not consent for the other, and a
 consent given for a different disclosure text is ignored. Each stops at break, clock-out, disablement, logout,
 sign-in loss or a pending recovery, and nothing is back-filled: an interval starts at "now", and enabling
@@ -55,12 +57,33 @@ stored consent until the matching disclosure is shown and accepted (`keyring app
 ## Uploaded fields (`activity_windows`, one row per closed window)
 `id`, `session_id`, `tenant_id`, `workspace_id`, `employee_id`, `device_id`, `window_start`, `window_end`,
 `partial`, `end_reason`, `idle_enabled`, `apps_enabled`, `below_threshold_ms`, `idle_ms`, `unknown_ms`, `unobserved_ms`,
-`app_unknown_ms`, `fully_observed_ms`, `app_ms` (`{"<app id>": {below_threshold_ms, idle_ms, unclassified_ms}}`), `source`,
+`app_unknown_ms`, `fully_observed_ms`, `app_ms` (`{"<app id>": {below_threshold_ms, idle_ms, unclassified_ms}}`), `domains_enabled`,
+`browser_domain_unavailable_ms`, `domain_ms` (same shape, keyed by domain), `source`,
 `source_state`, `app_source`, `app_source_state` (`ok|unsupported|denied|failed|mixed|none|off`),
 `idle_threshold_ms`, `sample_ms`, `activity_version`, `updated_at`. Ids are stable hashes of session, interval
 and window start, so retries and replays upsert and never double-count. Missing rows mean **not observed**.
 Pending windows are stored encrypted (`telemetry/<session>/activity.jsonl`, bounded by the local evidence cap),
 uploaded after clock-out, and deleted locally only after the server confirmed the whole session.
+
+## Browser domains (F2)
+- **Path:** a Chromium extension (`extension/chromium/`) that the employee loads and registers
+  (`keyring browser install --extension-id ID`, one explicit id) reduces the active tab's address to its
+  registrable domain **inside the browser** (bundled Public Suffix List, ICANN section) and sends only
+  `{focused, domain, reason}` through native messaging to the `com.keyring.domain` host, which forwards over the
+  agent's private socket (`SO_PEERCRED`-checked). No port is opened. The agent **re-validates** and refuses anything
+  that is not a bare domain (URLs, paths, ports, IPs, credentials); only the last report is kept, in memory.
+- **Eligibility:** private windows (extension not allowed there), non-web pages, IPs and single-label hosts yield no
+  domain. A report is attributed only while measuring is running, the foreground app (raw id, internal) is in
+  `activity.browsers` (default `google-chrome,chromium,chromium-browser`), the report says the browser window is
+  focused, and it is at most **15 s old**. Otherwise the span counts as `browser_domain_unavailable_ms` and application
+  tracking continues unchanged. Reports outside a measured interval are discarded (no back-fill).
+- **Attribution:** domain detail **refines** the browser's app time of the same span (`domain_ms` per domain, same
+  three classes as `app_ms`); it never adds time: the sum of `domain_ms` plus `browser_domain_unavailable_ms` never
+  exceeds the browser's `app_ms`.
+- **Naming:** like applications, default `activity.domain-names=allowlist` (`activity.approved-domains`; others `OTHER`
+  before storage), `named` is an explicit opt-in with a matching disclosure and consent.
+- **Trust:** any process of the same user can talk to the agent socket, so a domain report is device-reported like
+  every other field here; it is not authenticated beyond the OS user.
 
 ## Never collected or uploaded
 Key identity or content, which button, clipboard, passwords, pointer position or path, window titles, file or
@@ -70,7 +93,7 @@ source's error text is not stored (only its fixed state).
 ## Trust and server enforcement
 Same model as `ANALYSIS_CONTRACT.md`: a row's session, employee, workspace, tenant and device must equal the
 session's own (restrictive policies, tested on a local database); enumerated states; non-negative durations;
-observed times cannot exceed the window; `app_ms` must be a JSON object under 6000 characters; no DELETE or
+observed times cannot exceed the window; `app_ms` and `domain_ms` must be JSON objects under 6000 characters; no DELETE or
 TRUNCATE for clients. **Not enforced:** the owner can edit their own rows, and the server cannot check that
 application ids are real. These rows are device-reported and not tamper-proof. Unknown or missing time must
 never be presented as idleness or unproductivity. No rating, category or recommendation exists in this slice.

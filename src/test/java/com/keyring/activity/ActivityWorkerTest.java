@@ -375,4 +375,159 @@ class ActivityWorkerTest {
         assertTrue(all.contains("OTHER"));
         assertEquals("OTHER", worker.status().get("currentApp"));
     }
+
+    // ---- F2: browser domains ----
+
+    AtomicLong mono = new AtomicLong();
+    DomainTracker tracker;
+    ActivitySettings domainSettings;
+
+    void domainRig(String mode, Set<String> approved) {
+        tracker = new DomainTracker(() -> wall.get());
+        domainSettings = ActivitySettings.domains(dir, mode, approved);
+        worker = new ActivityWorker(store, settings, appSettings, domainSettings, tracker, Set.of("chromium"), mode, approved,
+                sink, () -> idle, () -> app, "named", Set.of(), s -> bound, 300_000, 2_000, 1L << 40,
+                wall::get, () -> wall.get() * 1_000_000L);
+    }
+
+    long domainTotal(List<ActivityWindow> ws) {
+        return ws.stream().flatMap(w -> w.domains().values().stream()).mapToLong(v -> v[0] + v[1] + v[2]).sum();
+    }
+
+    @Test
+    void aDomainRefinesBrowserAppTimeAndNeverAddsTime() throws Exception {
+        domainRig("named", Set.of());
+        app.next = AppSource.Reading.ok("chromium");
+        String sid = clockIn();
+        enable();
+        enableApps();
+        domainSettings.enable(1);
+        worker.cycle();
+        tracker.accept(true, "example.com", "ok");
+        ticks(3);
+        for (int i = 0; i < 12; i++) {
+            tracker.accept(true, "example.com", "ok"); // heartbeats keep it fresh
+            ticks(1);
+        }
+        worker.finalizeSession(agent.clockOut());
+        List<ActivityWindow> ws = sink.records(sid);
+        assertTrue(domainTotal(ws) > 0);
+        long chromium = ws.stream().mapToLong(w -> w.apps().getOrDefault("chromium", new long[3])[0]
+                + w.apps().getOrDefault("chromium", new long[3])[1] + w.apps().getOrDefault("chromium", new long[3])[2]).sum();
+        assertTrue(domainTotal(ws) <= chromium, "domain time is a refinement of browser app time");
+        assertEquals("example.com", worker.status().get("currentDomain"));
+    }
+
+    @Test
+    void domainsAreUnavailableWhenTheExtensionIsMissingOrStaleAndAppTrackingContinues() throws Exception {
+        domainRig("named", Set.of());
+        app.next = AppSource.Reading.ok("chromium");
+        String sid = clockIn();
+        enable();
+        enableApps();
+        domainSettings.enable(1);
+        worker.cycle();
+        ticks(35);                                  // 70 s without any report (a whole window closes)
+        tracker.accept(true, "example.com", "ok");
+        ticks(2);
+        ticks(12);                                   // 24 s of silence: stale
+        worker.finalizeSession(agent.clockOut());
+        List<ActivityWindow> ws = sink.records(sid);
+        assertEquals("unavailable", worker.status().get("currentDomain"));
+        assertTrue(ws.stream().mapToLong(ActivityWindow::domainUnavailableMsOrZero).sum() > 10_000,
+                ws.stream().map(ActivityWindow::toJson).toList().toString());
+        assertTrue(ws.stream().anyMatch(w -> w.apps().containsKey("chromium")), "application tracking continued");
+        assertTrue(domainTotal(ws) <= 6_000, "only the short fresh stretch was attributed");
+    }
+
+    @Test
+    void anUnfocusedBrowserPrivateTabsAndNonBrowserForegroundGiveNoDomain() throws Exception {
+        domainRig("named", Set.of());
+        app.next = AppSource.Reading.ok("chromium");
+        String sid = clockIn();
+        enable();
+        enableApps();
+        domainSettings.enable(1);
+        worker.cycle();
+        for (String[] c : new String[][] {{"false", "example.com", "browser-not-focused"}, {"true", null, "private"},
+                {"true", null, "non-web"}}) {
+            tracker.accept(Boolean.parseBoolean(c[0]), c[1], c[2]);
+            ticks(2);
+            assertEquals("unavailable", worker.status().get("currentDomain"), c[2]);
+        }
+        app.next = AppSource.Reading.ok("editor");   // a non-browser is foreground: domain is not applicable
+        tracker.accept(true, "example.com", "ok");
+        ticks(2);
+        assertEquals("not a browser", worker.status().get("currentDomain"));
+        worker.finalizeSession(agent.clockOut());
+        assertEquals(0, domainTotal(sink.records(sid)));
+    }
+
+    @Test
+    void domainsStopAtBreakAndClockOutAndWhenConsentIsWithdrawn() throws Exception {
+        domainRig("named", Set.of());
+        app.next = AppSource.Reading.ok("chromium");
+        String sid = clockIn();
+        enable();
+        enableApps();
+        domainSettings.enable(1);
+        worker.cycle();
+        tracker.accept(true, "example.com", "ok");
+        ticks(3);
+        agent.startBreak("tea");
+        tracker.accept(true, "example.com", "ok");
+        ticks(5);
+        assertNull(worker.status().get("currentDomain"), "nothing during a break");
+        assertNull(tracker.read().domain() == null ? null : "kept", "the tracker was cleared when measuring stopped");
+        agent.resume();
+        worker.cycle();
+        tracker.accept(true, "example.com", "ok");
+        ticks(2);
+        domainSettings.disable();
+        ticks(2);
+        assertNull(worker.status().get("currentDomain"), "consent withdrawn: nothing recorded");
+        worker.finalizeSession(agent.clockOut());
+        long total = domainTotal(sink.records(sid));
+        assertTrue(total <= 12_000, "only the measured stretches: " + total);
+    }
+
+    @Test
+    void domainsNeedApplicationMonitoringAndTheirOwnConsent() throws Exception {
+        domainRig("named", Set.of());
+        app.next = AppSource.Reading.ok("chromium");
+        String sid = clockIn();
+        enable();
+        domainSettings.enable(1); // apps consent is NOT given
+        worker.cycle();
+        tracker.accept(true, "example.com", "ok");
+        ticks(4);
+        assertEquals(0, app.reads, "no application consent: the app source is not read");
+        assertNull(worker.status().get("currentDomain"));
+        enableApps();
+        domainSettings.disable();                    // apps on, domains off
+        worker.cycle();
+        tracker.accept(true, "example.com", "ok");
+        ticks(4);
+        worker.finalizeSession(agent.clockOut());
+        assertEquals(0, domainTotal(sink.records(sid)));
+    }
+
+    @Test
+    void theAllowlistMapsUnlistedDomainsToOtherBeforeStorageAndDiagnostics() throws Exception {
+        domainRig("allowlist", Set.of("example.com"));
+        app.next = AppSource.Reading.ok("chromium");
+        String sid = clockIn();
+        enable();
+        enableApps();
+        domainSettings.enable(1);
+        worker.cycle();
+        for (int i = 0; i < 8; i++) {
+            tracker.accept(true, "bank-of-secrets.example.org", "ok");
+            ticks(1);
+        }
+        worker.finalizeSession(agent.clockOut());
+        String all = String.join("\n", sink.activityWindows(sid)) + worker.status();
+        assertFalse(all.contains("bank-of-secrets"), "an unlisted domain never reaches storage or status");
+        assertTrue(all.contains("OTHER"));
+    }
 }

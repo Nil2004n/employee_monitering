@@ -418,6 +418,9 @@ public final class Uploader {
             row.put("app_unknown_ms", w.appUnknownMs());
             row.put("fully_observed_ms", w.fullyObservedMs());
             row.put("app_ms", w.appsJson());
+            row.put("domains_enabled", w.domainsEnabled());
+            row.put("browser_domain_unavailable_ms", w.domainUnavailableMsOrZero());
+            row.put("domain_ms", w.domainsJson());
             row.put("source", w.source());
             row.put("source_state", w.sourceState());
             row.put("app_source", w.appSource());

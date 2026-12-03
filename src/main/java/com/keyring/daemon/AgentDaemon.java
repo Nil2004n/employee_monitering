@@ -128,7 +128,10 @@ public final class AgentDaemon implements AutoCloseable {
         com.keyring.auth.SupabaseConfig cfg = ctx.config();
         int thresholdSec = cfg == null ? 300 : cfg.idleThresholdSec();
         int sampleSec = cfg == null ? 2 : cfg.activitySampleSec();
-        activity = new com.keyring.activity.ActivityWorker(ctx.store(), ctx.activity(), ctx.apps(), ctx.evidence(),
+        activity = new com.keyring.activity.ActivityWorker(ctx.store(), ctx.activity(), ctx.apps(), ctx.domains(),
+                ctx.domainTracker(), cfg == null ? java.util.Set.of("google-chrome", "chromium", "chromium-browser")
+                : cfg.browsers(), cfg == null ? "allowlist" : cfg.domainNames(),
+                cfg == null ? java.util.Set.of() : cfg.activityDomains(), ctx.evidence(),
                 () -> com.keyring.activity.IdleSources.detect(System.getProperty("os.name", ""), System.getenv(),
                         cfg == null ? null : cfg.idleCommand(), com.keyring.activity.IdleSources.processRunner()),
                 () -> com.keyring.activity.AppSources.detect(System.getProperty("os.name", ""), System.getenv(),
@@ -374,6 +377,39 @@ public final class AgentDaemon implements AutoCloseable {
                 activity.wake();
                 return ok("activity monitoring is OFF. Nothing more is measured.", Map.of());
             }
+            case "domain-report": {
+                // From the browser extension through the native-messaging host, over this private socket.
+                // Accepted only while domain consent is on; validated as a bare domain; kept in memory only.
+                if (!ctx.domains().allowed()) {
+                    return ok("ignored: browser domain monitoring is off", Map.of("accepted", false));
+                }
+                String why = ctx.domainTracker().accept(Boolean.TRUE.equals(req.get("focused")),
+                        Json.str(req, "domain"), Json.str(req, "reason"));
+                return why == null ? ok("accepted", Map.of("accepted", true))
+                        : ok("refused: " + why, Map.of("accepted", false));
+            }
+            case "domains-disclosure": {
+                Map<String, Object> d = new LinkedHashMap<>();
+                d.put("text", domainsDisclosure(ctx.config()));
+                d.put("version", ctx.domains().version());
+                return ok("disclosure", d);
+            }
+            case "domains-set": {
+                if (Boolean.TRUE.equals(req.get("enabled"))) {
+                    if (!ctx.domains().version().equals(Json.str(req, "disclosure"))) {
+                        return fail(2, "browser domain monitoring is enabled only after its disclosure is shown "
+                                + "and accepted (keyring domains on)");
+                    }
+                    ctx.domains().enable(System.currentTimeMillis());
+                    activity.wake();
+                    return ok("browser domain monitoring is ON. It needs application monitoring and the registered "
+                            + "browser extension; it records only while a session is running.", Map.of());
+                }
+                ctx.domains().disable();
+                ctx.domainTracker().clear();
+                activity.wake();
+                return ok("browser domain monitoring is OFF. Nothing more is recorded.", Map.of());
+            }
             case "apps-disclosure": {
                 Map<String, Object> d = new LinkedHashMap<>();
                 d.put("text", appsDisclosure(ctx.config()));
@@ -534,6 +570,16 @@ public final class AgentDaemon implements AutoCloseable {
     String activityDisclosure() {
         com.keyring.auth.SupabaseConfig cfg = ctx.config();
         return activityDisclosure(cfg);
+    }
+
+    static String domainsDisclosure(com.keyring.auth.SupabaseConfig cfg) {
+        return domainsDisclosureFor(cfg);
+    }
+
+    public static String domainsDisclosureFor(com.keyring.auth.SupabaseConfig cfg) {
+        return com.keyring.activity.ActivitySettings.domainsDisclosure(cfg == null ? "allowlist" : cfg.domainNames(),
+                cfg == null ? java.util.Set.of() : cfg.activityDomains(),
+                cfg == null ? java.util.Set.of("google-chrome", "chromium", "chromium-browser") : cfg.browsers());
     }
 
     static String appsDisclosure(com.keyring.auth.SupabaseConfig cfg) {

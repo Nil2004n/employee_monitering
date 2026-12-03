@@ -38,7 +38,7 @@ insert into work_sessions(id,tenant_id,workspace_id,employee_id,device_id,clock_
 
 -- A complete row; the arguments let a test forge exactly one binding.
 create or replace function t.row(id text, sess text, tenant text, ws text, emp text, dev text) returns text language sql as $f$
-  select format($q$insert into activity_windows(id,session_id,tenant_id,workspace_id,employee_id,device_id,window_start,window_end,partial,idle_enabled,apps_enabled,below_threshold_ms,idle_ms,unknown_ms,unobserved_ms,app_unknown_ms,fully_observed_ms,app_ms,source,source_state,app_source,app_source_state,idle_threshold_ms,sample_ms,activity_version) values (%L,%L,%L,%L,%L,%L,'2026-01-01 09:00Z','2026-01-01 09:01Z',false,true,true,40000,10000,0,10000,0,50000,'{"firefox":{"below_threshold_ms":40000,"idle_ms":10000,"unclassified_ms":0}}','xprintidle','ok','xprop','ok',300000,2000,'activity/2')$q$, id, sess, tenant, ws, emp, dev);
+  select format($q$insert into activity_windows(id,session_id,tenant_id,workspace_id,employee_id,device_id,window_start,window_end,partial,idle_enabled,apps_enabled,below_threshold_ms,idle_ms,unknown_ms,unobserved_ms,app_unknown_ms,fully_observed_ms,app_ms,domains_enabled,browser_domain_unavailable_ms,domain_ms,source,source_state,app_source,app_source_state,idle_threshold_ms,sample_ms,activity_version) values (%L,%L,%L,%L,%L,%L,'2026-01-01 09:00Z','2026-01-01 09:01Z',false,true,true,40000,10000,0,10000,0,50000,'{"firefox":{"below_threshold_ms":40000,"idle_ms":10000,"unclassified_ms":0}}',true,0,'{"example.com":{"below_threshold_ms":40000,"idle_ms":10000,"unclassified_ms":0}}','xprintidle','ok','xprop','ok',300000,2000,'activity/3')$q$, id, sess, tenant, ws, emp, dev);
 $f$;
 create or replace function t.upload(who text) returns void language plpgsql as $fn$
 declare sfx text := '-0000-0000-0000-00000000000'||who;
@@ -78,6 +78,9 @@ select t.denied('PASS cannot rebind a window to another employee', $q$update act
 \echo '== bounded content'
 select t.denied('PASS an application map must be a JSON object', $q$update activity_windows set app_ms='[1]' where id='72000000-0000-0000-0000-00000000000a'$q$);
 select t.denied('PASS an oversized application map is refused', format($q$update activity_windows set app_ms=%L::jsonb where id='72000000-0000-0000-0000-00000000000a'$q$, '{"x":"'||repeat('y',6001)||'"}'));
+select t.denied('PASS a domain map must be a JSON object', $q$update activity_windows set domain_ms='"x"' where id='72000000-0000-0000-0000-00000000000a'$q$);
+select t.denied('PASS an oversized domain map is refused', format($q$update activity_windows set domain_ms=%L::jsonb where id='72000000-0000-0000-0000-00000000000a'$q$, '{"x":"'||repeat('y',6001)||'"}'));
+select t.denied('PASS unavailable browser time cannot exceed the window', $q$update activity_windows set browser_domain_unavailable_ms=999999999 where id='72000000-0000-0000-0000-00000000000a'$q$);
 select t.denied('PASS an unknown application source state is refused', $q$update activity_windows set app_source_state='productive' where id='72000000-0000-0000-0000-00000000000a'$q$);
 select t.denied('PASS an unknown source state is refused', $q$update activity_windows set source_state='idle' where id='72000000-0000-0000-0000-00000000000a'$q$);
 select t.denied('PASS negative durations are refused', $q$update activity_windows set idle_ms=-1 where id='72000000-0000-0000-0000-00000000000a'$q$);

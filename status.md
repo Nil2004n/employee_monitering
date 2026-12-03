@@ -85,7 +85,7 @@ remain a separate least-privilege follow-up, **not authorized**.
 Implemented in `activity/` and wired into the agent, CLI (`keyring activity on|off|status` and `keyring apps
 on|off|status`, two separate consents), evidence store, uploader and a prepared (**NOT applied**) migration.
 Contract: `supabase/ACTIVITY_CONTRACT.md` (`activity/2`). The JavaFX window has no control for it yet (CLI only).
-**Not started:** F2 browser domains, F5 category policy and rating, F6 screenshot completion. No rating, category
+**Not started:** F5 category policy and rating, F6 screenshot completion (F2 browser domains follows below). No rating, category
 or score exists anywhere in the code. Decisions: 5-minute default idle threshold; input recency = share of observed
 time below the threshold (no input counts, no native hook); gaps and failed sources are unknown, never idle;
 application names default to `allowlist` (unlisted ids become `OTHER` before storage, upload and diagnostics); `named` is an explicit opt-in whose disclosure and consent are version-matched.
@@ -118,6 +118,26 @@ application names default to `allowlist` (unlisted ids become `OTHER` before sto
 - **Pending approvals:** applying the migration, any live check, any privilege change.
 - **What blocks Phase 3:** nothing here blocks 3a (workspace hub). Viewing these metrics (3b) needs the applied
   migration, manager read policies and verified access checks first.
+
+### Phase 2B-1 F2: browser domains (2026-12-03; Chromium 149 on Linux/X11, local only)
+Implemented: a Manifest V3 Chromium extension (`extension/chromium/`, bundled Public Suffix List, ICANN section,
+version 2026-12-02), a native-messaging host (`keyring native-host`), explicit registration for one extension id
+(`keyring browser install|uninstall --extension-id ID`), a third consent (`keyring domains on|off|status` and a
+third JavaFX button), a memory-only `DomainTracker` that re-validates (bare domains only, 15 s freshness), engine and
+window fields (`activity/3`: `domains`, `browser_domain_unavailable_ms`), upload payload and an unapplied migration
+update with local isolation tests. Domain naming defaults to `allowlist`.
+- **Tests:** 250 Maven tests, 0 failures (previous 235 + 15: tracker, native host framing and four-field forwarding,
+  registration manifest, five worker scenarios for focus, stale, break, consent and allowlist); 5 Node tests for the
+  domain reduction; local PostgreSQL policy tests 128 PASS, 11 EDIT, 3 LIMIT. Mocked/local, **not live**.
+- **End-to-end on a synthetic desktop (real Chromium 149 with the real unpacked extension, real native host started
+  by Chromium, real agent; Xvfb + `xfwm4`; local test web server with canary paths, queries and titles):**
+  `app.example.test/secret/path?token=...` was recorded as `example.test`; an unlisted site as `OTHER`; a non-browser
+  foreground gave "not a browser"; a private window gave "unavailable"; killing the host made the domain
+  "unavailable" after ~15 s (no guess); a break and `keyring domains off` stopped recording; the stored windows
+  contained no canary, title, path, query, port or unlisted domain, and domain time plus unavailable time
+  equalled the browser's app time.
+- **Not done / not verified:** Firefox, Edge, Brave and other Chromium builds; Google Chrome (branded) loading an
+  unpacked extension; Windows, macOS, Wayland; a store-published extension id; a live upload.
 
 ### What is verified, by layer (kept separate, not summed; none re-run on 2026-12-03)
 - **Local, real machine, Linux/X11:** agent, CLI and JavaFX client, recovery, encryption, journal monitoring

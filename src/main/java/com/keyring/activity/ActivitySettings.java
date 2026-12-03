@@ -25,6 +25,7 @@ public final class ActivitySettings {
     public static final String DISCLOSURE_VERSION = "work-activity/2";
     public static final String FEATURE_IDLE = "idle";
     public static final String FEATURE_APPS = "apps";
+    public static final String FEATURE_DOMAINS = "domains";
 
     public record State(boolean enabled, long enabledAtMs, Set<String> features, String disclosure) {
         public static State off() {
@@ -52,12 +53,22 @@ public final class ActivitySettings {
      * version, so switching to {@code named}, or changing the approved list, asks again with the matching text.
      */
     public static String appsVersion(String mode, Set<String> approved) {
+        return version("app-usage/2", mode, approved);
+    }
+
+    /** Consent for browser domains (separate from applications and idle time). */
+    public static ActivitySettings domains(Path home, String mode, Set<String> approved) {
+        return new ActivitySettings(home.resolve("domains.json"), FEATURE_DOMAINS,
+                version("domain-usage/1", mode, approved));
+    }
+
+    private static String version(String prefix, String mode, Set<String> approved) {
         if (!"allowlist".equals(mode)) {
-            return "app-usage/2:named";
+            return prefix + ":named";
         }
         java.util.zip.CRC32 crc = new java.util.zip.CRC32();
         crc.update(String.join(",", new TreeSet<>(approved)).getBytes(StandardCharsets.UTF_8));
-        return "app-usage/2:allowlist:" + Long.toHexString(crc.getValue());
+        return prefix + ":allowlist:" + Long.toHexString(crc.getValue());
     }
 
     public ActivitySettings(Path file, String feature, String version) {
@@ -129,6 +140,30 @@ public final class ActivitySettings {
                 + "deducted from your timesheet and never clocks you out. Results stay encrypted on this computer and\n"
                 + "upload after clock-out. They are device-reported and editable by you; they are not tamper-proof.\n"
                 + "You can turn this off at any time.\n";
+    }
+
+    /** What the employee is shown before enabling browser domain usage. */
+    public static String domainsDisclosure(String mode, Set<String> approved, Set<String> browsers) {
+        boolean list = "allowlist".equals(mode);
+        return "Browser domain usage records, ONLY while a work session is RUNNING and application monitoring is also\n"
+                + "on, which web site (registrable domain only, for example \"example.com\") was open in the active tab of\n"
+                + "the foreground browser, per minute, in seconds. It is not active before you enable it, during breaks,\n"
+                + "or after clock-out, and nothing is back-filled.\n\n"
+                + "How: a Chromium extension that YOU install and register (keyring browser install) reduces the address of\n"
+                + "the active tab to its domain inside the browser and sends only that domain to this computer's KeyRing\n"
+                + "agent. Browsers watched: " + String.join(", ", new TreeSet<>(browsers)) + ". Private (incognito) windows and\n"
+                + "non-web pages are never reported.\n"
+                + (list ? "Domains are named ONLY if you listed them in activity.approved-domains ("
+                + (approved.isEmpty() ? "none listed, so every domain is recorded as OTHER" : String.join(", ", new TreeSet<>(approved)))
+                + "); all others are recorded as OTHER before anything is stored or sent.\n"
+                : "EVERY domain you visit while a browser is in the foreground is named (activity.domain-names=named).\n"
+                + "To name only chosen domains, use activity.domain-names=allowlist (the default).\n")
+                + "NOT collected or sent: full addresses, page titles, paths, query strings, page contents, history,\n"
+                + "cookies, form data, or anything from other browsers or other tabs.\n\n"
+                + "A domain only refines the browser's application time; it never adds time. If the extension is missing,\n"
+                + "stale, or the browser is not in the foreground, the domain is reported as unavailable and application\n"
+                + "monitoring continues unchanged. Results stay encrypted on this computer and upload after clock-out. They\n"
+                + "are device-reported and editable by you; they are not tamper-proof. You can turn this off at any time.\n";
     }
 
     /** What the employee is shown before enabling application usage. */

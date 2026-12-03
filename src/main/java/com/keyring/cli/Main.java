@@ -178,6 +178,15 @@ public final class Main {
                 case "apps": {
                     return activity(ctx, client, args, "apps", "apps-disclosure", "apps-set");
                 }
+                case "domains": {
+                    return activity(ctx, client, args, "domains", "domains-disclosure", "domains-set");
+                }
+                case "browser": {
+                    return com.keyring.activity.BrowserInstaller.run(args, System.out, System.err);
+                }
+                case "native-host": {
+                    return com.keyring.activity.NativeHost.run(System.in, System.out, ctx.store().dir());
+                }
                 case "findings": {
                     return findings(ctx, client);
                 }
@@ -282,6 +291,7 @@ public final class Main {
                         String setCmd) throws IOException {
         String sub = args.length >= 2 ? args[1] : "status";
         boolean apps = noun.equals("apps");
+        boolean domains = noun.equals("domains");
         boolean running = client.isRunning();
         switch (sub) {
             case "status": {
@@ -290,6 +300,7 @@ public final class Main {
             }
             case "on": {
                 String text = running ? String.valueOf(client.call(disclosureCmd).data().get("text"))
+                        : domains ? com.keyring.daemon.AgentDaemon.domainsDisclosureFor(ctx.config())
                         : apps ? com.keyring.daemon.AgentDaemon.appsDisclosureFor(ctx.config())
                         : com.keyring.daemon.AgentDaemon.activityDisclosure(ctx.config());
                 System.out.println(text);
@@ -300,7 +311,7 @@ public final class Main {
                                 + "run: keyring " + noun + " on --yes");
                         return 2;
                     }
-                    String answer = console.readLine("Type 'yes' to enable " + (apps ? "application" : "activity")
+                    String answer = console.readLine("Type 'yes' to enable " + (domains ? "browser domain" : apps ? "application" : "activity")
                             + " monitoring: ");
                     if (answer == null || !answer.trim().equalsIgnoreCase("yes")) {
                         System.out.println("not enabled.");
@@ -310,11 +321,11 @@ public final class Main {
                 if (running) {
                     Map<String, Object> request = new LinkedHashMap<>();
                     request.put("enabled", true);
-                    request.put("disclosure", apps ? ctx.apps().version()
+                    request.put("disclosure", domains ? ctx.domains().version() : apps ? ctx.apps().version()
                             : com.keyring.activity.ActivitySettings.DISCLOSURE_VERSION);
                     return print(client.call(setCmd, request));
                 }
-                (apps ? ctx.apps() : ctx.activity()).enable(System.currentTimeMillis());
+                (domains ? ctx.domains() : apps ? ctx.apps() : ctx.activity()).enable(System.currentTimeMillis());
                 System.out.println(noun + " monitoring is ON. The agent is not running: it takes effect when the "
                         + "agent runs and a session is running (keyring start).");
                 return 0;
@@ -325,7 +336,7 @@ public final class Main {
                     request.put("enabled", false);
                     return print(client.call(setCmd, request));
                 }
-                (apps ? ctx.apps() : ctx.activity()).disable();
+                (domains ? ctx.domains() : apps ? ctx.apps() : ctx.activity()).disable();
                 System.out.println(noun + " monitoring is OFF.");
                 return 0;
             }
@@ -804,6 +815,8 @@ public final class Main {
         System.out.println("  monitor [on|off|status]    log monitoring (off until you enable it)");
         System.out.println("  activity [on|off|status]   idle time and input recency (off until you enable it)");
         System.out.println("  apps [on|off|status]       foreground application usage (off until you enable it)");
+        System.out.println("  domains [on|off|status]    browser domains via the Chromium extension (off until you enable it)");
+        System.out.println("  browser install|uninstall  register the native-messaging host (--extension-id ID [--browser NAME])");
         System.out.println("  findings                   latest explainable results of log monitoring");
         System.out.println("  upload [session-id]        retry pending uploads now");
         System.out.println("  shots | fetch-shot ID      local and uploaded screenshots");

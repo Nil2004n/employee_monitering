@@ -19,7 +19,7 @@
 |---|---|---|
 | 1 | First working Java employee app and Supabase uploads | closed 2026-11-30 |
 | 2 | Independent agent, automatic sync, recovery, protected storage, collectors; log monitoring and on-device analysis | closed (Linux; see `status.md`) |
-| 2B | Remaining endpoint features: 2B-1 work-activity evidence (F1-F6) | recorded 2026-12-03; first slice (F1 apps, F3 idle, F4 recency) implemented locally; F2, F5, F6 not started |
+| 2B | Remaining endpoint features: 2B-1 work-activity evidence (F1-F6) | recorded 2026-12-03; F1 apps, F2 domains (Chromium), F3 idle, F4 recency implemented locally; F5, F6 not started |
 | 3a | Workspace hub: web login, roles, join code, people, announcements | planned; not started |
 | 3b | Monitoring views: employees, devices, sessions, timesheets, telemetry, screenshots, findings | planned; not started |
 | 3c | Tasks and review: tasks, submissions, private review feedback | planned; not started |
@@ -63,7 +63,7 @@ exists only as the transparent, versioned, coverage-gated "activity-based rating
 | # | Feature | Why | Dependencies | Acceptance check | Blocks Phase 3? |
 |---|---|---|---|---|---|
 | F1 | Active application usage | Context for how working time was spent | Separate consent; X11 foreground source; category policy (F5) for any rating | **Slice 1 implemented locally (Linux/X11):** normalized foreground app id per minute, no titles; separate consent; naming default `allowlist` (`named` opt-in); canary tests; see `supabase/ACTIVITY_CONTRACT.md` | Blocks 3b views of it; not 3a |
-| F2 | Browser domain usage | Domain-level context without URLs | F1; Chromium extension with native messaging to the protected agent path; explicit extension id | Not started. Domain only, reduced inside the extension; private browsing and non-web URLs excluded; unavailable when the extension or focus is ambiguous | Blocks 3b views of it; not 3a |
+| F2 | Browser domain usage | Domain-level context without URLs | F1; Chromium extension with native messaging to the protected agent path; explicit extension id | **Implemented locally (Chromium 149, Linux/X11):** domain reduced inside the extension, agent re-validates, private and non-web excluded, unavailable when stale or unfocused, refines app time only; Firefox and other browsers not implemented | Blocks 3b views of it; not 3a |
 | F3 | Idle time | Separate active from idle time honestly | Consent; an idle-time source | **Implemented locally (Linux/X11):** 5-minute default threshold; active, idle, unknown and unobserved kept apart; break never idle; unsupported/denied/failed reported | Blocks 3b views of it; not 3a |
 | F4 | Input recency | A coarse recency signal without a hook | F3 source | **Implemented locally:** share of observed time below the idle threshold; not an input count or a measure of work; no native hook | Blocks 3b views of it; not 3a |
 | F5 | Transparent productivity rating | A manager-readable, explainable rating over categorized active time | F1-F4; versioned category policy per workspace with role overrides (managers own it in Phase 3a; synthetic policies in Phase 2B) | Not started. `100 x productive / (productive + neutral + unproductive)` over observed, categorized active time; insufficient data below 80% observed and 80% categorized; formula, policy and role stored beside the result; label "activity-based rating" | Blocks 3b rating display; not 3a |

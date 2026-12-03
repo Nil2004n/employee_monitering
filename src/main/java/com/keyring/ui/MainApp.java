@@ -72,6 +72,7 @@ public final class MainApp extends Application {
     private Label activityLabel;
     private Button activityBtn;
     private Button appsBtn;
+    private Button domainsBtn;
     private Label connectionLabel;
     private Label pendingLabel;
     private Label lastUploadLabel;
@@ -108,6 +109,9 @@ public final class MainApp extends Application {
         appsBtn = new Button("Application monitoring…");
         appsBtn.setOnAction(e -> toggleConsent("appsEnabled", "apps-disclosure", "apps-set",
                 "Turn on application monitoring?"));
+        domainsBtn = new Button("Browser domain monitoring…");
+        domainsBtn.setOnAction(e -> toggleConsent("domainsEnabled", "domains-disclosure", "domains-set",
+                "Turn on browser domain monitoring?"));
         connectionLabel = wrapped();
         pendingLabel = wrapped();
         lastUploadLabel = wrapped();
@@ -195,6 +199,7 @@ public final class MainApp extends Application {
         grid.add(activityLabel, 0, r++, 2, 1);
         grid.add(activityBtn, 0, r++, 2, 1);
         grid.add(appsBtn, 0, r++, 2, 1);
+        grid.add(domainsBtn, 0, r++, 2, 1);
         grid.add(connectionLabel, 0, r++, 2, 1);
         grid.add(pendingLabel, 0, r++, 2, 1);
         grid.add(lastUploadLabel, 0, r++, 2, 1);
@@ -447,7 +452,11 @@ public final class MainApp extends Application {
         appsBtn.setText(appsOn ? "Turn off application monitoring" : "Turn on application monitoring…");
         activityBtn.setDisable(!up);
         appsBtn.setDisable(!up);
+        boolean domainsOn = Boolean.TRUE.equals(act.get("domainsEnabled"));
+        domainsBtn.setText(domainsOn ? "Turn off browser domain monitoring" : "Turn on browser domain monitoring…");
+        domainsBtn.setDisable(!up);
         activityLabel.setText(up ? "Activity: " + (idleOn ? "ON" : "OFF") + " · Applications: " + (appsOn ? "ON" : "OFF")
+                + " · Browser domains: " + (domainsOn ? "ON" : "OFF")
                 + (act.get("reason") == null ? "" : " · " + act.get("reason"))
                 : "Activity and application monitoring: unknown (agent not running)");
         pendingLabel.setText(s.get("evidenceError") != null

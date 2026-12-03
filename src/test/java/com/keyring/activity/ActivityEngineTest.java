@@ -166,7 +166,8 @@ class ActivityEngineTest {
         ActivityWindow back = ActivityWindow.fromJson(w.toJson());
         assertEquals(w.toJson(), back.toJson());
         assertEquals(java.util.Set.of("id", "sessionId", "start", "end", "partial", "endReason", "idleEnabled",
-                "appsEnabled", "belowThresholdMs", "idleMs", "unknownMs", "appUnknownMs", "fullyObservedMs", "apps", "sourceState",
+                "appsEnabled", "belowThresholdMs", "idleMs", "unknownMs", "appUnknownMs", "fullyObservedMs", "apps",
+                "domainsEnabled", "domainUnavailableMs", "domains", "sourceState",
                 "source", "appSourceState", "appSource", "idleThresholdMs", "sampleMs", "version"),
                 com.keyring.auth.Json.obj(com.keyring.auth.Json.parse(w.toJson()), "w").keySet());
     }

@@ -28,6 +28,10 @@ create table if not exists activity_windows (
   fully_observed_ms bigint not null check (fully_observed_ms >= 0),      -- every enabled signal was read successfully
   app_ms jsonb not null default '{}'::jsonb                   -- {"<normalized app id>": {below_threshold_ms, idle_ms, unclassified_ms}}
     check (jsonb_typeof(app_ms) = 'object' and octet_length(app_ms::text) <= 6000),
+  domains_enabled boolean not null default false,              -- browser domain monitoring was on for this window
+  browser_domain_unavailable_ms bigint not null default 0 check (browser_domain_unavailable_ms >= 0), -- browser in the foreground, no fresh usable domain
+  domain_ms jsonb not null default '{}'::jsonb                -- {"<registrable domain>": {below_threshold_ms, idle_ms, unclassified_ms}}; refines browser app time, adds none
+    check (jsonb_typeof(domain_ms) = 'object' and octet_length(domain_ms::text) <= 6000),
   source text not null check (char_length(source) <= 60),
   source_state text not null check (source_state in ('ok', 'unsupported', 'denied', 'failed', 'mixed', 'none', 'off')),
   app_source text not null check (char_length(app_source) <= 60),
@@ -40,6 +44,7 @@ create table if not exists activity_windows (
   check (window_end >= window_start),
   check (below_threshold_ms + idle_ms + unknown_ms <= (extract(epoch from (window_end - window_start)) * 1000)::bigint + 1000),
   check (app_unknown_ms <= (extract(epoch from (window_end - window_start)) * 1000)::bigint + 1000),
+  check (browser_domain_unavailable_ms <= (extract(epoch from (window_end - window_start)) * 1000)::bigint + 1000),
   check (fully_observed_ms <= (extract(epoch from (window_end - window_start)) * 1000)::bigint + 1000)
 );
 

@@ -1,0 +1,36 @@
+# KeyRing browser domain reporter (Chromium)
+
+Optional. Lets the KeyRing agent refine **browser application time** with the **registrable domain** of the active
+tab (for example `example.com`). Off until you enable it; it does nothing outside a running work session.
+
+## What it sends, and what it never does
+- Inside the browser, the active tab's address is reduced to its registrable domain with the bundled Public Suffix
+  List (`psl-data.js`, ICANN section; version in the file header). Only `{focused, domain, reason}` leaves the extension.
+- It never sends or stores a full URL, title, path, query string, page content or history, and it is **not allowed in
+  private (incognito) windows** (`"incognito": "not_allowed"`). Non-web pages (`chrome://`, `file://`, extensions),
+  IP addresses and single-label hosts produce no domain.
+- It talks only to the local agent, through Chromium native messaging to the host `com.keyring.domain`, which
+  forwards over the agent's private socket. No port is opened and no network request is made.
+- The `tabs` permission is needed to read the active tab's address; Chromium describes it as "Read your browsing
+  history". The extension reduces it as above and keeps nothing.
+
+## Install (Linux, Chromium or Google Chrome; other browsers are unsupported)
+1. `chrome://extensions` → Developer mode → **Load unpacked** → select this folder. Copy the extension id shown
+   (the development build in this repository has the stable id in `DEV_EXTENSION_ID.txt`; a store build has its own).
+2. `keyring browser install --extension-id <ID> [--browser chromium|google-chrome]` registers the native-messaging
+   host for **exactly that id** (a manifest in your own profile; no administrator rights).
+3. `keyring apps on` and `keyring domains on` (each shows its own disclosure; domains need application monitoring).
+
+## Disable and uninstall
+- Stop recording: `keyring domains off` (immediate; the agent discards anything the extension said).
+- Remove the registration: `keyring browser uninstall [--browser ...]`, then remove the extension in `chrome://extensions`.
+
+## Limits
+- Verified only with Chromium 149 on Linux/X11 against synthetic browsing. Firefox, Edge, Brave, macOS and Windows
+  are **not** implemented or tested.
+- The extension id of an unpacked build depends on its key; always register the id you actually loaded.
+- Domains are named only if listed in `activity.approved-domains` (default); otherwise recorded as `OTHER`.
+
+## Tests
+`node --test extension/chromium/test/domain.test.mjs` (domain reduction). `node extension/chromium/build-psl.mjs <list.dat>`
+regenerates `psl-data.js` from a downloaded Public Suffix List.

@@ -27,10 +27,11 @@ import java.util.TreeMap;
 public record ActivityWindow(String id, String sessionId, long startMs, long endMs, boolean partial,
                              String endReason, boolean idleEnabled, boolean appsEnabled,
                              long belowThresholdMs, long idleMs, long unknownMs, long appUnknownMs, long fullyObservedMs,
-                             Map<String, long[]> apps, String sourceState, String source,
+                             Map<String, long[]> apps, boolean domainsEnabled, long domainUnavailableMs,
+                             Map<String, long[]> domains, String sourceState, String source,
                              String appSourceState, String appSource, long idleThresholdMs, long sampleMs,
                              String version) {
-    public static final String VERSION = "activity/2";
+    public static final String VERSION = "activity/3";
     public static final String OTHER = "OTHER";
 
     public long lengthMs() {
@@ -66,6 +67,11 @@ public record ActivityWindow(String id, String sessionId, long startMs, long end
         return observed <= 0 ? null : (double) belowThresholdMs / observed;
     }
 
+    /** Browser time with no usable domain (extension absent, stale, private tab, non-web page). */
+    public long domainUnavailableMsOrZero() {
+        return domainUnavailableMs;
+    }
+
     public String toJson() {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", id);
@@ -82,6 +88,9 @@ public record ActivityWindow(String id, String sessionId, long startMs, long end
         m.put("appUnknownMs", appUnknownMs);
         m.put("fullyObservedMs", fullyObservedMs);
         m.put("apps", appsJson());
+        m.put("domainsEnabled", domainsEnabled);
+        m.put("domainUnavailableMs", domainUnavailableMs);
+        m.put("domains", mapJson(domains));
         m.put("sourceState", sourceState);
         m.put("source", source);
         m.put("appSourceState", appSourceState);
@@ -94,8 +103,17 @@ public record ActivityWindow(String id, String sessionId, long startMs, long end
 
     /** The upload and storage shape of {@code apps}: id -> {below_threshold_ms, idle_ms, unclassified_ms}. */
     public Map<String, Object> appsJson() {
+        return mapJson(apps);
+    }
+
+    /** The upload and storage shape of {@code domains}: same shape as {@link #appsJson()}. */
+    public Map<String, Object> domainsJson() {
+        return mapJson(domains);
+    }
+
+    private static Map<String, Object> mapJson(Map<String, long[]> src) {
         Map<String, Object> out = new TreeMap<>();
-        apps.forEach((k, v) -> {
+        src.forEach((k, v) -> {
             Map<String, Object> o = new LinkedHashMap<>();
             o.put("below_threshold_ms", v[0]);
             o.put("idle_ms", v[1]);
@@ -108,22 +126,30 @@ public record ActivityWindow(String id, String sessionId, long startMs, long end
     @SuppressWarnings("unchecked")
     public static ActivityWindow fromJson(String json) throws IOException {
         JsonIn r = JsonIn.parse(json);
-        Map<String, long[]> apps = new TreeMap<>();
-        if (r.get("apps") instanceof Map<?, ?> raw) {
-            for (Map.Entry<?, ?> e : raw.entrySet()) {
-                if (e.getValue() instanceof Map<?, ?> v) {
-                    apps.put(String.valueOf(e.getKey()), new long[] {num(v.get("below_threshold_ms")), num(v.get("idle_ms")),
-                            num(v.get("unclassified_ms"))});
-                }
-            }
-        }
+        Map<String, long[]> apps = readMap(r.get("apps"));
+        Map<String, long[]> domains = readMap(r.get("domains"));
         return new ActivityWindow(r.required("id"), r.required("sessionId"), r.requiredLong("start"),
                 r.requiredLong("end"), Boolean.TRUE.equals(r.get("partial")), r.str("endReason"),
                 Boolean.TRUE.equals(r.get("idleEnabled")), Boolean.TRUE.equals(r.get("appsEnabled")),
                 r.requiredLong("belowThresholdMs"), r.requiredLong("idleMs"), r.requiredLong("unknownMs"),
-                r.requiredLong("appUnknownMs"), r.requiredLong("fullyObservedMs"), apps, r.required("sourceState"),
+                r.requiredLong("appUnknownMs"), r.requiredLong("fullyObservedMs"), apps,
+                Boolean.TRUE.equals(r.get("domainsEnabled")), r.optLong("domainUnavailableMs") == null ? 0 : r.optLong("domainUnavailableMs"),
+                domains, r.required("sourceState"),
                 r.required("source"), r.required("appSourceState"), r.required("appSource"),
                 r.requiredLong("idleThresholdMs"), r.requiredLong("sampleMs"), r.required("version"));
+    }
+
+    private static Map<String, long[]> readMap(Object raw) {
+        Map<String, long[]> out = new TreeMap<>();
+        if (raw instanceof Map<?, ?> m) {
+            for (Map.Entry<?, ?> e : m.entrySet()) {
+                if (e.getValue() instanceof Map<?, ?> v) {
+                    out.put(String.valueOf(e.getKey()), new long[] {num(v.get("below_threshold_ms")),
+                            num(v.get("idle_ms")), num(v.get("unclassified_ms"))});
+                }
+            }
+        }
+        return out;
     }
 
     private static long num(Object o) {

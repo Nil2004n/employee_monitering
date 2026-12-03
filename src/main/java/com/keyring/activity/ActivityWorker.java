@@ -38,6 +38,11 @@ public final class ActivityWorker implements AutoCloseable {
     private final ActivitySettings appSettings;
     private final Supplier<AppSource> appFactory;
     private final String appMode;
+    private final ActivitySettings domainSettings;
+    private final DomainTracker tracker;
+    private final java.util.Set<String> browsers;
+    private final String domainMode;
+    private final java.util.Set<String> approvedDomains;
     private final java.util.Set<String> approvedApps;
     private final ActivityStore sink;
     private final Supplier<IdleSource> sourceFactory;
@@ -54,6 +59,8 @@ public final class ActivityWorker implements AutoCloseable {
     private AppSource appSource;
     private boolean engineIdleOn;
     private boolean engineAppsOn;
+    private boolean engineDomainsOn;
+    private volatile String lastDomain;
     private ActivityEngine engine;
     private String engineSession;
     private volatile State state = State.DISABLED;
@@ -79,6 +86,22 @@ public final class ActivityWorker implements AutoCloseable {
                           ActivityStore sink, Supplier<IdleSource> sourceFactory, Supplier<AppSource> appFactory,
                           String appMode, java.util.Set<String> approvedApps, Binding binding, long thresholdMs,
                           long sampleMs, long maxStoreBytes, LongSupplier wallMs, LongSupplier nanos) {
+        this(store, idleSettings, appSettings, null, null, java.util.Set.of(), "allowlist", java.util.Set.of(), sink,
+                sourceFactory, appFactory, appMode, approvedApps, binding, thresholdMs, sampleMs, maxStoreBytes,
+                wallMs, nanos);
+    }
+
+    public ActivityWorker(SessionStore store, ActivitySettings idleSettings, ActivitySettings appSettings,
+                          ActivitySettings domainSettings, DomainTracker tracker, java.util.Set<String> browsers,
+                          String domainMode, java.util.Set<String> approvedDomains,
+                          ActivityStore sink, Supplier<IdleSource> sourceFactory, Supplier<AppSource> appFactory,
+                          String appMode, java.util.Set<String> approvedApps, Binding binding, long thresholdMs,
+                          long sampleMs, long maxStoreBytes, LongSupplier wallMs, LongSupplier nanos) {
+        this.domainSettings = domainSettings;
+        this.tracker = tracker;
+        this.browsers = browsers;
+        this.domainMode = domainMode;
+        this.approvedDomains = approvedDomains;
         this.store = store;
         this.idleSettings = idleSettings;
         this.appSettings = appSettings;
@@ -166,9 +189,11 @@ public final class ActivityWorker implements AutoCloseable {
             long wall = wallMs.getAsLong();
             boolean idleOn = idleSettings.allowed();
             boolean appsOn = appSettings.allowed();
+            boolean domainsOn = appsOn && domainSettings != null && domainSettings.allowed();
             Session s = readSession();
             String stop = stopReason(idleOn, appsOn, s);
-            boolean reconfigured = engine != null && (engineIdleOn != idleOn || engineAppsOn != appsOn);
+            boolean reconfigured = engine != null && (engineIdleOn != idleOn || engineAppsOn != appsOn
+                    || engineDomainsOn != domainsOn);
             if (engine != null && (stop != null || reconfigured || !engineSession.equals(s.sessionId()))) {
                 closeInterval(endBound(s, wall), stop != null ? stop : reconfigured ? "monitoring settings changed"
                         : "session changed");
@@ -178,6 +203,10 @@ public final class ActivityWorker implements AutoCloseable {
                 reason = stop;
                 lastClass = null;
                 lastApp = null;
+                lastDomain = null;
+                if (tracker != null) {
+                    tracker.clear(); // nothing a browser said outside a measured interval is kept
+                }
                 return;
             }
             if (engine == null) {
@@ -187,14 +216,23 @@ public final class ActivityWorker implements AutoCloseable {
                 appSourceName = appSource == null ? "off" : appSource.name();
                 engineIdleOn = idleOn;
                 engineAppsOn = appsOn;
+                engineDomainsOn = domainsOn;
                 engine = new ActivityEngine(s.sessionId(), wall, WINDOW_MS, thresholdMs, sampleMs, sourceName,
-                        appSourceName, idleOn, appsOn);
+                        appSourceName, idleOn, appsOn, domainsOn);
                 engineSession = s.sessionId();
             }
             IdleSource.Reading r = source == null ? null : source.read();
             AppSource.Reading ar = appSource == null ? null : appSource.read();
+            ActivityEngine.Domain dom = ActivityEngine.Domain.NOT_APPLICABLE;
             if (ar != null && ar.state() == IdleSource.State.OK) {
-                ar = AppSource.Reading.ok(AppSources.apply(ar.appId(), appMode, approvedApps));
+                String rawApp = ar.appId(); // used only here, to decide whether the foreground is a browser
+                if (domainsOn && browsers.contains(rawApp)) {
+                    DomainTracker.Reading dr = tracker.read();
+                    dom = dr.state() == DomainTracker.Reading.State.FRESH && dr.domain() != null
+                            ? ActivityEngine.Domain.of(AppSources.apply(dr.domain(), domainMode, approvedDomains))
+                            : ActivityEngine.Domain.UNAVAILABLE;
+                }
+                ar = AppSource.Reading.ok(AppSources.apply(rawApp, appMode, approvedApps));
             }
             // The session may have changed while the sources were read: such readings are discarded.
             if (stopReason(idleSettings.allowed(), appSettings.allowed(), readSession()) != null) {
@@ -214,7 +252,8 @@ public final class ActivityWorker implements AutoCloseable {
             } else {
                 lastApp = null;
             }
-            engine.sample(wallMs.getAsLong(), nanos.getAsLong() / 1_000_000L, r, ar);
+            lastDomain = !domainsOn ? null : !dom.applicable() ? "not a browser" : dom.id() == null ? "unavailable" : dom.id();
+            engine.sample(wallMs.getAsLong(), nanos.getAsLong() / 1_000_000L, r, ar, dom);
             enqueue(engine.finalizeEnded(wallMs.getAsLong()));
             boolean allOk = (r == null || r.state() == IdleSource.State.OK)
                     && (ar == null || ar.state() == IdleSource.State.OK);
@@ -372,6 +411,8 @@ public final class ActivityWorker implements AutoCloseable {
         }
         m.put("enabled", idleOn);
         m.put("appsEnabled", appsOn);
+        m.put("domainsEnabled", domainSettings != null && domainSettings.allowed());
+        m.put("currentDomain", lastDomain);
         m.put("state", shown.name());
         m.put("reason", why);
         m.put("source", sourceName);
