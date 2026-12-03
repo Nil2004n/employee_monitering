@@ -1,6 +1,6 @@
 #!/bin/sh
 # Agent compatibility across the hub migration. Usage: agent_compat.sh <psql command prefix, e.g. "psql -X -q -h /tmp/x -U postgres">
-# Builds two throwaway databases, one WITHOUT and one WITH 20261204000000_workspace_hub.sql, runs the agent's exact lookups and upload path as the
+# Builds two throwaway databases, one WITHOUT and one WITH the Phase 3 migrations (workspace_hub and monitoring_sessions), runs the agent's exact lookups and upload path as the
 # same employees, requires identical output, and requires 0 managers among the pre-existing memberships after the migration.
 set -e
 cd "$(dirname "$0")/.."
@@ -9,7 +9,7 @@ for db in compat_before compat_after; do
   q -d postgres -c "drop database if exists $db" -c "create database $db" 2>&1 | grep -v NOTICE || true
   sed '/^create role /d' tests/local_stub.sql | q -d $db -v ON_ERROR_STOP=1 >/dev/null
   for m in migrations/*.sql; do
-    case "$m" in *workspace_hub.sql) [ "$db" = compat_before ] && continue ;; esac
+    case "$m" in *workspace_hub.sql|*monitoring_sessions.sql) [ "$db" = compat_before ] && continue ;; esac
     q -d $db -v ON_ERROR_STOP=1 -f "$m" >/dev/null 2>&1 || { echo "migration failed on $db: $m"; exit 1; }
   done
   q -d $db -v ON_ERROR_STOP=1 -f tests/agent_compat_seed.sql >/dev/null

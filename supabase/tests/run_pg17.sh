@@ -31,7 +31,8 @@ for db in current latest; do
   for t in same_workspace_isolation analysis_isolation; do q -d $db -f tests/$t.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }; done
   q -d $db -v baseline_windows="$BASE_W" -v baseline_ratings="$BASE_R" -f tests/activity_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
   q -d $db -f tests/hub_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
-  echo "$db: $(grep -c 'NOTICE:  PASS' "$OUT") PASS, $(grep -c 'NOTICE:  EDIT' "$OUT") EDIT, $(grep -c 'NOTICE:  LIMIT' "$OUT") LIMIT  (hub checks: $(grep -c 'hub_isolation.sql.*PASS' "$OUT"))"
+  q -d $db -f tests/monitoring_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
+  echo "$db: $(grep -c 'NOTICE:  PASS' "$OUT") PASS, $(grep -c 'NOTICE:  EDIT' "$OUT") EDIT, $(grep -c 'NOTICE:  LIMIT' "$OUT") LIMIT  (hub checks: $(grep -c 'hub_isolation.sql.*PASS' "$OUT"); monitoring checks: $(grep -c 'monitoring_isolation.sql.*PASS' "$OUT"))"
   rm -f "$OUT"
 done
 echo "== agent compatibility across the hub migration"; sh tests/agent_compat.sh "psql -X -q -h 127.0.0.1 -p $PORT -U postgres"

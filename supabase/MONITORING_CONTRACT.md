@@ -1,0 +1,49 @@
+# Monitoring read contract: sessions, breaks and timesheets (Phase 3b slice 1; **prepared locally, not applied**)
+
+Migration `migrations/20261205000000_monitoring_sessions.sql` (unapplied; depends on `20261204000000_workspace_hub.sql`). Web: `web/time.js`. Synthetic data and local verification only.
+No endpoint change: the agent and its data contracts are untouched. **Hub membership and announcement rights grant no monitoring access**; this contract defines it separately.
+
+## Who may read what
+| Reader | Sessions, breaks, timesheets |
+|---|---|
+| The employee | their **own** sessions (any workspace they recorded in) |
+| A manager of workspace W | sessions that **record workspace W** (`work_sessions.workspace_id = W`) for employees who are **current members of W** |
+| A manager, for the same employee's sessions recorded in another workspace | **nothing**: the rule follows the record's workspace, not the person |
+| A manager in A who is only an employee in B | own records in B; no manager reads in B |
+| A same-workspace peer, a same-tenant outsider, another tenant, a signed-in user with no employee record, anonymous | nothing |
+A workspace or session id that does not exist is answered like one the caller may not read (`insufficient_privilege`). Offboarding: once an employee is no longer a member of W, W's manager can no longer read their W sessions; the employee keeps their own.
+**One rule** (`mon_can_read(workspace, employee)`): the caller is that employee, **or** the caller is a manager of the workspace **and** the employee is a current member of it; the employee's tenant must equal the workspace's. Everything below calls it.
+**Smallest exposure:** no table policy on an older table changed and no client privilege added (a manager still cannot `select` a peer's `work_sessions`, `session_events`, `telemetry_samples` or `devices`; tested). Reads go through `SECURITY DEFINER` functions with an empty `search_path`
+and an explicit caller check, returning only what a page needs: no device or storage ids, no object paths. **Decisions:** the device **hostname** is shown as a label to the employee and their manager; the employee's **break note** (free text they typed) is shown only to the employee (managers see that a break happened);
+the agent's own interruption note is shown to both; the employee's email is shown to those allowed to read the record.
+
+## API (all read-only; signed-in users only)
+`mon_workspace_context(ws)` timezone, manager flag, own employee id (members only) · `mon_sessions(ws, employee, from?, to?, limit=25, before?)` newest first, keyset pagination, `limit` 1 to 100, a date range of at most 92 days ·
+`mon_session_detail(session)` events, segments, totals, daily split, coverage · `mon_timesheet(ws, employee, from, to)` daily rows for at most 62 days; **only days with records are returned**: a missing day means "no records", never zero work.
+Internal helpers (`mon_can_read`, `mon_session_segments`, `mon_day_split`, ...) are executable by nobody but the definer functions. `workspace_settings` is owner-provisioned and unreadable by clients. Nothing here starts, stops, resumes or recovers a session.
+
+## What the numbers mean
+From the session's own events only (device-reported, owner-editable, not tamper-proof):
+- **Work** = clock-in or resume until break start or clock-out. **Break** = break start until resume (or clock-out): never work.
+- **Known interruption:** the agent writes `RECOVERY_ACK` with a note `collection interrupted after <instant>; the gap was not recorded`. The work segment ends at that instant; the gap until the acknowledgement is an *interruption* and is **not work**.
+- **Interruption of unknown length** (`... after an unknown time ...`): the work segment is left as recorded and **flagged**, not deducted (a guess would be an invention). The page says the total may include time not worked.
+- **No clock-out:** the session is `open`. Its end is **never invented**; the open time is **not counted**, and the page says the session may still be running or its upload may be pending.
+- A clock-out column that disagrees with the events is shown as `inconsistent`; totals use the events.
+- **Difference from the rating:** `RatingEngine.runningMs` (the *eligible running time* behind the activity-based rating's coverage) ignores `RECOVERY_ACK`, so it treats an interruption as running. That quantity is a coverage denominator, not a timesheet, and is unchanged; the timesheet here subtracts known gaps as the brief requires.
+**Recorded time vs monitoring coverage.** Coverage = work minutes that contain at least one device sample (`sampled_minutes` of `work_minutes`) and the sample count. It is shown apart from time and **never** changes a total: missing samples are not zero activity, and a thin record keeps its full recorded time. Coverage is not output.
+**Observation vs receipt.** Clock and event times are device time; `received_at` is when the server first stored the record (uploads happen after clock-out). The pages say they are not a live feed and show nobody as offline because data is late.
+
+## Workspace timezone and day boundaries
+`workspace_settings.timezone` (an IANA name validated by the database; default `UTC`; **owner-provisioned**, no client write). A "day" is a local day in that zone, computed in SQL so daylight saving is handled by the database: a segment is cut at local midnights, and a 23- or 25-hour day is exactly that long. Tested: a session across midnight splits 1 h 30 min / 1 h 15 min; a 4 h session across the 2026-03-29
+Europe/Berlin change is 4 h of real time on one 23-hour day (clock times show CET then CEST). Pages format every time in the workspace zone, never the viewer's. Daily totals are computed on read, so changing a workspace's timezone re-buckets history; nothing is stored per day.
+
+## States shown, and not shown
+Distinct: *no sessions yet* / *no sessions in this range* (nothing uploaded, not zero work) / *day with no records* (absent) / *open: no clock-out recorded* / *interruption excluded* / *interruption of unknown length* / *no samples recorded* / *access refused* / *loading* / *error*.
+Not shown: online or offline or inactive labels, scores, rankings, or any "performance" or "output" language.
+
+## Not in this slice (later 3b increments, each with its own access rule and tests)
+CPU/RAM charts and probe observations, the private screenshot timeline and viewer, log findings, app/domain/idle durations and the app-category rating, weekly timesheets. **Chromium domain upload was not verified live in Phase A.** Endpoint follow-up (separate, not bundled): the interruption's start is only in the `RECOVERY_ACK` note text; a structured interruption event would remove that parsing.
+
+## Verification and approvals
+Local only: SQL `monitoring_isolation.sql` 95 checks (exact figures for each hard time case; five deliberate weakenings caught) on PostgreSQL 18.4 and **17.11**, all suites 400 PASS; HTTP 12 tests through the local gateway; real Chromium 41 checks (manager and employee journeys, address-bar tampering, keyboard focus, 1280 px and 390 px layouts). **Not hosted-verified.**
+Needs separate approval (nothing applied): applying this migration (adds `workspace_settings` and 11 functions; no older table or policy changes); provisioning workspace timezones; a hosted-verification packet for Phase 3b (the Phase 3a packet, steps A to E, is untouched and still pending). The privacy, consent, retention and local-law review precedes any real person.
