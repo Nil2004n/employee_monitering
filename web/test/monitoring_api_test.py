@@ -34,7 +34,7 @@ class Monitoring(unittest.TestCase):
     # ---- correctness of the numbers (manager view of Eli in Design, Berlin)
     def test_01_the_hard_time_cases(self):
         s, rows = sessions(self.t["maya"], DESIGN, ELI); self.assertEqual(s, 200); by = {r["session_id"]: r for r in rows}
-        self.assertEqual(len(rows), 7)
+        self.assertEqual(len(rows), 8)
         got = lambda n: (by[SID(n)]["work_ms"], by[SID(n)]["break_ms"], by[SID(n)]["interruption_ms"], by[SID(n)]["unknown_interruptions"], by[SID(n)]["state"])
         self.assertEqual(got(1), (28800000, 0, 0, 0, "completed"))                  # normal 8 h
         self.assertEqual(got(2), (26400000, 2700000, 0, 0, "completed"))            # 7 h 20 min work, 45 min break
@@ -47,13 +47,13 @@ class Monitoring(unittest.TestCase):
         self.assertEqual((by[SID(6)]["sample_count"], by[SID(6)]["sampled_minutes"], by[SID(6)]["work_minutes"]), (60, 60, 420))   # sparse coverage, same 7 h
         self.assertEqual((by[SID(5)]["sample_count"], by[SID(5)]["sampled_minutes"]), (0, 0))
         self.assertTrue(all(r["received_at"] and r["received_at"] != r["clock_in_at"] for r in rows))
-        self.assertTrue(all(r["device_label"] == "synthetic-eli-laptop" for r in rows)); self.assertFalse(any(r["is_own"] for r in rows))
+        self.assertEqual({r["session_id"]: r["device_label"] for r in rows if r["device_label"] != "synthetic-eli-laptop"}, {SID(14): "synthetic-eli-desktop"}); self.assertFalse(any(r["is_own"] for r in rows))
     def test_02_timesheet_in_workspace_days(self):
         s, days = rpc(self.t["maya"], "mon_timesheet", p_workspace=DESIGN, p_employee=ELI, p_from="2026-03-24", p_to="2026-04-02")
         self.assertEqual(s, 200)
         self.assertEqual({d["day"]: (d["work_ms"], d["break_ms"], d["interruption_ms"], d["sessions"], d["open_sessions"], d["unknown_interruptions"]) for d in days}, {
             "2026-03-24": (28800000, 0, 0, 1, 0, 0), "2026-03-25": (26400000, 2700000, 0, 1, 0, 0), "2026-03-26": (5400000, 0, 0, 1, 0, 0), "2026-03-27": (4500000, 0, 0, 1, 0, 0),
-            "2026-03-29": (14400000, 0, 0, 1, 0, 0), "2026-03-30": (0, 0, 0, 1, 1, 0), "2026-03-31": (25200000, 0, 3600000, 1, 0, 0), "2026-04-01": (28800000, 0, 0, 1, 0, 1)})
+            "2026-03-29": (21600000, 0, 0, 2, 0, 0), "2026-03-30": (3600000, 0, 0, 2, 1, 0), "2026-03-31": (25200000, 0, 3600000, 1, 0, 0), "2026-04-01": (28800000, 0, 0, 1, 0, 1)})
         self.assertNotIn("2026-03-28", {d["day"] for d in days})                        # no records: absent, not a zero row
     def test_03_workspaces_have_their_own_timezone(self):
         self.assertEqual(rpc(self.t["maya"], "mon_workspace_context", p_workspace=DESIGN)[1][0]["timezone"], "Europe/Berlin")
@@ -69,7 +69,7 @@ class Monitoring(unittest.TestCase):
         self.assertNotIn("object_path", json.dumps(d)); self.assertNotIn("device_id", d)
     def test_05_pagination_and_bounds(self):
         m = self.t["maya"]; s, p1 = sessions(m, DESIGN, ELI, p_limit=2); self.assertEqual([r["session_id"] for r in p1], [SID(7), SID(6)])
-        s, p2 = sessions(m, DESIGN, ELI, p_limit=2, p_before=p1[-1]["clock_in_at"]); self.assertEqual([r["session_id"] for r in p2], [SID(5), SID(4)])
+        s, p2 = sessions(m, DESIGN, ELI, p_limit=2, p_before=p1[-1]["clock_in_at"]); self.assertEqual([r["session_id"] for r in p2], [SID(5), SID(14)])
         s, f = sessions(m, DESIGN, ELI, p_from="2026-03-25", p_to="2026-03-27"); self.assertEqual(sorted(r["session_id"] for r in f), [SID(2), SID(3)])
         for bad in (0, 101, -1): self.assertEqual(sessions(m, DESIGN, ELI, p_limit=bad)[0], 400)
         self.assertEqual(sessions(m, DESIGN, ELI, p_from="2026-01-01", p_to="2026-06-01")[0], 400)
@@ -90,7 +90,7 @@ class Monitoring(unittest.TestCase):
         self.refused(rpc(sam, "mon_session_detail", p_session=SID(1)), "Eli's Design session by id"); self.refused(rpc(sam, "mon_timesheet", p_workspace=DESIGN, p_employee=ANA, p_from="2026-03-24", p_to="2026-03-25"))
         self.assertEqual(len(sessions(sam, SUPPORT, MAYA)[1]), 1)                       # Maya's Support session, not her Design one
     def test_20_employee_reads_only_their_own(self):
-        e = self.t["eli"]; s, rows = sessions(e, DESIGN, ELI); self.assertEqual((s, len(rows), all(r["is_own"] for r in rows)), (200, 7, True))
+        e = self.t["eli"]; s, rows = sessions(e, DESIGN, ELI); self.assertEqual((s, len(rows), all(r["is_own"] for r in rows)), (200, 8, True))
         for who, emp in (("peer Ana", ANA), ("manager Maya", MAYA)): self.refused(sessions(e, DESIGN, emp), who)
         self.refused(rpc(e, "mon_session_detail", p_session=SID(8)), "Ana's session by id"); self.refused(rpc(e, "mon_session_detail", p_session=SID(11)), "Maya's session by id")
         self.refused(rpc(e, "mon_timesheet", p_workspace=DESIGN, p_employee=ANA, p_from="2026-03-24", p_to="2026-03-25"))

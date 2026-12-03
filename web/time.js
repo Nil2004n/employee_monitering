@@ -2,6 +2,7 @@
 // All numbers come from the database functions (mon_*), which also decide who may read what. A "day" is a day in the WORKSPACE timezone.
 import { hub, mon } from "./api.js";
 import { h, UUID, explain, problem, note, loading, fmtTime, fmtClock, fmtDateTimeFull, localDay, fmtDay, addDays, fmtDur } from "./ui.js";
+import { telemetrySection, probeSection } from "./telemetry.js";
 
 const DEVICE_NOTE = "Device-reported and editable by the employee: not tamper-proof. Records upload after clock-out, so this is not a live feed; nobody is shown as offline because data is late.";
 
@@ -54,7 +55,8 @@ export async function employeePage(ws, emp, into) {
     note(`Sessions recorded in this workspace. Days are ${tz} days; a session that crosses midnight is split between days.`), note(DEVICE_NOTE));
   const from = h("input", { type: "date", id: "f-from", "data-testid": "filter-from" }), to = h("input", { type: "date", id: "f-to", "data-testid": "filter-to" });
   const filterMsg = h("div");
-  const sessionsBox = h("section", { "aria-label": "Sessions" }), sheetBox = h("section", { "aria-label": "Daily timesheet" });
+  const sessionsBox = h("section", { "aria-label": "Sessions" }), sheetBox = h("section", { "aria-label": "Daily timesheet" }), weekBox = h("section", { "aria-label": "Weekly timesheet", "data-testid": "week" }), devBox = h("section", { "aria-label": "Devices", "data-testid": "devices" });
+  let weekStartDay = null;
   const form = h("form", { class: "card filters", "data-testid": "filters", onsubmit: async (ev) => {
     ev.preventDefault(); filterMsg.replaceChildren();
     if (from.value && to.value && to.value < from.value) return filterMsg.replaceChildren(problem("The end date is before the start date."));
@@ -64,7 +66,7 @@ export async function employeePage(ws, emp, into) {
     h("label", { for: "f-from", text: "From (workspace day)" }), from, h("label", { for: "f-to", text: "To" }), to,
     h("button", { type: "submit", "data-testid": "apply-filter", text: "Apply" }),
     h("button", { type: "button", class: "link", text: "Clear", onclick: async () => { from.value = ""; to.value = ""; filters.from = ""; filters.to = ""; filterMsg.replaceChildren(); await reload(); } }), filterMsg);
-  into.replaceChildren(head, form, sessionsBox, sheetBox);
+  into.replaceChildren(head, form, sessionsBox, sheetBox, weekBox, devBox);
 
   async function reload() {
     sessionsBox.replaceChildren(loading("sessions")); sheetBox.replaceChildren();
@@ -110,7 +112,35 @@ export async function employeePage(ws, emp, into) {
         days.length ? h("p", { "data-testid": "sheet-total" }, h("strong", { text: `Total recorded work: ${fmtDur(total)}` }), " (excludes breaks, known interruptions and sessions without a clock-out)") : null);
     } catch (e) { sheetBox.replaceChildren(problem(explain(e))); }
   }
-  rows = first; more = first.length === 25; draw(); await drawSheet();
+  rows = first; more = first.length === 25; draw(); await drawSheet(); await drawWeek(); drawDevices();
+
+  // ---- weekly timesheet: ISO weeks (Monday to Sunday) of workspace-local days; the same mon_timesheet calculation as the daily table
+  function mondayOf(ymd) { const [y, m, d] = ymd.split("-").map(Number); const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); return addDays(ymd, -((dow + 6) % 7)); }
+  async function drawWeek() {
+    if (!rows.length) { weekBox.replaceChildren(); return; }
+    if (!weekStartDay) weekStartDay = mondayOf(localDay(rows[0].clock_in_at, tz));
+    const lo = weekStartDay, hi = addDays(lo, 6);
+    const go = (n) => async () => { weekStartDay = addDays(weekStartDay, n * 7); weekBox.replaceChildren(loading("week")); await drawWeek(); };
+    const nav = h("p", { class: "actions" }, h("button", { type: "button", "data-testid": "week-prev", onclick: go(-1), text: "Previous week" }), h("button", { type: "button", "data-testid": "week-next", onclick: go(1), text: "Next week" }));
+    try {
+      const days = await mon.timesheet(ws, emp, lo, hi);
+      const sum = (k) => days.reduce((a, d) => a + Number(d[k]), 0);
+      const open = days.reduce((a, d) => a + d.open_sessions, 0), unk = days.reduce((a, d) => a + d.unknown_interruptions, 0);
+      weekBox.replaceChildren(...[h("h2", { text: "Weekly timesheet" }), note(`Weeks run Monday to Sunday in ${tz} days. The week total adds the same daily figures shown above.`), nav,
+        h("p", { "data-testid": "week-range", text: `${fmtDay(lo)} to ${fmtDay(hi)}` }),
+        ...(days.length ? [table("week-days", ["Day", "Recorded work", "Breaks", "Interruptions excluded"], days.map((d) => h("tr", { "data-testid": "week-day", "data-day": d.day }, h("th", { scope: "row", text: fmtDay(d.day) }), h("td", { text: fmtDur(d.work_ms) }), h("td", { text: fmtDur(d.break_ms) }), h("td", { text: fmtDur(d.interruption_ms) })))),
+          h("p", { "data-testid": "week-total" }, h("strong", { text: `Week total: ${fmtDur(sum("work_ms"))}` }), ` recorded work, ${fmtDur(sum("break_ms"))} breaks, ${fmtDur(sum("interruption_ms"))} known interruptions (not work)`),
+          open ? badge(`${open} session without a clock-out in this week (open time not counted)`, "warn", "week-open") : null, unk ? badge(`${unk} interruption of unknown length: total may include time not worked`, "warn", "week-unknown") : null]
+          : [h("p", { "data-testid": "week-empty", text: "No records this week. That means nothing was uploaded for these days, not zero work." })])].filter(Boolean));
+    } catch (e) { weekBox.replaceChildren(h("h2", { text: "Weekly timesheet" }), problem(explain(e))); }
+  }
+  async function drawDevices() {
+    try {
+      const dv = await mon.devices(ws, emp);
+      devBox.replaceChildren(h("h2", { text: "Devices used in this workspace" }), note("Only devices that recorded sessions in this workspace are listed; a person's other devices and other workspaces are not shown."),
+        dv.length ? table("devices", ["Device", "OS", "Sessions", "First used", "Last used"], dv.map((d) => h("tr", { "data-testid": "device" }, h("td", { text: d.hostname }), h("td", { text: d.os }), h("td", { text: String(d.sessions) }), h("td", { text: fmtTime(d.first_session_at, tz) }), h("td", { text: fmtTime(d.last_session_at, tz) })))) : h("p", { text: "No devices." }));
+    } catch (e) { devBox.replaceChildren(problem(explain(e))); }
+  }
 }
 
 /** One session in full. The page refuses to show a session under a workspace it is not recorded in. */
@@ -147,6 +177,7 @@ export async function sessionPage(ws, sid, into) {
     d.days.length ? table("days", ["Day", "Recorded work"], d.days.map((x) => h("tr", { "data-testid": "split-day" }, h("th", { scope: "row", text: fmtDay(x.day) }), h("td", { text: fmtDur(x.work_ms) })))) : h("p", { text: "No work time recorded for this session." }),
     h("h2", { text: "Monitoring coverage" }),
     h("p", { "data-testid": "coverage", text: d.coverage.sample_count === 0 ? "No device samples were recorded for this session." : `${d.coverage.sample_count} CPU/RAM samples between ${fmtDateTimeFull(d.coverage.first_sample_at, tz)} and ${fmtDateTimeFull(d.coverage.last_sample_at, tz)}; ${d.coverage.sampled_minutes} of ${d.coverage.work_minutes} work minutes contain at least one sample.` }),
-    note("Coverage describes the device monitoring, not the employee's work. Missing samples do not shorten the timesheet, and the timesheet is not a measure of output.")
+    note("Coverage describes the device monitoring, not the employee's work. Missing samples do not shorten the timesheet, and the timesheet is not a measure of output."),
+    await telemetrySection(sid, tz), await probeSection(sid, tz, own)
   ].filter(Boolean));
 }

@@ -14,7 +14,7 @@ import argparse, base64, json, os, re, shutil, sys
 
 REVIEWED_ORIGIN = "https://peicgddznzeumuftieok.supabase.co"      # the one reviewed project origin; nothing else is accepted
 WEB = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-FILES = ["index.html", "app.js", "api.js", "ui.js", "time.js", "style.css"]            # config.js is generated per mode
+FILES = ["index.html", "app.js", "api.js", "ui.js", "time.js", "charts.js", "telemetry.js", "style.css"]            # config.js is generated per mode
 PLACEHOLDER = "__CSP__"
 
 # Directive order and values. connect-src is the only one that differs between modes.

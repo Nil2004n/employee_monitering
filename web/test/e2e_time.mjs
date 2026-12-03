@@ -30,7 +30,7 @@ try {
   await p.eval(`${q("tab-time")}.click()`);
   check("M2 the manager sees the team list (3 members, with a note that days are Europe/Berlin days)", await p.waitFor(`${qa("team-member")}.length===3`) && await p.eval(`document.body.innerText.includes('Europe/Berlin')`));
   await p.eval(`${qa("team-member")}.find((r) => r.innerText.includes('eli@')).querySelector('[data-testid="open-employee"]').click()`);
-  check("M3 opening Eli lists his 7 sessions", await p.waitFor(`${qa("session-row")}.length===7`) && await p.eval(`${text("employee-title")}.includes('eli@example.test')`));
+  check("M3 opening Eli lists his 8 sessions", await p.waitFor(`${qa("session-row")}.length===8`) && await p.eval(`${text("employee-title")}.includes('eli@example.test')`));
   const rowOf = (n) => `${qa("session-row")}.find((r) => r.dataset.id==='${SID(n)}')`;
   check("M4 normal session: 8 h work", await p.eval(`${rowOf(1)}.querySelector('[data-testid="work"]').textContent==='8 h'`));
   check("M5 session with a break: 7 h 20 min work and 45 min of break (not work)", await p.eval(`${rowOf(2)}.querySelector('[data-testid="work"]').textContent==='7 h 20 min' && ${rowOf(2)}.querySelector('[data-testid="breaks"]').textContent==='45 min'`));
@@ -39,12 +39,12 @@ try {
   check("M8 incomplete monitoring coverage is shown apart from time (60 of 420 minutes; the 7 h is unchanged)", await p.eval(`${rowOf(6)}.innerText.includes('60 of 420 work minutes have a sample')`));
   check("M9 a session with no samples says so without calling it inactivity", await p.eval(`${rowOf(5)}.innerText.includes('No samples recorded') && ${rowOf(5)}.innerText.includes('not a measure of activity')`));
   check("M10 the receipt time is shown separately from the clock times", await p.eval(`document.querySelector('th:last-child, thead th:last-child').textContent==='Received by server'`));
-  check("M11 the daily timesheet lists 8 days, with total 37 h 5 min, and no row for a day without records", await p.waitFor(`${qa("day-row")}.length===8 && ${text("sheet-total")}.includes('37 h 5 min')`) && await p.eval(`!${qa("day-row")}.some((r) => r.dataset.day==='2026-03-28') && ${qa("day-row")}.find((r) => r.dataset.day==='2026-03-29').querySelector('[data-testid="day-work"]').textContent==='4 h'`));
+  check("M11 the daily timesheet lists 8 days, with total 40 h 5 min, and no row for a day without records", await p.waitFor(`${qa("day-row")}.length===8 && ${text("sheet-total")}.includes('40 h 5 min')`) && await p.eval(`!${qa("day-row")}.some((r) => r.dataset.day==='2026-03-28') && ${qa("day-row")}.find((r) => r.dataset.day==='2026-03-29').querySelector('[data-testid="day-work"]').textContent==='6 h'`));
   await p.shot(SHOTS, "t1-manager-employee-sessions");
   await p.eval(`(()=>{ ${q("filter-from")}.value='2026-03-25'; ${q("filter-to")}.value='2026-03-27'; ${q("apply-filter")}.click(); })()`);
   check("M12 the date filter narrows the list to the sessions in that range", await p.waitFor(`${qa("session-row")}.length===2`));
   await p.eval(`${q("filters")}.querySelector('button.link').click()`);
-  check("M13 clearing the filter restores the list", await p.waitFor(`${qa("session-row")}.length===7`) && await p.eval(`!!${q("end-of-list")}`));
+  check("M13 clearing the filter restores the list", await p.waitFor(`${qa("session-row")}.length===8`) && await p.eval(`!!${q("end-of-list")}`));
   // session detail: the break
   await p.eval(`${rowOf(2)}.querySelector('[data-testid="open-session"]').click()`);
   check("M14 the break session opens with its events and segments", await p.waitFor(`${qa("event")}.length===4 && ${qa("segment")}.length===3`) && await p.eval(`${text("session-title")}.includes('25 Mar 2026')`));
@@ -52,8 +52,8 @@ try {
   check("M16 recorded work 7 h 20 min, breaks 45 min, received time shown", await p.eval(`${text("s-work")}==='7 h 20 min' && ${text("s-breaks")}==='45 min' && ${text("s-received")}.includes('2026')`));
   await p.shot(SHOTS, "t2-manager-session-detail");
   // midnight, DST, open, interruption
-  const open = async (n) => { await p.eval(`history.back()`); await p.waitFor(`${qa("session-row")}.length===7`); await p.eval(`${rowOf(n)}.querySelector('[data-testid="open-session"]').click()`); await p.waitFor(`!!${q("session-title")}`); };
-  check("M16b no stray 'null' or 'undefined' text is rendered on the detail page", await p.eval(`!/\\bnull\\b|undefined/.test(document.getElementById('app').innerText)`));
+  const open = async (n) => { await p.eval(`history.back()`); await p.waitFor(`${qa("session-row")}.length===8`); await p.eval(`${rowOf(n)}.querySelector('[data-testid="open-session"]').click()`); await p.waitFor(`!!${q("session-title")}`); };
+  check("M16b no stray 'null' or 'undefined' text is rendered on the detail page", await p.waitFor(`!!${q("telemetry")} && !document.querySelector('[data-testid="loading"]')`) && await p.eval(`!/\\bnull\\b|undefined/.test(document.getElementById('app').innerText)`), await p.eval(`(document.getElementById('app').innerText.match(/.{0,40}(\\bnull\\b|undefined).{0,40}/)||[''])[0]`));
   await open(3);
   check("M17 a session across midnight is split between local days (1 h 30 min and 1 h 15 min)", await p.waitFor(`${qa("split-day")}.length===2`) && await p.eval(`${qa("split-day")}.map((r) => r.innerText.replace(/\\s+/g,' ')).join('|')`).then((t) => /26 Mar 2026 1 h 30 min\|.*27 Mar 2026 1 h 15 min/.test(t), () => false));
   await open(4);
@@ -79,7 +79,7 @@ try {
   await go(p, `#/w/${SUPPORT}/time`);
   check("M26 in Support, where Maya is an employee, the Time tab opens her own sessions only", await p.waitFor(`${qa("session-row")}.length===1`) && await p.eval(`${text("employee-title")}==='Your sessions' && !${q("team-member")}`));
   // layouts
-  await go(p, `#/w/${DESIGN}/e/${ELI}`); await p.waitFor(`${qa("session-row")}.length===7`);
+  await go(p, `#/w/${DESIGN}/e/${ELI}`); await p.waitFor(`${qa("session-row")}.length===8`);
   await p.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
   check("M27 wide layout (1280 px): no horizontal page scroll", await noOverflow(p));
   await p.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 800, deviceScaleFactor: 1, mobile: true }); await sleep(250);
@@ -97,8 +97,8 @@ try {
   // =============================== employee: Eli
   p = await login("eli"); await go(p, `#/w/${DESIGN}`);
   await p.eval(`${q("tab-time")}.click()`);
-  check("E1 an employee who opens Sessions & timesheets lands on their own page", await p.waitFor(`${qa("session-row")}.length===7`) && await p.eval(`${text("employee-title")}==='Your sessions' && !${q("team-member")}`));
-  check("E2 the same totals appear for the employee as for the manager", await p.waitFor(`${text("sheet-total")}.includes('37 h 5 min')`));
+  check("E1 an employee who opens Sessions & timesheets lands on their own page", await p.waitFor(`${qa("session-row")}.length===8`) && await p.eval(`${text("employee-title")}==='Your sessions' && !${q("team-member")}`));
+  check("E2 the same totals appear for the employee as for the manager", await p.waitFor(`${text("sheet-total")}.includes('40 h 5 min')`));
   await p.shot(SHOTS, "t4-employee-own-sessions");
   await p.eval(`${qa("session-row")}.find((r) => r.dataset.id==='${SID(2)}').querySelector('[data-testid="open-session"]').click()`);
   check("E3 the employee sees their own break note", await p.waitFor(`${qa("event")}.length===4`) && await p.eval(`${qa("event")}.some((e) => e.innerText.includes('Break started') && e.innerText.includes('Lunch'))`));
@@ -108,7 +108,7 @@ try {
   check("E5 a peer's session id is refused", await p.waitFor(`!!${q("problem")}`) && await p.eval(`!${q("s-work")}`));
   await go(p, `#/w/${SUPPORT}/time`);
   check("E6 a workspace the employee does not belong to is refused", await p.waitFor(`!!${q("problem")}`));
-  await go(p, `#/w/${DESIGN}/e/${ELI}`); await p.waitFor(`${qa("session-row")}.length===7`);
+  await go(p, `#/w/${DESIGN}/e/${ELI}`); await p.waitFor(`${qa("session-row")}.length===8`);
   check("E7 there are no controls to start, stop, resume or recover a session, or to edit a record", await p.eval(`![...document.querySelectorAll('button, a')].some((b) => /clock|start session|stop session|resume|recover|edit|delete/i.test(b.textContent))`));
   check("E8 the page says it is device-reported, not a live feed, and never shows an online/offline status", await p.eval(`document.body.innerText.includes('not a live feed') && document.body.innerText.includes('not tamper-proof') && !${qa("state")}.some((s) => /online|offline|inactive|idle/i.test(s.textContent))`));
 

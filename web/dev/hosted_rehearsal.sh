@@ -20,7 +20,7 @@ q() { psql -X -q -h "$D" -U postgres -d postgres -v ON_ERROR_STOP=1 "$@"; }
 count() { q -Atc "select $1"; }
 say() { printf '\n== %s\n' "$*"; }
 q -f "$ROOT/supabase/tests/local_stub.sql" >/dev/null
-for m in "$ROOT"/supabase/migrations/*.sql; do case "$m" in *workspace_hub.sql|*monitoring_sessions.sql) continue ;; esac; q -f "$m" >/dev/null 2>&1 || { echo "migration failed: $m"; exit 1; }; done
+for m in "$ROOT"/supabase/migrations/*.sql; do b=$(basename "$m"); v="${b%%_*}"; case "$v" in 2026*) [ "$v" -ge 20261204000000 ] && continue ;; esac; q -f "$m" >/dev/null 2>&1 || { echo "migration failed: $m"; exit 1; }; done
 
 say "A. fixtures in the packet's shape (before the hub migration: no role column)"
 q -f "$HERE/hosted_shape.sql"; python3 "$HERE/rehearsal_users.py" "$D"

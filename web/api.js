@@ -54,5 +54,9 @@ export const mon = {
   context: (workspaceId) => rpc("mon_workspace_context", { p_workspace: workspaceId }).then((r) => r[0]),
   sessions: (workspaceId, employeeId, o = {}) => rpc("mon_sessions", { p_workspace: workspaceId, p_employee: employeeId, p_from: o.from || null, p_to: o.to || null, p_limit: o.limit || 25, p_before: o.before || null }),
   session: (sessionId) => rpc("mon_session_detail", { p_session: sessionId }),
+  telemetry: (sessionId, buckets = 96) => rpc("mon_telemetry", { p_session: sessionId, p_buckets: buckets }),
+  observations: (sessionId, o = {}) => rpc("mon_observations", { p_session: sessionId, p_limit: o.limit || 25, p_before: o.before || null }),
+  probes: (sessionId) => rpc("mon_probe_summary", { p_session: sessionId }),
+  devices: (workspaceId, employeeId) => rpc("mon_devices", { p_workspace: workspaceId, p_employee: employeeId }),
   timesheet: (workspaceId, employeeId, from, to) => rpc("mon_timesheet", { p_workspace: workspaceId, p_employee: employeeId, p_from: from, p_to: to }),
 };

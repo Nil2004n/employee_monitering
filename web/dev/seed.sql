@@ -35,7 +35,9 @@ insert into devices(id,tenant_id,employee_id,hostname,os) values
  ('00000000-0000-4000-8000-0000000000f1','00000000-0000-4000-8000-0000000000a1','00000000-0000-4000-8000-0000000000c2','synthetic-eli-laptop','Linux (synthetic)'),
  ('00000000-0000-4000-8000-0000000000f2','00000000-0000-4000-8000-0000000000a1','00000000-0000-4000-8000-0000000000c3','synthetic-ana-desktop','Linux (synthetic)'),
  ('00000000-0000-4000-8000-0000000000f3','00000000-0000-4000-8000-0000000000a1','00000000-0000-4000-8000-0000000000c1','synthetic-maya-laptop','Linux (synthetic)'),
- ('00000000-0000-4000-8000-0000000000f4','00000000-0000-4000-8000-0000000000a1','00000000-0000-4000-8000-0000000000c4','synthetic-sam-laptop','Linux (synthetic)');
+ ('00000000-0000-4000-8000-0000000000f4','00000000-0000-4000-8000-0000000000a1','00000000-0000-4000-8000-0000000000c4','synthetic-sam-laptop','Linux (synthetic)'),
+ ('00000000-0000-4000-8000-0000000000f5','00000000-0000-4000-8000-0000000000a1','00000000-0000-4000-8000-0000000000c2','synthetic-eli-desktop','Linux (synthetic)'),
+ ('00000000-0000-4000-8000-0000000000f6','00000000-0000-4000-8000-0000000000a1','00000000-0000-4000-8000-0000000000c3','synthetic-ana-laptop','Linux (synthetic)');
 create function pg_temp.sess(n int, ws text, emp text, dev text, tin timestamptz, tout timestamptz, received timestamptz) returns void language sql as $$
   insert into work_sessions(id,tenant_id,workspace_id,employee_id,device_id,clock_in_at,clock_out_at,created_at)
   values (('00000000-0000-4000-8000-0000000001'||lpad(n::text,2,'0'))::uuid, '00000000-0000-4000-8000-0000000000a1', ('00000000-0000-4000-8000-0000000000'||ws)::uuid,
@@ -56,7 +58,7 @@ select pg_temp.ev(7,'RECOVERY_ACK','2026-04-01 09:00+00','collection interrupted
 -- Ana: Design (a normal and a half day), and Support (New York). Maya: her own Design and Support sessions. Sam (Support manager): one session.
 select pg_temp.sess(8,'b1','c3','f2','2026-03-24 08:30+00','2026-03-24 16:30+00','2026-03-24 16:40+00'); select pg_temp.ev(8,'CLOCK_IN','2026-03-24 08:30+00'); select pg_temp.ev(8,'CLOCK_OUT','2026-03-24 16:30+00');
 select pg_temp.sess(9,'b1','c3','f2','2026-03-25 08:00+00','2026-03-25 12:00+00','2026-03-25 12:05+00'); select pg_temp.ev(9,'CLOCK_IN','2026-03-25 08:00+00'); select pg_temp.ev(9,'CLOCK_OUT','2026-03-25 12:00+00');
-select pg_temp.sess(10,'b2','c3','f2','2026-03-24 13:00+00','2026-03-24 17:00+00','2026-03-24 17:05+00'); select pg_temp.ev(10,'CLOCK_IN','2026-03-24 13:00+00'); select pg_temp.ev(10,'CLOCK_OUT','2026-03-24 17:00+00');
+select pg_temp.sess(10,'b2','c3','f6','2026-03-24 13:00+00','2026-03-24 17:00+00','2026-03-24 17:05+00'); select pg_temp.ev(10,'CLOCK_IN','2026-03-24 13:00+00'); select pg_temp.ev(10,'CLOCK_OUT','2026-03-24 17:00+00');
 select pg_temp.sess(11,'b1','c1','f3','2026-03-24 08:00+00','2026-03-24 12:30+00','2026-03-24 12:35+00'); select pg_temp.ev(11,'CLOCK_IN','2026-03-24 08:00+00'); select pg_temp.ev(11,'CLOCK_OUT','2026-03-24 12:30+00');
 select pg_temp.sess(12,'b2','c1','f3','2026-03-25 13:00+00','2026-03-25 21:00+00','2026-03-25 21:05+00'); select pg_temp.ev(12,'CLOCK_IN','2026-03-25 13:00+00'); select pg_temp.ev(12,'CLOCK_OUT','2026-03-25 21:00+00');
 select pg_temp.sess(13,'b2','c4','f4','2026-03-25 13:30+00','2026-03-25 21:30+00','2026-03-25 21:40+00'); select pg_temp.ev(13,'CLOCK_IN','2026-03-25 13:30+00'); select pg_temp.ev(13,'CLOCK_OUT','2026-03-25 21:30+00');
@@ -65,3 +67,20 @@ insert into telemetry_samples(session_id,at,cpu_pct) select '00000000-0000-4000-
 insert into telemetry_samples(session_id,at,cpu_pct) select '00000000-0000-4000-8000-000000000106', timestamptz '2026-03-31 07:00+00' + (i||' minutes')::interval, 20 from generate_series(0,39) i;
 insert into telemetry_samples(session_id,at,cpu_pct) select '00000000-0000-4000-8000-000000000106', timestamptz '2026-03-31 12:00+00' + (i||' minutes')::interval, 20 from generate_series(0,19) i;
 insert into telemetry_samples(session_id,at,cpu_pct) select '00000000-0000-4000-8000-000000000108', timestamptz '2026-03-24 08:30+00' + (i||' minutes')::interval, 15 from generate_series(0,479) i;
+
+-- Increment B/C: a session across the Sunday-to-Monday WEEK boundary during daylight saving (Berlin CEST: 22:00 Sun to 01:00 Mon), on a second device
+select pg_temp.sess(14,'b1','c2','f5','2026-03-29 20:00+00','2026-03-29 23:00+00','2026-03-29 23:05+00'); select pg_temp.ev(14,'CLOCK_IN','2026-03-29 20:00+00'); select pg_temp.ev(14,'CLOCK_OUT','2026-03-29 23:00+00');
+-- Eli's break session (102): a CPU/RAM series with a 30-minute hole (09:15-09:44), unavailable CPU for 11 minutes (10:00-10:10) and a stale tail (no samples after 15:29)
+insert into telemetry_samples(session_id,at,cpu_pct,mem_used_bytes,mem_total_bytes)
+ select '00000000-0000-4000-8000-000000000102', ts, case when ts >= '2026-03-25 10:00+00' and ts < '2026-03-25 10:11+00' then null else 12 + 38 * abs(sin(extract(epoch from ts) / 1800.0)) end,
+        3000000000 + (extract(minute from ts)::bigint * 20000000), 8589934592
+ from generate_series(timestamptz '2026-03-25 08:00+00', timestamptz '2026-03-25 15:29+00', interval '1 minute') ts
+ where not (ts >= '2026-03-25 09:15+00' and ts < '2026-03-25 09:45+00') and not (ts >= '2026-03-25 11:30+00' and ts < '2026-03-25 12:15+00');
+insert into observations(id,session_id,at,kind,status,source,data,detail) values
+ (gen_random_uuid(),'00000000-0000-4000-8000-000000000102','2026-03-25 08:05+00','gpu','UNSUPPORTED','none','{}','no supported GPU tool was found'),
+ (gen_random_uuid(),'00000000-0000-4000-8000-000000000102','2026-03-25 08:06+00','location','OK','geoclue','{"latitude_deg":52.52,"longitude_deg":13.405,"accuracy_m":35,"permission":"granted"}',null),
+ (gen_random_uuid(),'00000000-0000-4000-8000-000000000102','2026-03-25 08:10+00','network','OK','procfs','{"interfaces":[{"name":"eth0","rx_bytes_total":1048576,"tx_bytes_total":262144}],"established_tcp_by_process":[{"pid":77,"name":"private-browser","connections":6}]}',null),
+ (gen_random_uuid(),'00000000-0000-4000-8000-000000000102','2026-03-25 13:10+00','network','FAILED','procfs','{}','interface counters could not be read'),
+ (gen_random_uuid(),'00000000-0000-4000-8000-000000000102','2026-03-25 08:15+00','processes','OK','procfs','{"own_process_count":58,"top":[{"pid":101,"name":"synthetic-editor","cpu_pct_of_one_core":41.5,"rss_bytes":500000000},{"pid":102,"name":"synthetic-browser","cpu_pct_of_one_core":18.0,"rss_bytes":900000000}]}',null),
+ (gen_random_uuid(),'00000000-0000-4000-8000-000000000102','2026-03-25 12:45+00','processes','OK','procfs','{"own_process_count":55,"top":[{"pid":101,"name":"synthetic-editor","cpu_pct_of_one_core":22.0,"rss_bytes":480000000}]}',null),
+ (gen_random_uuid(),'00000000-0000-4000-8000-000000000102','2026-03-25 14:30+00','processes','OK','procfs','{"own_process_count":53,"top":[{"pid":101,"name":"synthetic-editor","cpu_pct_of_one_core":30.0,"rss_bytes":490000000}]}',null);
