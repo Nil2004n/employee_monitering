@@ -75,6 +75,8 @@ keyring monitor [on|off|status]     # log monitoring (see Collection)
 keyring activity [on|off|status]    # idle time and input recency (off until enabled; needs the xprintidle package, tested 0.3.0-1)
 keyring rating                       # latest activity-based rating with its breakdown (needs a policy; see supabase/RATING_CONTRACT.md)
 keyring live [on|off|status]         # send start/break/resume/finish while a session runs (off until you enable it; applies from your next clock-in)
+keyring live-evidence [on|off|status]  # send the evidence you enabled in one-minute batches while a session runs (off until you enable it)
+keyring live-screenshots [on|off|status]  # also send screenshots while a session runs (a further, separate choice)
 keyring screenshots [on|off|status]  # screen images of one display (off until enabled; the text you acknowledge says who can read the uploaded images; see supabase/SCREENSHOTS.md)
 keyring domains [on|off|status]     # browser domains via the Chromium extension (see extension/chromium/README.md)
 keyring browser install|uninstall   # register the native-messaging host for one explicit extension id
@@ -329,3 +331,7 @@ privacy permissions), and Linux package signing.
 
 See `plan.md`: Phase 2B (remaining endpoint features, list pending owner input), then Phase 3 (work-management
 portal), implemented locally and awaiting hosted verification; see `plan.md` and `status.md`.
+
+
+## Times
+Every time in the web portal is shown in **IST (Asia/Kolkata, UTC+05:30)** and labelled; stored and API times are UTC. The workspace timezone only decides which day or week a timesheet total belongs to (both zones are named on the page when they differ).

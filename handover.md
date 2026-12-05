@@ -36,6 +36,9 @@ Before using the Supabase CLI against the project:
 `keyring findings` for log monitoring. Tests: `make test` (217) and
 `make db-test`. Package: `make package`; `make link` puts `keyring` on the PATH.
 
+## Release candidate (2026-12-05): live evidence, IST, screenshot viewing - awaiting approval
+Prepared, **not performed**: apply `supabase/migrations/20261214000000_live_evidence.sql` (and optionally `20261213000000_live_board.sql`) to the hosted project; deploy web; ship agent; run the synthetic pilot. Exact files, checksums, order, expected effects, pilot, stop conditions and recovery: `supabase/HOSTED_RELEASE_PACKET_LIVE_EVIDENCE.md`. Contract: `supabase/LIVE_EVIDENCE_CONTRACT.md`. Local test commands: `make test` (Java), `sh supabase/tests/run_local.sh` and `run_pg17.sh` (SQL), `web/dev/run_checks.sh` (HTTP, Chromium, hosted-mode mocks, IST and evidence unit tests), `node extension/test/journey.mjs` (real Chromium/Firefox extension journeys; needs `mvn -q compile` first), `sh scripts/test-live-consent.sh` (consent prompts). Real-employee rollout stays gated on notice/consent, retention rules, verified hosted access and platform support.
+
 ## Awaiting approval (prepared, not performed)
 - The file rename in item 7.
 - Deleting the synthetic data (`supabase/FIXTURES.md`, including "Added for the analysis

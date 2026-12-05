@@ -1,5 +1,7 @@
 # Proposal: optional in-session upload of session events (first slice)
 
+> **Update (release candidate): slice 2 (one-minute evidence batches and optional in-session screenshots) is also implemented locally: see `LIVE_EVIDENCE_CONTRACT.md`.**
+>
 > **Status 2026-12-05: slice 1 is IMPLEMENTED LOCALLY, not deployed.** Agent: `keyring live on|off|status` (separate opt-in, disclosure `live-events/1`, applies from the next clock-in), `sync/LiveSync.java`, `Uploader.uploadLive`. Server: `supabase/migrations/20261213000000_live_board.sql` (`mon_live_board`, read-only; NOT applied to the hosted project). Web: Live tab (`web/live.js`). Defaults I assumed for the decisions below: break reasons are withheld until the after-clock-out upload; a session with no update for 12 hours gets a neutral note and is never shown as stopped; the page polls every ~20 s while visible; no heartbeat or online status; screenshots, app/domain data, logs and telemetry stay after clock-out. Tests: `LiveSyncTest`, `LiveConsentTest`, `scripts/test-live-consent.sh`, `supabase/tests/live_board_isolation.sql`, `web/test/e2e_live.mjs`.
 
 

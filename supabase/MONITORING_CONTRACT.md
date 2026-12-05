@@ -74,3 +74,6 @@ so as a limitation; it never grants access to anything else.
 
 ## Related contracts
 Tasks and private reviews: `TASKS_CONTRACT.md`. Profile and portfolio: `PORTFOLIO_CONTRACT.md`. Hosted-verification drafts for 3b, 3c, 3d (not approved): `PHASE3_HOSTED_VERIFICATION_DRAFTS.md`.
+
+## Live evidence, minute batches, IST display, receipt times (release candidate; migration `20261214000000_live_evidence.sql`, **prepared, not applied**)
+Full contract: `LIVE_EVIDENCE_CONTRACT.md`. Rollout gate: `HOSTED_RELEASE_PACKET_LIVE_EVIDENCE.md`. In short: opt-in (separate versioned consents `live-evidence/1`, `live-screenshots/1`), evidence filed by the UTC minute it was **observed**, server receipt time shown separately, finished sessions immutable, `mon_telemetry.received_at` corrected to the samples' real arrival, readers unchanged (the person; Owner/Admin with monitoring access), all times displayed in IST while stored in UTC.
