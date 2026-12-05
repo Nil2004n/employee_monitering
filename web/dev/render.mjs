@@ -7,7 +7,7 @@ import path from "node:path";
 
 export const REVIEWED_ORIGIN = "https://peicgddznzeumuftieok.supabase.co";
 export const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-export const FILES = ["index.html", "app.js", "api.js", "ui.js", "time.js", "charts.js", "telemetry.js", "evidence.js", "tasks.js", "profile.js", "admin.js", "style.css"];   // config.js is generated per mode
+export const FILES = ["index.html", "app.js", "api.js", "ui.js", "time.js", "charts.js", "telemetry.js", "evidence.js", "tasks.js", "profile.js", "admin.js", "team.js", "style.css"];   // config.js is generated per mode
 const PLACEHOLDER = "__CSP__";
 const UNRELATED = [["default-src", "'none'"], ["script-src", "'self'"], ["style-src", "'self'"]];
 const TAIL = [["img-src", "'self' data:"], ["base-uri", "'none'"], ["form-action", "'none'"]];

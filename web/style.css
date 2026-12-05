@@ -45,3 +45,6 @@ a.button:focus-visible, button:focus-visible, a:focus-visible { outline: 3px sol
 .tabs.sub { margin: .25rem 0 1rem; }
 .card.danger { border-color: var(--danger); }
 td.actions, p.actions { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
+
+.wshead { display: flex; align-items: center; gap: .5rem; margin: .25rem 0 .5rem; font-size: 1.15rem; }
+.wshead .wsname { font-weight: 700; }

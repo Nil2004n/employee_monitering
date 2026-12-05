@@ -1,6 +1,7 @@
-import { hub, session, signIn, signOut, resendConfirmation, adoptSession } from "./api.js";
+import { wsapi, hub, session, signIn, signOut, resendConfirmation, adoptSession } from "./api.js";
 import { config } from "./config.js";
 import { h, UUID, explain, problem, roleLabel, isAdmin, nav } from "./ui.js";
+import { teamPage } from "./team.js";
 import { signUpView, confirmView, confirmFailedView, createWorkspaceView, emptyState, inviteView, settingsPage } from "./admin.js";
 import { timeIndex, employeePage, sessionPage } from "./time.js";
 import { tasksIndex, taskPage } from "./tasks.js";
@@ -69,18 +70,28 @@ function joinForm() {
 
 async function workspace(id, tab, extra) {
   if (!UUID.test(id)) return show(problem("That workspace link is not valid."));
+  const head = h("div", { class: "wshead", "data-testid": "ws-header" });
+  const teamTab = h("a", { href: "#/w/" + id + "/team", class: tab === "team" ? "on" : "", "aria-current": tab === "team" ? "page" : null, "data-testid": "tab-team", hidden: true, text: "Team" });
   const tabs = h("nav", { class: "tabs", "aria-label": "Workspace sections" },
     h("a", { href: "#/w/" + id, class: tab === "announcements" ? "on" : "", "aria-current": tab === "announcements" ? "page" : null, "data-testid": "tab-announcements", text: "Announcements" }),
     h("a", { href: "#/w/" + id + "/people", class: tab === "people" ? "on" : "", "aria-current": tab === "people" ? "page" : null, "data-testid": "tab-people", text: "People" }),
+    teamTab,
     h("a", { href: "#/w/" + id + "/tasks", class: tab === "tasks" || tab === "task" ? "on" : "", "aria-current": tab === "tasks" ? "page" : null, "data-testid": "tab-tasks", text: "Tasks" }),
     h("a", { href: "#/w/" + id + "/profile", class: tab === "profile" || tab === "profilepage" ? "on" : "", "data-testid": "tab-profile", text: "Profile" }),
     h("a", { href: "#/w/" + id + "/settings", class: tab === "settings" ? "on" : "", "data-testid": "tab-settings", text: "Settings" }),
     h("a", { href: "#/w/" + id + "/time", class: tab === "time" ? "on" : "", "aria-current": tab === "time" ? "page" : null, "data-testid": "tab-time", text: "Sessions & timesheets" }),
     h("a", { href: "#/", text: "All workspaces" }));
   const body = h("section");
-  show(tabs, body);
+  show(head, tabs, body);
+  // Which workspace this is, and your role in it; the Team tab appears only for the Owner and Admins. Failures here never block the page itself.
+  Promise.allSettled([hub.workspaces(), wsapi.permissions(id)]).then(([wl, pr]) => {
+    const w = wl.status === "fulfilled" ? wl.value.find((x) => x.workspace_id === id) : null;
+    if (w) head.replaceChildren(h("span", { class: "wsname", "data-testid": "ws-name", text: w.name }), " ", h("span", { class: "badge " + w.role, "data-testid": "ws-role", "data-role": w.role, text: roleLabel(w.role) }));
+    if (pr.status === "fulfilled" && pr.value.can_manage_members) teamTab.hidden = false;
+  });
   try {
-    if (tab === "people") await peopleView(id, body);
+    if (tab === "team") await teamPage(id, body);
+    else if (tab === "people") await peopleView(id, body);
     else if (tab === "time") await timeIndex(id, body);
     else if (tab === "employee") await employeePage(id, extra, body);
     else if (tab === "session") await sessionPage(id, extra, body);
@@ -198,6 +209,7 @@ async function route() {
   if (parts[0] === "w" && parts[1]) {
     const sec = parts[2];
     if (sec === "settings") return workspace(parts[1], "settings", parts[3] === "members" ? "members" : "general");
+    if (sec === "team") return workspace(parts[1], "team");
     if (sec === "people") return workspace(parts[1], "people");
     if (sec === "time") return workspace(parts[1], "time");
     if (sec === "tasks") return workspace(parts[1], "tasks");

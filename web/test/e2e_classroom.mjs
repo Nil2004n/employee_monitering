@@ -16,6 +16,9 @@ const click = (p, expr) => p.eval(`${expr}.click()`);
 try {
   const m = await login("maya"); await go(m, `#/w/${DESIGN}/settings`); await m.waitFor(`!!${q("code-panel")}`);
   check("R1 the Owner sees Settings with a class-code panel and the Members section", await m.eval(`!!${q("settings-members")} && ${q("my-role")}.dataset.role==='owner' && !!${q("no-code")}`));
+  await go(m, `#/w/${DESIGN}/team`); await m.waitFor(`!!${q("team")}`);
+  check("R1b the Owner (who has monitoring access) sees the Team overview with a Sessions link per person, task counts, and a prompt for submissions waiting for review, under the workspace header", await m.eval(`${qa("team-row").length}>=3 && ${qa("team-sessions").length}>=3 && ${q("team-waiting")}.textContent.includes('waiting for review') && ${q("ws-name")}.textContent==='Design Team'`));
+  await go(m, `#/w/${DESIGN}/settings`); await m.waitFor(`!!${q("code-panel")}`);
   await click(m, q("code-on")); check("R2 the Owner turns the class code on and sees a 12-character code", await m.waitFor(`!!${q("class-code")}`) && await m.eval(`/^[0-9a-f]{12}$/.test(${q("class-code")}.textContent) && ${q("code-state")}.textContent==='On'`));
   const code = await m.eval(`${q("class-code")}.textContent`); await m.shot(SHOTS, "c1-owner-settings");
   const e = await login("eli"); await go(e, `#/w/${DESIGN}/settings`); await e.waitFor(`!!${q("general-form")}`);

@@ -156,6 +156,17 @@ try {
   await fill(collabP, [["submit-note", "Second draft with risks."]]); await collabP.eval(`${q("submit-revision")}.click()`); await collabP.waitFor(`${qa("revision")}.length===2`);
   await reopen(NO, taskUrl); await NO.waitFor(`!!${q("review-form")}`); await fill(NO, [["review-feedback", "Good."]]); await NO.eval(`${q("review-decision")}.value='accepted'; ${q("submit-review")}.click()`);
   check("6e the Owner accepts revision 2", await NO.waitFor(`${q("task-state")}.textContent==='Accepted'`));
+  // ---- where the Owner and Admins see how the members are doing: the workspace header and the Team tab
+  await go(NO, `#/w/${WS}/team`); await NO.waitFor(`!!${q("team")}`);
+  check("6k every page of a workspace says which workspace it is and your role there (header: workspace name and role badge)", await NO.waitFor(`!!${q("ws-name")}`) && await NO.eval(`${q("ws-name")}.textContent==='Acme Lab' && ${q("ws-role")}.dataset.role==='owner'`));
+  check("6l the Owner's Team tab lists every member with role and task counts: the Collaborator shows 1 accepted, 0 awaiting review; the page says nothing is waiting", await NO.eval(`${qa("team-row").length}>=5 && ${q("team-waiting")}.textContent.includes('Nothing is waiting') && (() => { const r = ${qa("team-row")}.find((x) => x.dataset.email===${JSON.stringify(EMAIL("collab"))}); return r.querySelector('[data-testid="t-accepted"]').textContent==='1' && r.querySelector('[data-testid="t-submitted"]').textContent==='0' && r.dataset.role==='employee'; })()`));
+  check("6m without monitoring access there are links to reviewed work but NO Sessions links, and the page explains why", await NO.eval(`!${q("team-sessions")} && ${qa("team-profile").length}>=5 && document.body.innerText.includes('need monitoring access')`));
+  await go(o, `#/w/${WS}/team`); await o.waitFor(`!!${q("team")}`);
+  check("6n the former Owner, now an Admin, sees the Team tab and the same overview", await o.eval(`${q("ws-role")}.dataset.role==='manager' && !${q("tab-team")}.hidden && ${qa("team-row").length}>=5`));
+  await go(collabP, `#/w/${WS}/tasks`); await collabP.waitFor(`!!${q("ws-role")}`); await sleep(300);
+  check("6o a Collaborator's pages show the workspace name and their role, with NO Team tab", await collabP.eval(`${q("ws-name")}.textContent==='Acme Lab' && ${q("ws-role")}.dataset.role==='employee' && ${q("tab-team")}.hidden`));
+  await go(collabP, `#/w/${WS}/team`); await collabP.waitFor(`!!${q("problem")}`);
+  check("6p ... and opening the Team address directly is refused", await collabP.eval(`${q("problem")}.textContent.includes('Only the Owner and Admins') && !${q("team")}`));
   const tid = taskUrl.split("/").pop(); const d2 = await api(collab2P, `a.tasks.detail('${tid}')`), l2 = await api(collab2P, `a.tasks.list('${WS}')`);
   check("6f the other Collaborator cannot read the task or its private feedback, and their own task list is empty", d2.ok === false && (d2.status === 401 || d2.status === 403) && l2.ok && l2.data.length === 0, JSON.stringify([d2, l2]));
   await go(collabP, `#/w/${WS}/profile`); await collabP.waitFor(`!!${q("profile-title")}`); await collabP.waitFor(`${qa("history-row")}.length===1`);

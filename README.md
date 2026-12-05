@@ -299,6 +299,7 @@ CSP: the HTML `<meta>` and the HTTP header carry the same policy; `connect-src` 
 | Remove or alter the Owner | no (transfer first) | no | no |
 | Tasks, reviews, announcements | yes | yes | own tasks only; submit revisions |
 | Read a member's task history | yes | yes | own only |
+| Team overview tab (every member, role, task counts) | yes | yes | no (tab hidden, address refused) |
 | Monitoring records of others (sessions, timesheets, telemetry, screenshots, ratings) | **only if the Owner granted it** (explicit, separate) | **only if the Owner granted it** | never |
 | Leave the workspace | no (transfer first) | yes | yes |
 
