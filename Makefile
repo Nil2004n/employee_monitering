@@ -143,7 +143,16 @@ status: ## Show session, collectors and upload state
 logs: ## Follow the agent log
 	tail -n 50 -f "$(PROFILE)/agent.log"
 
-login: ## Sign in with email and password: make login EMAIL=you@example.com
+# "make login you@example.com" works as well as "make login EMAIL=you@example.com": the second word is taken as the email, and is not treated as a target.
+ifeq ($(firstword $(MAKECMDGOALS)),login)
+ifneq ($(word 2,$(MAKECMDGOALS)),)
+EMAIL ?= $(word 2,$(MAKECMDGOALS))
+.PHONY: $(word 2,$(MAKECMDGOALS))
+$(word 2,$(MAKECMDGOALS)): ; @:
+endif
+endif
+
+login: ## Sign in with email and password: make login you@example.com  (or EMAIL=you@example.com)
 	"$(KEYRING)" login $(if $(EMAIL),"$(EMAIL)")
 
 logout: ## Remove the sign-in (pending records are kept)
