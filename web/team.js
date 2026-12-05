@@ -23,6 +23,6 @@ export async function teamPage(ws, into) {
     note("Everyone in this workspace, and where their assigned tasks stand. \"Awaiting review\" means a revision was submitted and no one has decided yet. Open a person's reviewed work for the history; feedback text stays inside each task."),
     waiting ? h("p", { class: "msg", "data-testid": "team-waiting" }, `${waiting} submission${waiting === 1 ? "" : "s"} waiting for review: `, h("a", { href: `#/w/${ws}/tasks`, text: "open Tasks" })) : h("p", { class: "hint", "data-testid": "team-waiting", text: "Nothing is waiting for review." }),
     h("div", { class: "scroll" }, h("table", { "data-testid": "team" }, h("thead", {}, h("tr", {}, ["Person", "Role", "Assigned", "Awaiting review", "Changes requested", "Accepted", ""].map(th))), h("tbody", {}, rows))),
-    list.length >= 100 ? note("Counts cover the 100 most recent tasks.") : null,
+    list.length >= 100 ? note("Counts cover the 100 most recent tasks.") : "",
     note(perms.can_monitor ? "You have monitoring access, so each person also has a Sessions link (device-reported, read-only)." : "Sessions, screenshots, telemetry and ratings of other people need monitoring access, which only the Owner can grant (Settings, Members). Without it you see tasks and reviewed work only."));
 }
