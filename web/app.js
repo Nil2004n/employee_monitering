@@ -1,7 +1,7 @@
-import { hub, session, signIn, signOut, resendConfirmation } from "./api.js";
+import { hub, session, signIn, signOut, resendConfirmation, adoptSession } from "./api.js";
 import { config } from "./config.js";
 import { h, UUID, explain, problem, roleLabel, isAdmin } from "./ui.js";
-import { signUpView, confirmView, createWorkspaceView, emptyState, inviteView, settingsPage } from "./admin.js";
+import { signUpView, confirmView, confirmFailedView, createWorkspaceView, emptyState, inviteView, settingsPage } from "./admin.js";
 import { timeIndex, employeePage, sessionPage } from "./time.js";
 import { tasksIndex, taskPage } from "./tasks.js";
 import { profilePage, publicView } from "./profile.js";
@@ -176,7 +176,16 @@ function item(a, status, refresh) {
   return view;
 }
 
+// The Auth provider sends people back from a confirmation email with the result in the fragment: #access_token=... (success) or #error=... (expired, used).
+async function authFragment() {
+  const f = new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null, "", location.pathname + location.search);          // the token never stays in the address bar or the history
+  if (f.get("access_token")) { try { await adoptSession(f.get("access_token")); } catch (e) { show(confirmFailedView()); return; } location.hash = "#/"; return route(); }
+  show(confirmFailedView());
+}
+
 async function route() {
+  if (/^#(access_token|error)=/.test(location.hash)) return authFragment();
   chrome();
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   if (parts[0] === "p") { const box = h("section"); show(h("p", { class: "crumbs" }, session.signedIn ? h("a", { href: "#/", text: "Back to your workspaces" }) : h("a", { href: "#/signin", text: "Sign in" })), box); return publicView(parts, box); }

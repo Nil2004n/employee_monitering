@@ -120,6 +120,9 @@ Tables: `tenants`, `workspaces`, `employees`, `workspace_members`, `devices`,
   Never put a service key in a browser. Serve screenshots only by authorized,
   short-lived access.
 
+## Hosted connection (2026-12-05)
+`npm run dev:hosted` serves the app against the REAL project with the publishable key in `.local/hosted.key` (git-ignored). Open items for the owner: hosted Auth has open sign-up (any confirmed account can create an organisation and workspace), the Site URL / redirect allow-list should include the origin you use, and no hosted workspace has an Owner yet.
+
 ## Local development (2026-12-05)
 `npm ci`, then once `npm run db:start && npm run db:setup && npm run db:seed`, then `npm run dev` (root README). Migration `20261211_workspace_admin` (Owner/Admin/Collaborator, invitations, sign-up, monitoring separation) IS applied hosted (2026-12-05, see `status.md`); no hosted workspace has an Owner yet (backfill needs a per-workspace decision, `supabase/WORKSPACE_ADMIN.md`). New web JS files must be added to both renderers (`render.py`, `render.mjs`; parity-tested), `serve_static.py` and `gateway.py` (legacy rehearsal only).
 

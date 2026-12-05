@@ -28,6 +28,7 @@ export function authRoutes({ withDb, makeJwt, readBody, send, identity, origin }
       const rows = await withDb((c) => c.query("select id, created_at, to_email, subject, body from auth.local_mail" + (to ? " where lower(to_email) = $1" : "") + " order by id desc limit 50", to ? [to] : []));
       send(res, 200, rows.rows); return true;
     }
+    if (p === "/auth/v1/user" && m === "GET") { const c = identity(req); if (!c) { send(res, 401, { code: 401, error_code: "bad_jwt", msg: "invalid JWT" }); return true; } send(res, 200, { id: c.sub, email: c.email }); return true; }
     if (p === "/auth/v1/token" && m === "POST" && u.searchParams.get("grant_type") === "password") {
       const b = await readBody(req); const email = String(b.email || "").trim().toLowerCase();
       if (tooMany(email)) { send(res, 429, { code: 429, error_code: "over_request_rate_limit", msg: "Too many attempts. Try again in a minute." }); return true; }

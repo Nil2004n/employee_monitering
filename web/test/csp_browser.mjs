@@ -90,7 +90,7 @@ try {
   await p.eval(`(()=>{ const q=(t)=>document.querySelector('[data-testid="'+t+'"]'); q('email').value='nobody@example.test'; q('password').value='not-a-real-password'; q('signin').click(); })()`);
   check("the app's sign-in request goes to the configured origin", await (async () => { for (let i = 0; i < 40 && !out.some((r) => r.method === "POST" && r.url.startsWith(`${ORIGIN}/auth/v1/token`)); i++) await sleep(100); return out.some((r) => r.method === "POST" && r.url.startsWith(`${ORIGIN}/auth/v1/token`)); })(), JSON.stringify(out.map((r) => r.url)));
   const req = out.find((r) => r.method === "POST");
-  check("... carrying the publishable key only (apikey and bearer are the placeholder, no other credential header)", req && req.headers.apikey === KEY && req.headers.Authorization === `Bearer ${KEY}` && !JSON.stringify(req.headers).includes("service_role"), JSON.stringify(req && req.headers));
+  check("... carrying the publishable key only (in apikey; a non-JWT publishable key is not also sent as a bearer token; no other credential header)", req && req.headers.apikey === KEY && !req.headers.Authorization && !req.headers.authorization && !JSON.stringify(req.headers).includes("service_role"), JSON.stringify(req && req.headers));
   check("... and every request the page made went to loopback or the configured origin", out.every((r) => r.url.startsWith(ORIGIN)), JSON.stringify(out.map((r) => r.url)));
   check("the UI reports the (locally simulated) refused sign-in, not a network or CSP failure", await p.waitFor(`!!document.querySelector('[data-testid="problem"]') && document.querySelector('[data-testid="problem"]').textContent.includes('not correct')`));
   // ---------- demo configuration is self-contained

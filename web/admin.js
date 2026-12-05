@@ -36,16 +36,20 @@ export function signUpView() {
   box.append(form); return box;
 }
 
+function failedNodes() {
+  const email = h("input", { id: "cf-email", type: "email", required: true, "data-testid": "cf-email" }); const out = h("div");
+  return [h("h1", { text: "This link cannot be used" }), h("p", { "data-testid": "confirm-failed", text: "The confirmation link is invalid, already used or has expired. Request a new one." }),
+    h("form", { onsubmit: async (ev) => { ev.preventDefault(); out.replaceChildren(); try { await resendConfirmation(email.value.trim()); out.replaceChildren(msg("If that address is waiting for confirmation, a new link was sent.", "cf-resent")); } catch (er) { out.replaceChildren(problem(er.status === 429 ? "Please wait a minute before asking again." : explain(er))); } } },
+      h("label", { for: "cf-email", text: "Your email address" }), email, h("button", { type: "submit", "data-testid": "cf-resend", text: "Send a new link" })), out, h("p", {}, link("#/", "Back to sign in"))];
+}
+/** The page for a failed or expired confirmation (also used when the Auth provider returns #error=... in the address). */
+export function confirmFailedView() { return h("div", { class: "card narrow", "data-testid": "confirm" }, ...failedNodes()); }
+
 export function confirmView(confirmToken, done) {
   const box = h("div", { class: "card narrow", "data-testid": "confirm" }, loading("confirmation"));
   (async () => {
     try { await confirmSignup(confirmToken); location.replace("#/"); box.replaceChildren(h("h1", { text: "Email confirmed" }), msg("You are signed in.", "confirm-ok")); done(); }
-    catch (e) {
-      const email = h("input", { id: "cf-email", type: "email", required: true, "data-testid": "cf-email" }); const out = h("div");
-      box.replaceChildren(h("h1", { text: "This link cannot be used" }), h("p", { "data-testid": "confirm-failed", text: "The confirmation link is invalid, already used or has expired. Request a new one." }),
-        h("form", { onsubmit: async (ev) => { ev.preventDefault(); out.replaceChildren(); try { await resendConfirmation(email.value.trim()); out.replaceChildren(msg("If that address is waiting for confirmation, a new link was sent.", "cf-resent")); } catch (er) { out.replaceChildren(problem(er.status === 429 ? "Please wait a minute before asking again." : explain(er))); } } },
-          h("label", { for: "cf-email", text: "Your email address" }), email, h("button", { type: "submit", "data-testid": "cf-resend", text: "Send a new link" })), out, h("p", {}, link("#/", "Back to sign in")));
-    }
+    catch (e) { box.replaceChildren(...failedNodes()); }
   })();
   return box;
 }

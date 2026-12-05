@@ -48,6 +48,8 @@ node "$HERE/../test/e2e_classroom.mjs" ${1:+"$1"} | tail -2
 "$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" 8787 >/dev/null
 echo "== markup-like input across the whole app in real Chromium"
 node "$HERE/../test/e2e_markup.mjs" | tail -2
+echo "== hosted-test server (npm run dev:hosted): CSP, key handling, no live call"
+node "$HERE/../test/hosted_serve_test.mjs" | tail -1
 echo "== the Node renderer matches the reviewed Python renderer"
 node "$HERE/../test/render_parity_test.mjs" | tail -1
 echo "== CSP header and meta in real Chromium (hosted-test configuration, no live API call)"

@@ -43,6 +43,16 @@ try {
   const pre = await newPage(chrome); await pre.send("Page.navigate", { url: BASE + "/" }); await pre.waitFor(`!!${q("email")}`);
   await pre.eval(`(()=>{ ${q("email")}.value=${JSON.stringify(EMAIL("unconfirmed"))}; ${q("password")}.value='whatever-123'; ${q("signin")}.click(); })()`);
   check("1d signing in with an unknown or unconfirmed account does not reveal which", await pre.waitFor(`!!${q("problem")}`) && await pre.eval(`${q("problem")}.textContent.includes('not correct')`));
+  // the redirect an Auth provider (hosted) sends after a confirmation email: the result arrives in the URL fragment
+  const fe = EMAIL("fragment"); const post = (p, b) => fetch(BASE + p, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }).then((r) => r.json());
+  await post("/auth/v1/signup", { email: fe, password: PASSWORD }); const ft = (await mailFor(fe)).map((x) => /#\/confirm\/([0-9a-f]{48})/.exec(x.body)).find(Boolean)[1];
+  const session = await post("/auth/v1/verify", { type: "signup", token: ft });
+  const fp = await newPage(chrome); await fp.send("Page.navigate", { url: `${BASE}/#access_token=${session.access_token}&token_type=bearer&expires_in=3600&type=signup` });
+  check("1e a confirmation redirect carrying the session in the address signs the person in and removes the token from the address bar and history", await fp.waitFor(`!!${q("empty-state")}`) && await fp.eval(`!location.href.includes('access_token') && !location.hash.includes('access_token') && document.getElementById('who').textContent===${JSON.stringify(fe)}`));
+  const ep = await newPage(chrome); await ep.send("Page.navigate", { url: `${BASE}/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired` });
+  check("1f an error redirect (expired link) shows the 'cannot be used' page with a way to request a new link, and is not signed in", await ep.waitFor(`!!${q("confirm-failed")} && !!${q("cf-resend")}`) && await ep.eval(`!location.hash.includes('error') && !document.getElementById('who').textContent`));
+  const bp = await newPage(chrome); await bp.send("Page.navigate", { url: `${BASE}/#access_token=not-a-real-token&type=signup` });
+  check("1g a forged or stale token in the address is refused (checked with the Auth provider), not trusted", await bp.waitFor(`!!${q("confirm-failed")}`) && await bp.eval(`!document.getElementById('who').textContent`));
   // ---- 2 create the workspace
   await o.eval(`${q("to-create")}.click()`); await o.waitFor(`!!${q("create-form")}`);
   const SLUG = `acme-${RUN}`; await fill(o, [["ws-name", "Acme Lab"]]);

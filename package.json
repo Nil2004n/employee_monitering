@@ -4,7 +4,9 @@
   "private": true,
   "description": "KeyRing: Java employee agent (Maven, see README) and the Phase 3 web portal in web/ (static ES modules, no build step). These npm scripts cover the web portal only.",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "node web/dev/server.mjs",
     "db:start": "node web/dev/localdb.mjs start",
@@ -14,7 +16,8 @@
     "db:reset": "node web/dev/localdb.mjs reset",
     "db:status": "node web/dev/localdb.mjs status",
     "build:hosted-test": "node web/dev/render.mjs --mode hosted-test --out .local/hosted-test",
-    "test": "sh web/dev/run_checks.sh"
+    "test": "sh web/dev/run_checks.sh",
+    "dev:hosted": "node web/dev/serve_hosted.mjs"
   },
   "dependencies": {
     "pg": "^8.13.0"

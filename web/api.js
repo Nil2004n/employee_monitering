@@ -9,8 +9,10 @@ export class ApiError extends Error {
 }
 
 async function request(path, { method = "GET", body } = {}) {
-  const headers = { apikey: config.anonKey, "Content-Type": "application/json",
-                    Authorization: "Bearer " + (token || config.anonKey) };
+  // The publishable key goes in `apikey`. It is a bearer token only if it is a JWT (the legacy anon key); a user's access token replaces it once signed in.
+  const headers = { apikey: config.anonKey, "Content-Type": "application/json" };
+  const bearer = token || (config.anonKey.split(".").length === 3 ? config.anonKey : null);
+  if (bearer) headers.Authorization = "Bearer " + bearer;
   let res;
   try {
     res = await fetch(config.apiUrl + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -36,6 +38,12 @@ export async function signIn(email, password) {
 }
 
 export function signOut() { token = null; currentUser = null; }
+
+/** A confirmation link from the Auth provider returns to the page with the session in the URL fragment (#access_token=...). Take it, check it with the provider, keep it in memory only. */
+export async function adoptSession(accessToken) {
+  const previous = token; token = accessToken;
+  try { currentUser = await request("/auth/v1/user"); } catch (e) { token = previous; throw e; }
+}
 
 // Sign-up and email confirmation (the Auth provider owns passwords; this page never stores one). Real requests: see DevTools -> Network.
 export const signUp = (email, password) => request("/auth/v1/signup", { method: "POST", body: { email, password } });
@@ -110,7 +118,8 @@ export const portfolio = {
 };
 export const profile = { history: (workspaceId, employeeId, o = {}) => rpc("profile_history", { p_workspace: workspaceId, p_employee: employeeId, p_limit: o.limit || 25, p_before: o.before || null }) };
 async function anonRpc(name, args) {
-  const res = await fetch(config.apiUrl + "/rest/v1/rpc/" + name, { method: "POST", headers: { apikey: config.anonKey, Authorization: "Bearer " + config.anonKey, "Content-Type": "application/json" }, body: JSON.stringify(args || {}) });
+  const headers = { apikey: config.anonKey, "Content-Type": "application/json" }; if (config.anonKey.split(".").length === 3) headers.Authorization = "Bearer " + config.anonKey;
+  const res = await fetch(config.apiUrl + "/rest/v1/rpc/" + name, { method: "POST", headers, body: JSON.stringify(args || {}) });
   const text = await res.text(); let data = null; try { data = text ? JSON.parse(text) : null; } catch { data = null; }
   if (!res.ok) throw new ApiError(res.status, (data && data.message) || "Request failed.", data && data.code);
   return data;
