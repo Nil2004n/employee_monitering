@@ -147,7 +147,7 @@ async function membersSection(ws, perms, body, reload) {
   const showLink = (r, what) => linkBox.replaceChildren(h("div", { class: "card", "data-testid": "invite-created" }, h("h3", { text: what }),
     h("p", { class: "small", "data-testid": "invite-for", text: `${r.email} as ${roleLabel(r.role)}. The link works once, only for that address once confirmed, and expires ${fmtDateTimeFull(r.expires_at, "UTC")} UTC.` }),
     h("p", {}, h("code", { "data-testid": "invite-url", text: `${location.origin}/#/invite/${r.token}` })),
-    note(config.features && config.features.localMail ? "Local build: no email is sent. Copy this link and open it as the invited person. It is shown only now; if you lose it, use Resend." : "Copy this link and send it to the invited person. It is shown only now; if you lose it, use Resend.")));
+    note("Nothing has been emailed. The link is shown only now. If you lose it, use Resend: that makes a new link and ends this one.", "invite-note")));
   if (lastLink) { showLink(lastLink.r, lastLink.what); lastLink = null; }
   if (lastNotice) { status.replaceChildren(msg(lastNotice, "tr-done")); lastNotice = null; }
   const rows = members.map((m) => h("tr", { "data-testid": "member", "data-role": m.role, "data-email": m.email },
@@ -165,7 +165,7 @@ async function membersSection(ws, perms, body, reload) {
   const iemail = h("input", { id: "iv-email", type: "email", required: true, autocomplete: "off", "data-testid": "iv-email" });
   const invForm = h("form", { class: "card", "data-testid": "invite-form", onsubmit: async (ev) => {
     ev.preventDefault(); status.replaceChildren(); linkBox.replaceChildren();
-    try { lastLink = { r: await wsapi.invite(ws, iemail.value, roleSel.value), what: "Invitation created" }; await rerender(); }
+    try { lastLink = { r: await wsapi.invite(ws, iemail.value, roleSel.value), what: "Invitation created. Copy and send this link." }; await rerender(); }
     catch (e) { status.replaceChildren(problem(explain(e))); } } },
     h("h2", { text: "Invite someone" }), note(perms.can_invite_admin ? "As Owner you can invite Admins and Collaborators." : "As an Admin you can invite Collaborators."),
     h("label", { for: "iv-email", text: "Email address" }), iemail, h("label", { for: "iv-role", text: "Role" }), roleSel, h("button", { type: "submit", "data-testid": "iv-submit", text: "Create invitation" }));
@@ -173,7 +173,7 @@ async function membersSection(ws, perms, body, reload) {
     h("td", { text: i.email }), h("td", {}, h("span", { class: "badge " + i.role, text: roleLabel(i.role) })), h("td", { text: i.state === "expired" ? "Expired" : "Pending" }),
     h("td", { text: i.invited_by_email }), h("td", { text: fmtDateTimeFull(i.expires_at, settings.timezone) }),
     h("td", { class: "actions" }, i.can_manage ? [
-      h("button", { type: "button", "data-testid": "inv-resend", text: "Resend", onclick: async () => { status.replaceChildren(); try { lastLink = { r: await wsapi.resend(i.id), what: "New link created" }; await rerender(); } catch (e) { status.replaceChildren(problem(explain(e))); } } }),
+      h("button", { type: "button", "data-testid": "inv-resend", text: "Resend", onclick: async () => { status.replaceChildren(); try { lastLink = { r: await wsapi.resend(i.id), what: "New link created. Copy and send this link." }; await rerender(); } catch (e) { status.replaceChildren(problem(explain(e))); } } }),
       h("button", { type: "button", "data-testid": "inv-revoke", text: "Revoke", onclick: act(() => wsapi.revoke(i.id)) })] : h("span", { class: "small", text: "Owner only" }))));
   const parts = [h("section", { "data-testid": "members-section" }, h("h2", { text: "Members" }),
       note("Roles are per workspace. Admins can invite and remove Collaborators; only the Owner appoints Admins or changes roles. Monitoring access is a separate setting that only the Owner grants: being Owner or Admin does not by itself allow reading screenshots, telemetry, ratings or other people's sessions."),

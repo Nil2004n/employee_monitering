@@ -8,6 +8,7 @@ PGBIN="${PGBIN:-/usr/lib/postgresql/18/bin}"; PORT="${1:-8787}"; D=/tmp/hub-demo
 mkdir -m 700 "$D"
 "$PGBIN/initdb" -D "$D/data" -U postgres -A trust >/dev/null
 "$PGBIN/pg_ctl" -D "$D/data" -o "-k $D -c listen_addresses=''" -l "$D/pg.log" start >/dev/null
+export AUTH_SIGNUP_LIMIT=1000   # the test suites create many accounts in a minute
 export DATABASE_URL="postgres://postgres@localhost/postgres?host=$D" PASSWORDS_FILE="$D/passwords.json" OBJECTS_DIR="$D/objects" PORT
 node "$HERE/localdb.mjs" setup >/dev/null; node "$HERE/localdb.mjs" seed >/dev/null
 node "$HERE/local-server.mjs" >"$D/gateway.log" 2>&1 &

@@ -57,5 +57,27 @@ check("two accounts creating the same identifier at once: one wins, the other ge
 check("... exactly one tenant, one employee and one workspace were added (the loser left nothing behind)", after.t - base.t === 1 && after.e - base.e === 1 && after.w - base.w === 1, JSON.stringify([base, after]));
 const R = await user(`r.${RUN}@c.test`); const twice = await Promise.all([call(R, "select ws_create('One', $1) as id", [`one-${RUN}`]), call(R, "select ws_create('Two', $1) as id", [`two-${RUN}`])]);
 check("one account creating two workspaces at once: one organisation and one employee record only", twice.every((x) => x.ok) && (await one("select count(*)::int n from employees where auth_user_id = $1", [R])).n === 1 && (await one("select count(distinct w.tenant_id)::int n from workspace_members m join employees e on e.id = m.employee_id join workspaces w on w.id = m.workspace_id where e.auth_user_id = $1", [R])).n === 1);
+
+// ---- class-code joins (codes are used in memory only and never printed)
+const ownJ = await user(`jo.${RUN}@c.test`), ownK = await user(`ko.${RUN}@c.test`);
+const wsJ = (await call(ownJ, "select ws_create($1, $2) as id", [`Join ${RUN}`, `join-${RUN}`])).value.id, wsK = (await call(ownK, "select ws_create($1, $2) as id", [`Other ${RUN}`, `joink-${RUN}`])).value.id;
+const codeJ = (await call(ownJ, "select hub_join_set($1, true) as c", [wsJ])).value.c, codeK = (await call(ownK, "select hub_join_set($1, true) as c", [wsK])).value.c;
+const count = async (sql, p) => (await one(sql, p)).n;
+const J1 = await user(`j1.${RUN}@c.test`); const three = await Promise.all([1, 2, 3].map(() => call(J1, "select hub_join($1) as w", [codeJ])));
+check("one new account joining with the same code three times at once: no error, exactly one employee record and one membership", three.every((x) => x.ok) && await count("select count(*)::int n from employees where auth_user_id = $1", [J1]) === 1 && await count("select count(*)::int n from workspace_members m join employees e on e.id = m.employee_id where e.auth_user_id = $1", [J1]) === 1, JSON.stringify(three.map((x) => x.ok ? "ok" : x.code)));
+const J2 = await user(`j2.${RUN}@c.test`); const race2 = await Promise.all([call(J2, "select hub_join($1) as w", [codeJ]), call(J2, "select hub_join($1) as w", [codeK])]);
+check("one new account using the codes of TWO organisations at once: exactly one succeeds, the other is refused, and there is one employee record", race2.filter((x) => x.ok).length === 1 && race2.filter((x) => !x.ok && x.code === "42501").length === 1 && await count("select count(*)::int n from employees where auth_user_id = $1", [J2]) === 1 && await count("select count(*)::int n from workspace_members m join employees e on e.id = m.employee_id where e.auth_user_id = $1", [J2]) === 1, JSON.stringify(race2.map((x) => x.ok ? "ok" : x.code)));
+let consistent = true, joined = 0, refused = 0, rotated = 0;
+for (let i = 0; i < 10; i++) {
+  const Jr = await user(`jr${i}.${RUN}@c.test`); const cur = (await call(ownJ, "select hub_join_set($1, true) as c", [wsJ])).value.c;
+  const [jr, rot] = await Promise.all([call(Jr, "select hub_join($1) as w", [cur]), call(ownJ, "select hub_join_set($1, true, true) as c", [wsJ])]);
+  const emps = await count("select count(*)::int n from employees where auth_user_id = $1", [Jr]), mems = await count("select count(*)::int n from workspace_members m join employees e on e.id = m.employee_id where e.auth_user_id = $1", [Jr]);
+  if (!(emps === mems && (jr.ok ? mems === 1 : mems === 0 && jr.code === "42501") && rot.ok)) consistent = false; jr.ok ? joined++ : refused++; if (rot.ok && rot.value.c !== cur) rotated++;
+  const late = await user(`jl${i}.${RUN}@c.test`); const old = await call(late, "select hub_join($1) as w", [cur]); if (old.ok) consistent = false;   // the old code never works after the reset
+}
+check(`a join racing a code reset (10 rounds: ${joined} joined, ${refused} refused): employee record and membership always agree (both or neither), and the old code never works afterwards`, consistent && rotated === 10, JSON.stringify({ joined, refused, rotated }));
+const AD = await user(`ad.${RUN}@c.test`); const adInv = (await call(ownJ, "select ws_invite($1, $2, 'manager') as r", [wsJ, `ad.${RUN}@c.test`])).value.r; await call(AD, "select ws_invite_accept($1) as w", [adInv.token]);
+const codeNow = (await call(ownJ, "select hub_join_set($1, true) as c", [wsJ])).value.c; const adm = await Promise.all([1, 2, 3].map(() => call(AD, "select hub_join($1) as w", [codeNow])));
+check("an existing Admin using the class code three times at once stays an Admin with their monitoring flag untouched, with one membership", adm.every((x) => x.ok) && (await one("select m.role, m.monitoring_access from workspace_members m join employees e on e.id = m.employee_id where e.auth_user_id = $1 and m.workspace_id = $2", [AD, wsJ])).role === "manager" && (await one("select m.monitoring_access from workspace_members m join employees e on e.id = m.employee_id where e.auth_user_id = $1 and m.workspace_id = $2", [AD, wsJ])).monitoring_access === false && await count("select count(*)::int n from workspace_members m join employees e on e.id = m.employee_id where e.auth_user_id = $1", [AD]) === 1);
 await root.end();
 console.log(`\n${total - failed}/${total} concurrency checks passed`); process.exit(failed ? 1 : 0);

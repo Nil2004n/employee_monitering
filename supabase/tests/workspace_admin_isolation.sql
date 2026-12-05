@@ -27,7 +27,9 @@ insert into auth.users(id,email,email_confirmed_at) values
  ('ac000000-0000-0000-0000-00000000000d','x@wa.test',now()),('ac000000-0000-0000-0000-00000000000e','z@wa.test',now()),
  ('ac000000-0000-0000-0000-00000000000f','u@wa.test',now()),('ac000000-0000-0000-0000-000000000011','n@wa.test',now()),('ac000000-0000-0000-0000-000000000012','m@wa.test',now()),
  ('ac000000-0000-0000-0000-000000000013','r@wa.test',now()),('ac000000-0000-0000-0000-000000000014','s@wa.test',now()),('ac000000-0000-0000-0000-000000000015','v@wa.test',now()),
- ('ac000000-0000-0000-0000-000000000010','p@wa.test',null);
+ ('ac000000-0000-0000-0000-000000000010','p@wa.test',null),
+ ('ac000000-0000-0000-0000-000000000017','j3@wa.test',now()),('ac000000-0000-0000-0000-000000000018','j4@wa.test',now()),('ac000000-0000-0000-0000-000000000019','e2x@wa.test',now());
+insert into employees(id,tenant_id,auth_user_id,email) values ('ec000000-0000-0000-0000-000000000019','1c000000-0000-0000-0000-000000000001','ac000000-0000-0000-0000-000000000019','e2x@wa.test'),('ec000000-0000-0000-0000-00000000001a','1c000000-0000-0000-0000-000000000002','ac000000-0000-0000-0000-000000000019','e2x@wa.test');
 insert into workspace_members(workspace_id,employee_id,role,monitoring_access) values
  ('2c000000-0000-0000-0000-00000000000a','ec000000-0000-0000-0000-00000000000a','owner',false),('2c000000-0000-0000-0000-00000000000a','ec000000-0000-0000-0000-00000000000b','manager',null),
  ('2c000000-0000-0000-0000-00000000000a','ec000000-0000-0000-0000-000000000001','employee',null),('2c000000-0000-0000-0000-00000000000a','ec000000-0000-0000-0000-000000000002','employee',null),('2c000000-0000-0000-0000-00000000000a','ec000000-0000-0000-0000-00000000000d','employee',null),
@@ -82,6 +84,43 @@ delete from workspace_members where employee_id = (select id from employees wher
 set role authenticated; select t.as_user('ac000000-0000-0000-0000-000000000010');
 select t.denied('PASS an UNCONFIRMED account cannot join with a class code', $q$select hub_join((select code from cc))$q$);
 reset role;
+\echo '== joining with the class code: all or nothing, no residue, no extra rights, the agent's lookups still work'
+create temp table snap as select employee_id, role, monitoring_access from public.workspace_members where workspace_id = '2c000000-0000-0000-0000-00000000000a'; grant select on snap to authenticated;
+create function public.t_fail_member() returns trigger language plpgsql as $$ begin raise exception 'forced failure after the employee record exists' using errcode = '55000'; end $$;
+create trigger t_fail_member before insert on public.workspace_members for each row execute function public.t_fail_member();
+set role authenticated; select t.as_user('ac000000-0000-0000-0000-000000000017');
+select t.denied('PASS a failure while creating the membership fails the whole join', $q$select hub_join((select code from cc))$q$);
+reset role;
+select t.val('PASS ... the employee record created a moment earlier did not survive (employee and membership succeed or fail together)', $q$select count(*)::text from employees where auth_user_id = 'ac000000-0000-0000-0000-000000000017'$q$, '0');
+drop trigger t_fail_member on public.workspace_members; drop function public.t_fail_member();
+set role authenticated; select t.as_user('ac000000-0000-0000-0000-000000000019');
+select t.denied('PASS an account with two employee records cannot join (one employee record per account)', $q$select hub_join((select code from cc))$q$);
+reset role;
+select t.val('PASS ... nothing was created for it', $q$select (select count(*) from employees where auth_user_id='ac000000-0000-0000-0000-000000000019')||'/'||(select count(*) from workspace_members m join employees e on e.id=m.employee_id where e.auth_user_id='ac000000-0000-0000-0000-000000000019')$q$, '2/0');
+set role authenticated; select t.as_user('ac000000-0000-0000-0000-00000000000a');
+select t.rows('PASS (setup) the Owner switches the class code off', format('select hub_join_set(%L,false)', :WA), 1);
+reset role;
+set role authenticated; select t.as_user('ac000000-0000-0000-0000-000000000018');
+select t.denied('PASS a new account cannot join while the code is off', $q$select hub_join((select code from cc))$q$);
+reset role;
+select t.val('PASS ... and no employee record or membership was left behind', $q$select count(*)::text from employees where auth_user_id = 'ac000000-0000-0000-0000-000000000018'$q$, '0');
+set role authenticated; select t.as_user('ac000000-0000-0000-0000-00000000000a'); select t.rows('PASS (setup) the Owner switches it on again', format('select hub_join_set(%L,true)', :WA), 1); reset role;
+set role authenticated; select t.as_user('ac000000-0000-0000-0000-000000000017');
+select t.rows('PASS the new account now joins', $q$select hub_join((select code from cc))$q$, 1);
+select t.val('PASS ... as a Collaborator who can neither manage, monitor nor invite', format($q$select (ws_my_permissions(%L)->>'role')||'/'||(ws_my_permissions(%L)->>'can_monitor')||'/'||(ws_my_permissions(%L)->>'can_manage_members')||'/'||(ws_my_permissions(%L)->>'can_set_roles')$q$, :WA, :WA, :WA, :WA), 'employee/false/false/false');
+select t.val('PASS the agent''s lookup after the join: exactly one employee record (id, organisation, email) for the account', $q$select count(*)||'/'||(count(*) filter (where id is not null and tenant_id = '1c000000-0000-0000-0000-000000000001' and email = 'j3@wa.test')) from employees where auth_user_id = auth.uid()$q$, '1/1');
+select t.val('PASS the agent''s membership lookup (workspace id, code, name, organisation) returns the workspace it joined', $q$select w.code||'/'||w.tenant_id from workspace_members m join workspaces w on w.id = m.workspace_id where m.employee_id = (select id from employees where auth_user_id = auth.uid())$q$, 'WA/1c000000-0000-0000-0000-000000000001');
+reset role;
+-- joining again, and members who already have a role: nothing changes
+set role authenticated; select t.as_user('ac000000-0000-0000-0000-00000000000a'); select t.rows('PASS the Owner using the code on their own workspace changes nothing', $q$select hub_join((select code from cc))$q$, 1); reset role;
+set role authenticated; select t.as_user('ac000000-0000-0000-0000-00000000000b'); select t.rows('PASS an Admin using the code changes nothing', $q$select hub_join((select code from cc))$q$, 1); reset role;
+set role authenticated; select t.as_user('ac000000-0000-0000-0000-000000000001'); select t.rows('PASS a Collaborator using the code changes nothing', $q$select hub_join((select code from cc))$q$, 1); reset role;
+set role authenticated; select t.as_user('ac000000-0000-0000-0000-000000000017'); select t.rows('PASS the new member joining again changes nothing', $q$select hub_join((select code from cc))$q$, 1); reset role;
+select t.val('PASS no existing member''s role or monitoring access changed, and exactly one membership was added (the new account)', format($q$select (select count(*) from workspace_members m join snap s using (employee_id) where m.workspace_id=%L and (m.role is distinct from s.role or m.monitoring_access is distinct from s.monitoring_access))||'/'||((select count(*) from workspace_members where workspace_id=%L)-(select count(*) from snap))$q$, :WA, :WA), '0/1');
+select t.val('PASS a class code never grants monitoring access: the new membership carries no grant (flag is not true) and its role is the lowest one', $q$select (m.monitoring_access is not true)::text||'/'||m.role from workspace_members m join employees e on e.id=m.employee_id where e.auth_user_id='ac000000-0000-0000-0000-000000000017'$q$, 'true/employee');
+delete from workspace_members where employee_id = (select id from employees where auth_user_id='ac000000-0000-0000-0000-000000000017'); delete from employees where auth_user_id='ac000000-0000-0000-0000-000000000017';
+delete from employees where auth_user_id='ac000000-0000-0000-0000-000000000019'; 
+drop table snap;
 set role authenticated; select t.as_user('ac000000-0000-0000-0000-000000000011');
 reset role;
 \echo '== creating a workspace: one transaction, creator from the session'

@@ -302,7 +302,7 @@ CSP: the HTML `<meta>` and the HTTP header carry the same policy; `connect-src` 
 | Monitoring records of others (sessions, timesheets, telemetry, screenshots, ratings) | **only if the Owner granted it** (explicit, separate) | **only if the Owner granted it** | never |
 | Leave the workspace | no (transfer first) | yes | yes |
 
-**Sign-up:** `Create an account` on the sign-in page; confirm the address with the emailed link (locally nothing is sent: open `http://127.0.0.1:8787/dev/mail`). A new account has no workspace: create one (you become its Owner) or open an invitation link while signed in with the invited address. Invitations are single-use, expire after 7 days, can be revoked or resent, and work only for the confirmed address they were sent to.
+**Sign-up:** `Create an account` on the sign-in page; confirm the address with the emailed link (locally nothing is sent: open `http://127.0.0.1:8787/dev/mail`). A new account has no workspace: create one (you become its Owner) or open an invitation link while signed in with the invited address. Invitations are single-use, expire after 7 days, can be revoked or resent, and work only for the confirmed address they were sent to. **Nothing is emailed:** after *Create invitation* the page shows "Invitation created. Copy and send this link." once; copy it and send it yourself (*Resend* makes a new link and ends the old one). A person who opens an invitation while signed out can sign in or create an account and is returned to the invitation.
 
 ## 9. Not included
 

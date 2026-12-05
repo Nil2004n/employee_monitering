@@ -35,7 +35,7 @@ async function signUpAndConfirm(email) {
 try {
   // ---- 1 sign-up
   const o = await signUpAndConfirm(EMAIL("owner")); await o.send("Runtime.enable"); o.on("Runtime.consoleAPICalled", (e) => { if (e.type === "error") console.log("  [console.error on the owner's page]", JSON.stringify(e.args.map((a) => a.description || a.value)).slice(0, 400)); });
-  check("1a a new synthetic user signs up, the pending page says no email is sent locally, and the emailed link confirms the address", true);
+  check("1a a new synthetic user signs up and the local mailbox link confirms the address", true);
   check("1b the signed-up user is signed in and sees NO workspace: the empty state offers Create a workspace or accept an invitation", await o.eval(`!!${q("empty-state")} && !${q("workspace-list")} && !!${q("to-create")} && ${q("invite-hint")}.textContent.includes('Signing up never adds you')`));
   await o.shot(SHOTS, "a1-empty-state");
   const bad = await newPage(chrome); await bad.send("Page.navigate", { url: BASE + "/#/confirm/" + "0".repeat(48) });
@@ -71,7 +71,7 @@ try {
   const adminLink = await o.eval(`${q("invite-url")}.textContent`);
   await fill(o, [["iv-email", EMAIL("collab")]]); await o.eval(`${q("iv-role")}.value='employee'; ${q("iv-submit")}.click()`); await o.waitFor(`${qa("invitation")}.length===2`);
   const collabLink = await o.eval(`${q("invite-url")}.textContent`);
-  check("3a the Owner creates two invitations; each shows a link once, says no email is sent locally, and lists as pending", await o.eval(`${qa("invitation")}.length===2 && ${q("invite-created")}.innerText.includes('no email is sent')`) && adminLink.includes("/#/invite/") && collabLink.includes("/#/invite/"));
+  check("3a the Owner creates two invitations; the page says exactly 'Invitation created. Copy and send this link.', says nothing has been emailed (and never that one was sent), and lists them as pending", await o.eval(`${qa("invitation")}.length===2 && ${q("invite-created")}.querySelector('h3').textContent==='Invitation created. Copy and send this link.' && ${q("invite-note")}.textContent.includes('Nothing has been emailed') && !/email(ed)? (was|has been|is) sent|we (have )?sent|sent to/i.test(${q("invite-created")}.innerText)`) && adminLink.includes("/#/invite/") && collabLink.includes("/#/invite/"));
   await o.shot(SHOTS, "a3-invitations");
   const hashOf = (l) => new URL(l).hash;
   await go(collabP, hashOf(adminLink)); await collabP.waitFor(`!!${q("invite-invalid")}`);
@@ -94,6 +94,21 @@ try {
   check("3i after creating the account (and confirming it), they land on THE INVITATION, not the empty start page, and can accept it", await nc.waitFor(`!!${q("invite-accept")}`) && await nc.eval(`${q("invite-ws")}.textContent==='Acme Lab' && ${q("invite-role")}.textContent==='Collaborator'`));
   await nc.eval(`${q("invite-accept")}.click()`); await nc.waitFor(`location.hash==='#/w/${WS}'`);
   check("3j ... and they are in the workspace as a Collaborator", await nc.eval("true"));
+  // an EXISTING account: opens an invitation while signed out, SIGNS IN, and is brought back to the invitation (the sign-in path, as opposed to the sign-up path above)
+  const mkAccount = async (email) => { await post("/auth/v1/signup", { email, password: PASSWORD }); const tk = (await mailFor(email)).map((x) => /#\/confirm\/([0-9a-f]{48})/.exec(x.body)).find(Boolean)[1]; await post("/auth/v1/verify", { type: "signup", token: tk }); };
+  const invite = async (email) => { await fill(o, [["iv-email", email]]); await o.eval(`${q("iv-role")}.value='employee'; ${q("iv-submit")}.click()`); await o.waitFor(`!!${q("invite-url")} && ${qa("invitation")}.some((r) => r.dataset.email===${JSON.stringify(email)})`); return o.eval(`${q("invite-url")}.textContent`); };
+  const EX = EMAIL("existing"); await mkAccount(EX); const exLink = await invite(EX);
+  const ep2 = await newPage(chrome); await ep2.send("Page.navigate", { url: exLink }); await ep2.waitFor(`!!${q("email")}`);
+  await ep2.eval(`(()=>{ ${q("email")}.value=${JSON.stringify(EX)}; ${q("password")}.value=${JSON.stringify(PASSWORD)}; ${q("signin")}.click(); })()`);
+  check("3k an existing account opens an invitation while signed out, signs in, and is taken straight back to THAT invitation (not the start page)", await ep2.waitFor(`!!${q("invite-accept")}`) && await ep2.eval(`${q("invite-ws")}.textContent==='Acme Lab' && location.hash.startsWith('#/invite/')`));
+  await ep2.eval(`${q("invite-accept")}.click()`); await ep2.waitFor(`location.hash==='#/w/${WS}'`);
+  check("3l ... and accepts it; the second visit of the same link is then refused", true); await reopen(ep2, new URL(exLink).hash); check("3m ... second acceptance attempt refused", await ep2.waitFor(`!!${q("invite-invalid")}`));
+  // a REVOKED link, through the real UI
+  const RV = EMAIL("revokee"); await mkAccount(RV); const rvLink = await invite(RV);
+  await o.eval(`${qa("invitation")}.find((r) => r.dataset.email===${JSON.stringify(RV)}).querySelector('[data-testid="inv-revoke"]').click()`); await o.waitFor(`!${qa("invitation")}.some((r) => r.dataset.email===${JSON.stringify(RV)})`);
+  const rp = await newPage(chrome); await rp.send("Page.navigate", { url: rvLink }); await rp.waitFor(`!!${q("email")}`);
+  await rp.eval(`(()=>{ ${q("email")}.value=${JSON.stringify(RV)}; ${q("password")}.value=${JSON.stringify(PASSWORD)}; ${q("signin")}.click(); })()`);
+  check("3n a revoked invitation cannot be used by the intended account: the page says it cannot be used and offers no Accept button", await rp.waitFor(`!!${q("invite-invalid")}`) && await rp.eval(`!${q("invite-accept")}`));
   // ---- 4 Admin limits; Collaborator limits; denied requests change nothing
   await go(adminP, `#/w/${WS}/settings/members`); await adminP.waitFor(`${qa("member")}.length===3`);
   check("4a the Admin sees Members and can invite a Collaborator only; no transfer, no role buttons, cannot remove the Owner", await adminP.eval(`[...${q("iv-role")}.options].every((o) => o.value==='employee') && !${q("transfer-form")} && !${q("make-admin")} && !${q("make-collaborator")} && !${qa("member")}.find((r) => r.dataset.role==='owner').querySelector('[data-testid="remove"]')`));
@@ -118,7 +133,7 @@ try {
   check("5a the transfer button stays disabled until the identifier is typed exactly", await o.eval(`${q("tr-go")}.disabled`));
   await o.eval(`${q("tr-to")}.value=[...${q("tr-to")}.options].find((x) => x.text.includes(${JSON.stringify(EMAIL("admin"))})).value`); await fill(o, [["tr-confirm", "wrong"]]); check("5b a wrong confirmation keeps it disabled", await o.eval(`${q("tr-go")}.disabled`));
   await fill(o, [["tr-confirm", SLUG.toUpperCase()]]); o.eval("window.confirm = () => true"); await o.eval(`${q("tr-go")}.click()`);
-  const done5 = await o.waitFor(`!!${q("tr-done")}`); check("5c the Owner transfers ownership to the Admin and becomes an Admin", done5 && await o.eval(`${q("my-role")}.dataset.role==='manager' && !${q("transfer-form")}`), await o.eval(`document.getElementById('app').innerText.replace(/\\n+/g,' | ').slice(0,500)`));
+  const done5 = await o.waitFor(`!!${q("tr-done")}`); check("5c the Owner (on a Members page that has re-rendered several times: invitations created, resent, revoked, accepted) transfers ownership to the Admin and becomes an Admin", done5 && await o.eval(`${q("my-role")}.dataset.role==='manager' && !${q("transfer-form")}`), await o.eval(`document.getElementById('app').innerText.replace(/\\n+/g,' | ').slice(0,500)`));
   await reopen(adminP, `#/w/${WS}/settings/members`); await adminP.waitFor(`!!${q("transfer-form")}`);
   check("5d the new Owner sees the transfer form and the role buttons; exactly one Owner exists", await adminP.eval(`${q("my-role")}.dataset.role==='owner' && !!${q("make-admin")} && ${qa("member")}.filter((r) => r.dataset.role==='owner').length===1`));
   const former = []; for (const [what, expr] of [["transfer back", `a.wsapi.transfer('${WS}','${id(EMAIL("owner"))}','${SLUG.toUpperCase()}')`], ["appoint an Admin", `a.hub.setRole('${WS}','${id(EMAIL("collab"))}','manager')`], ["invite an Admin", `a.wsapi.invite('${WS}','${EMAIL("x3")}','manager')`], ["grant monitoring", `a.wsapi.setMonitoring('${WS}','${id(EMAIL("owner"))}',true)`]]) former.push([what, (await api(o, expr)).status]);

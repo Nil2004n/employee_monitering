@@ -10,7 +10,8 @@ const sha = (t) => crypto.createHash("sha256").update(t).digest("hex");
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const CONFIRM_HOURS = Number(process.env.AUTH_CONFIRM_HOURS || 24), RESEND_SECONDS = Number(process.env.AUTH_RESEND_SECONDS || 60);
 const hashPw = (pw) => { const salt = crypto.randomBytes(16); return `scrypt$${salt.toString("hex")}$${crypto.scryptSync(pw, salt, 32).toString("hex")}`; };
-const signups = [];   // timestamps of recent sign-ups (a brake on abuse of the local endpoint)
+const SIGNUP_LIMIT = Number(process.env.AUTH_SIGNUP_LIMIT || 20);   // sign-ups per minute (a brake on abuse of the local endpoint; the test demo raises it)
+const signups = [];   // timestamps of recent sign-ups
 const fails = new Map();   // email -> [timestamps]; a small brake on password guessing
 const tooMany = (email) => { const now = Date.now(), l = (fails.get(email) || []).filter((t) => now - t < 60_000); fails.set(email, l); return l.length >= 10; };
 
@@ -43,7 +44,7 @@ export function authRoutes({ withDb, makeJwt, readBody, send, identity, origin }
       if (!EMAIL.test(email) || email.length > 254) { send(res, 422, { code: 422, error_code: "validation_failed", msg: "Unable to validate email address: invalid format" }); return true; }
       if (password.length < 8 || password.length > 72) { send(res, 422, { code: 422, error_code: "weak_password", msg: "Password should be at least 8 characters." }); return true; }
       const now = Date.now(); while (signups.length && now - signups[0] > 60_000) signups.shift();
-      if (signups.length >= 20) { send(res, 429, { code: 429, error_code: "over_email_send_rate_limit", msg: "Too many sign-ups. Try again in a minute." }); return true; }
+      if (signups.length >= SIGNUP_LIMIT) { send(res, 429, { code: 429, error_code: "over_email_send_rate_limit", msg: "Too many sign-ups. Try again in a minute." }); return true; }
       signups.push(now);
       const out = await withDb(async (c) => {
         await c.query("begin");
