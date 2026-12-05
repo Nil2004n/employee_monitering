@@ -20,3 +20,7 @@ key.txt
 
 # generated Python bytecode
 __pycache__/
+
+# Node dependencies and the local development database (never commit)
+node_modules/
+.local/

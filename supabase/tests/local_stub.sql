@@ -5,6 +5,11 @@ create role anon nologin;
 create role authenticated nologin;
 create role service_role nologin;
 create schema auth; create schema storage;
+-- auth.users: the columns the hosted table has that the SQL here needs (id, email, email_confirmed_at); the extra columns belong to the LOCAL Auth emulator
+-- (web/dev/server.mjs) only. No client role has any privilege on it. auth.local_mail is the emulator's outbox: nothing is ever sent.
+create table auth.users (id uuid primary key default gen_random_uuid(), email text unique, encrypted_password text, email_confirmed_at timestamptz,
+  confirmation_token_hash text, confirmation_sent_at timestamptz, created_at timestamptz not null default now());
+create table auth.local_mail (id bigserial primary key, created_at timestamptz not null default now(), to_email text not null, subject text not null, body text not null);
 create function auth.uid() returns uuid language sql stable as
   $$ select nullif(current_setting('request.jwt.sub', true), '')::uuid $$;
 grant usage on schema auth, storage, public to anon, authenticated, service_role;
