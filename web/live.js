@@ -2,7 +2,7 @@
 // Read-only. One RPC (mon_live_board); the database decides who may call it (Owner/Admin with monitoring access) and what each row contains (no break reasons).
 // Honesty rules: this is not surveillance of silence. A person with no newer update is NOT shown as stopped, offline or idle; open time is not counted as work until clock-out.
 import { api } from "./api.js";
-import { h, explain, problem, note, loading, roleLabel, fmtTime, fmtClock } from "./ui.js";
+import { h, explain, problem, note, loading, roleLabel, fmtTime, fmtClock, zoneNote } from "./ui.js";
 
 const POLL_MS = 20000;          // about every 20 s; paused while the tab is hidden
 const LONG_SILENT_MS = 12 * 3600 * 1000;
@@ -33,15 +33,23 @@ export function boardRow(ws, r, now = Date.now()) {
     h("td", { class: "actions" }, r.session_id ? h("a", { href: `#/w/${ws}/s/${r.session_id}`, "data-testid": "live-session", text: "Session" }) : null));
 }
 
-export async function livePage(ws, into) {
+/**
+ * The Live page. `env` exists so the polling rules can be tested with a fake clock: pollMs (default 20 s), hidden() (default: the browser tab is hidden), setTimer/clearTimer (default
+ * setInterval/clearInterval), onVisible(fn) to be told when the tab becomes visible again. Rules: one timer at most; it is stopped when the page leaves the screen, when a load is refused,
+ * and nothing is requested while the tab is hidden; when the tab becomes visible again the board refreshes once at once.
+ */
+export async function livePage(ws, into, env = {}) {
+  const pollMs = env.pollMs || POLL_MS, hidden = env.hidden || (() => document.hidden), setTimer = env.setTimer || ((f, ms) => setInterval(f, ms)), clearTimer = env.clearTimer || ((t) => clearInterval(t));
+  const onVisible = env.onVisible || ((fn) => { document.addEventListener("visibilitychange", fn); return () => document.removeEventListener("visibilitychange", fn); });
   into.replaceChildren(loading("live board"));
   const stamp = h("span", { "data-testid": "live-updated", class: "muted" });
   const body = h("div", { "data-testid": "live-body" });
   const refresh = h("button", { type: "button", "data-testid": "live-refresh", text: "Refresh" });
   let timer = null, busy = false;
-  const stop = () => { if (timer) { clearInterval(timer); timer = null; } };
+  let unsub = null;
+  const stop = () => { if (timer) { clearTimer(timer); timer = null; } if (unsub) { unsub(); unsub = null; } };
   async function load() {
-    if (busy) return; busy = true;
+    if (busy) return true; busy = true;
     try {
       const rows = await api.live(ws);
       const now = Date.now();
@@ -49,18 +57,23 @@ export async function livePage(ws, into) {
         h("thead", {}, h("tr", {}, ["Person", "Role", "Status", "Since", "Last update", "Source", "Logs", ""].map((x) => h("th", { scope: "col", text: x })))),
         h("tbody", {}, rows.map((r) => boardRow(ws, r, now))))));
       stamp.textContent = "Updated " + fmtClock(new Date(now).toISOString());
+      return true;
     } catch (e) {
-      stop();
       const denied = e && (e.status === 403 || e.status === 401 || /no access/i.test(String(e.message)));
+      if (denied) stop();
       body.replaceChildren(problem(denied ? "You do not have monitoring access to this workspace, so the live board is not available. The workspace Owner decides who has it." : explain(e)));
       stamp.textContent = "";
+      return false;
     } finally { busy = false; }
   }
   refresh.addEventListener("click", load);
-  into.replaceChildren(h("h1", { text: "Live" }),
+  into.replaceChildren(h("h1", { text: "Live" }), note(zoneNote(null), "zone-note"),
     note("What each person's agent has reported for their latest session, if they turned on live updates (only start, break, resume and finish are sent live, never a break reason). Everyone else's session appears after they clock out. Log analysis is uploaded after clock-out too, so the Logs column shows what the latest uploaded session found (open it for the details); it is about the device, not about the person's work. No newer update does not mean a session stopped: it may be a lost connection or a closed laptop, and open time is not counted as work until the person clocks out."),
     h("p", {}, refresh, " ", stamp), body);
-  await load();
+  const ok = await load();
   // Poll only while this page is on screen and the browser tab is visible; leaving the page stops it.
-  timer = setInterval(() => { if (!into.isConnected) return stop(); if (!document.hidden) load(); }, POLL_MS);
+  if (ok && !timer) {
+    timer = setTimer(() => { if (!into.isConnected) return stop(); if (!hidden()) load(); }, pollMs);
+    unsub = onVisible(() => { if (!into.isConnected) return stop(); if (!hidden()) load(); });
+  }
 }

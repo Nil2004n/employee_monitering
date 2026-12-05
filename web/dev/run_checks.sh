@@ -46,6 +46,8 @@ python3 "$HERE/../test/classroom_api_test.py" 2>&1 | grep -E "^(Ran|OK|FAILED|FA
 "$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
 node "$HERE/../test/e2e_classroom.mjs" ${1:+"$1"} | tail -2
 "$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
+echo "== display zone (IST), evidence rendering rules and extension manifests (node, no browser)"
+node --test "$HERE/../test/ist_test.mjs" "$HERE/../test/evidence_unit_test.mjs" "$HERE/../../extension/chromium/test/manifests.test.mjs" "$HERE/../../extension/chromium/test/domain.test.mjs" 2>&1 | grep -E "^ℹ (tests|pass|fail)"
 echo "== live board in real Chromium (fresh demo data)"
 "$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
 node "$HERE/../test/e2e_live.mjs" | grep -E "FAIL|passed"

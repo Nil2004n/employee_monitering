@@ -1,11 +1,18 @@
 // Phase 3b slice 1: sessions and daily timesheets. Read-only: nothing here starts, stops, resumes or recovers a session.
 // All numbers come from the database functions (mon_*), which also decide who may read what. A "day" is a day in the WORKSPACE timezone.
 import { hub, mon, wsapi } from "./api.js";
-import { h, UUID, explain, problem, note, loading, fmtTime, fmtClock, fmtDateTimeFull, localDay, fmtDay, addDays, fmtDur } from "./ui.js";
+import { minutesSection } from "./minutes.js";
+import { h, UUID, zoneNote, explain, problem, note, loading, fmtTime, fmtClock, fmtDateTimeFull, localDay, fmtDay, addDays, fmtDur } from "./ui.js";
 import { telemetrySection, probeSection } from "./telemetry.js";
 import { screenshotSection, findingsSection, activitySection } from "./evidence.js";
 
-const DEVICE_NOTE = "Device-reported and editable by the employee: not tamper-proof. Records upload after clock-out, so this is not a live feed; nobody is shown as offline because data is late.";
+/** When the SESSION ROW first reached the server, and whether that was while the session ran (a live update) or after clock-out. Never used as the receipt time of other evidence. */
+export function receivedText(d) {
+  if (!d.received_at) return "not recorded";
+  const live = !d.clock_out_at || new Date(d.received_at) < new Date(d.clock_out_at);
+  return `${fmtDateTimeFull(d.received_at)} (${live ? "while the session was running: a live update" : "after clock-out"})`;
+}
+const DEVICE_NOTE = "Device-reported and editable by the employee: not tamper-proof. Records normally upload after clock-out. A person who turned on live updates or live evidence also sends the start, breaks and one-minute batches while the session runs. This is not a live feed, and nobody is shown as offline because data is late.";
 
 const table = (testid, heads, rows) => h("div", { class: "scroll" }, h("table", { "data-testid": testid },
   h("thead", {}, h("tr", {}, heads.map((x) => h("th", { scope: "col", text: x })))), h("tbody", {}, rows)));
@@ -44,7 +51,7 @@ export async function timeIndex(ws, into) {
   into.replaceChildren(
     h("h1", { text: "Sessions & timesheets" }),
     note(`Days are ${ctx.timezone} days. You see sessions recorded in this workspace for people who are currently its members. Break notes are visible to the employee only.`),
-    note(DEVICE_NOTE),
+    note(DEVICE_NOTE), note(zoneNote(ctx.timezone), "zone-note"),
     table("team", ["Person", "Role", ""], people.map((p) => h("tr", { "data-testid": "team-member" },
       h("td", { text: p.email + (p.is_me ? " (you)" : "") }), h("td", {}, badge(p.role, p.role)),
       h("td", {}, h("a", { href: `#/w/${ws}/e/${p.employee_id}`, "data-testid": "open-employee", text: "Sessions & timesheet" }), " · ", h("a", { href: `#/w/${ws}/p/${p.employee_id}`, "data-testid": "open-profile", text: "Work profile" }))))));
@@ -88,10 +95,10 @@ export async function employeePage(ws, emp, into) {
       const [st, cls] = STATE[s.state] || ["Unknown", "warn"];
       return h("tr", { "data-testid": "session-row", "data-id": s.session_id },
         h("td", {}, h("a", { href: `#/w/${ws}/s/${s.session_id}`, "data-testid": "open-session", text: fmtDay(localDay(s.clock_in_at, tz)) })),
-        h("td", { text: `${fmtClock(s.clock_in_at, tz)} to ${s.clock_out_at ? fmtClock(s.clock_out_at, tz) : "not recorded"}` }),
+        h("td", { text: `${fmtClock(s.clock_in_at)} to ${s.clock_out_at ? fmtClock(s.clock_out_at) : "not recorded"}` }),
         h("td", { "data-testid": "work", text: fmtDur(s.work_ms) }), h("td", { "data-testid": "breaks", text: fmtDur(s.break_ms) }),
         h("td", {}, badge(st, cls, "state"), " ", sessionNotes(s)),
-        h("td", { class: "small", text: coverageText(s) }), h("td", { class: "small", text: fmtTime(s.received_at, tz) }));
+        h("td", { class: "small", text: coverageText(s) }), h("td", { class: "small", text: fmtTime(s.received_at) }));
     });
     sessionsBox.replaceChildren(h("h2", { text: "Sessions" }), table("sessions", ["Day", "Clock in to out", "Work", "Breaks", "Status", "Monitoring coverage", "Received by server"], body),
       note("Work time is clock-in or resume until break or clock-out, minus known interruptions. Monitoring coverage is shown separately and never changes recorded time."),
@@ -147,7 +154,7 @@ export async function employeePage(ws, emp, into) {
     try {
       const dv = await mon.devices(ws, emp);
       devBox.replaceChildren(h("h2", { text: "Devices used in this workspace" }), note("Only devices that recorded sessions in this workspace are listed; a person's other devices and other workspaces are not shown."),
-        dv.length ? table("devices", ["Device", "OS", "Sessions", "First used", "Last used"], dv.map((d) => h("tr", { "data-testid": "device" }, h("td", { text: d.hostname }), h("td", { text: d.os }), h("td", { text: String(d.sessions) }), h("td", { text: fmtTime(d.first_session_at, tz) }), h("td", { text: fmtTime(d.last_session_at, tz) })))) : h("p", { text: "No devices." }));
+        dv.length ? table("devices", ["Device", "OS", "Sessions", "First used", "Last used"], dv.map((d) => h("tr", { "data-testid": "device" }, h("td", { text: d.hostname }), h("td", { text: d.os }), h("td", { text: String(d.sessions) }), h("td", { text: fmtTime(d.first_session_at) }), h("td", { text: fmtTime(d.last_session_at) })))) : h("p", { text: "No devices." }));
     } catch (e) { devBox.replaceChildren(problem(explain(e))); }
   }
 }
@@ -164,20 +171,20 @@ export async function sessionPage(ws, sid, into) {
   const KIND = { work: "Work", break: "Break (not work)", interruption: "Interruption (not work)", open: "Open: no clock-out recorded (not counted)", open_break: "Open break: no resume or clock-out recorded", unknown_interruption: "Interruption of unknown length (flagged, not deducted)" };
   const EVENT = { CLOCK_IN: "Clock in", CLOCK_OUT: "Clock out", BREAK_START: "Break started", RESUME: "Resumed", RECOVERY_ACK: "Interruption acknowledged" };
   const segRows = d.segments.map((g) => h("tr", { "data-testid": "segment", "data-kind": g.kind },
-    h("td", { text: KIND[g.kind] || g.kind }), h("td", { text: g.start ? fmtTime(g.start, tz) : "" }), h("td", { text: g.kind.startsWith("open") ? "not recorded" : fmtTime(g.end, tz) }),
+    h("td", { text: KIND[g.kind] || g.kind }), h("td", { text: g.start ? fmtTime(g.start) : "" }), h("td", { text: g.kind.startsWith("open") ? "not recorded" : fmtTime(g.end) }),
     h("td", { text: g.end && g.kind !== "unknown_interruption" ? fmtDur(new Date(g.end) - new Date(g.start)) : "" })));
   const evRows = d.events.map((e) => h("tr", { "data-testid": "event", "data-type": e.type },
-    h("td", { text: fmtTime(e.at, tz) }), h("td", { text: EVENT[e.type] || e.type }),
+    h("td", { text: fmtTime(e.at) }), h("td", { text: EVENT[e.type] || e.type }),
     h("td", { text: e.reason ? e.reason : e.type === "BREAK_START" && !own ? "(break note: visible to the employee only)" : "" })));
   into.replaceChildren(...[
     h("p", { class: "crumbs" }, h("a", { href: `#/w/${ws}/time`, text: "Sessions & timesheets" }), " › ", h("a", { href: `#/w/${ws}/e/${d.employee_id}`, text: d.employee_email || "employee" }), " › Session"),
     h("h1", { "data-testid": "session-title", text: `Session on ${fmtDay(localDay(d.clock_in_at, tz))}` }),
-    note(DEVICE_NOTE),
+    note(DEVICE_NOTE), note(zoneNote(tz), "zone-note"),
     h("section", { class: "card", "aria-label": "Summary" }, h("dl", { class: "kv" },
       kv("Person", d.employee_email || "", "s-person"), kv("Device", d.device_label || "unknown device"), kv("Status", st, "s-state"),
-      kv("Clock in", fmtDateTimeFull(d.clock_in_at, tz), "s-in"), kv("Clock out", d.clock_out_at ? fmtDateTimeFull(d.clock_out_at, tz) : "not recorded (nothing is assumed)", "s-out"),
+      kv("Clock in", fmtDateTimeFull(d.clock_in_at), "s-in"), kv("Clock out", d.clock_out_at ? fmtDateTimeFull(d.clock_out_at) : "not recorded (nothing is assumed)", "s-out"),
       kv("Recorded work time", fmtDur(t.work_ms), "s-work"), kv("Breaks", fmtDur(t.break_ms), "s-breaks"), kv("Interruptions excluded", fmtDur(t.interruption_ms), "s-interruptions"),
-      kv("Received by the server", fmtDateTimeFull(d.received_at, tz), "s-received"))),
+      kv("Session record first received", receivedText(d), "s-received"))),
     t.has_open_segment ? h("p", { class: "problem soft", "data-testid": "open-note", text: "No clock-out has been recorded. The session may still be running, or its upload may be pending; this page cannot tell which, and does not count the open time." }) : null,
     t.unknown_interruptions > 0 ? h("p", { class: "problem soft", "data-testid": "unknown-note", text: "An interruption of unknown length was acknowledged. The recorded work time may include time that was not worked." }) : null,
     h("h2", { text: "Events" }), table("events", ["Time", "Event", "Note"], evRows),
@@ -185,8 +192,8 @@ export async function sessionPage(ws, sid, into) {
     h("h2", { text: "Work time by day" }), note(`Split at midnight in the workspace timezone (${tz}).`),
     d.days.length ? table("days", ["Day", "Recorded work"], d.days.map((x) => h("tr", { "data-testid": "split-day" }, h("th", { scope: "row", text: fmtDay(x.day) }), h("td", { text: fmtDur(x.work_ms) })))) : h("p", { text: "No work time recorded for this session." }),
     h("h2", { text: "Monitoring coverage" }),
-    h("p", { "data-testid": "coverage", text: d.coverage.sample_count === 0 ? "No device samples were recorded for this session." : `${d.coverage.sample_count} CPU/RAM samples between ${fmtDateTimeFull(d.coverage.first_sample_at, tz)} and ${fmtDateTimeFull(d.coverage.last_sample_at, tz)}; ${d.coverage.sampled_minutes} of ${d.coverage.work_minutes} work minutes contain at least one sample.` }),
+    h("p", { "data-testid": "coverage", text: d.coverage.sample_count === 0 ? "No device samples were recorded for this session." : `${d.coverage.sample_count} CPU/RAM samples between ${fmtDateTimeFull(d.coverage.first_sample_at)} and ${fmtDateTimeFull(d.coverage.last_sample_at)}; ${d.coverage.sampled_minutes} of ${d.coverage.work_minutes} work minutes contain at least one sample.` }),
     note("Coverage describes the device monitoring, not the employee's work. Missing samples do not shorten the timesheet, and the timesheet is not a measure of output."),
-    await telemetrySection(sid, tz), await probeSection(sid, tz, own), await screenshotSection(sid, tz), await findingsSection(sid, tz), await activitySection(sid, tz)
+    minutesSection(sid, d), await telemetrySection(sid, tz), await probeSection(sid, tz, own), await screenshotSection(sid, tz), await findingsSection(sid, tz), await activitySection(sid, tz)
   ].filter(Boolean));
 }

@@ -31,9 +31,17 @@ export const loading = (what) => h("p", { class: "hint", "data-testid": "loading
 // ---- time formatting. A "day" is a day in the WORKSPACE timezone, never the viewer's.
 const cache = new Map();
 function fmtr(key, opts, tz) { const k = key + "|" + tz; if (!cache.has(k)) cache.set(k, new Intl.DateTimeFormat("en-GB", { ...opts, timeZone: tz })); return cache.get(k); }
-export const fmtTime = (iso, tz) => iso ? fmtr("t", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }, tz).format(new Date(iso)) : "not recorded";
-export const fmtClock = (iso, tz) => iso ? fmtr("c", { hour: "2-digit", minute: "2-digit", hour12: false }, tz).format(new Date(iso)) : "not recorded";
-export const fmtDateTimeFull = (iso, tz) => iso ? fmtr("f", { year: "numeric", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZoneName: "short" }, tz).format(new Date(iso)) : "not recorded";
+// DISPLAY zone: every monitoring time is shown in IST (Asia/Kolkata, UTC+05:30) and labelled. Instants stay UTC everywhere else (API, storage); they are converted ONCE, here, by Intl
+// (never by adding an offset to an already converted value). The WORKSPACE timezone is a different thing: it only decides which day or week a timesheet total belongs to.
+export const VIEW_TZ = "Asia/Kolkata", VIEW_LABEL = "IST";
+const zoneName = (tz) => tz === VIEW_TZ ? " " + VIEW_LABEL : "";
+export const fmtTime = (iso, tz = VIEW_TZ) => iso ? fmtr("t", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }, tz).format(new Date(iso)) + zoneName(tz) : "not recorded";
+export const fmtClock = (iso, tz = VIEW_TZ) => iso ? fmtr("c", { hour: "2-digit", minute: "2-digit", hour12: false }, tz).format(new Date(iso)) : "not recorded";
+export const fmtDateTimeFull = (iso, tz = VIEW_TZ) => iso ? fmtr("f", { year: "numeric", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, ...(tz === VIEW_TZ ? {} : { timeZoneName: "short" }) }, tz).format(new Date(iso)) + zoneName(tz) : "not recorded";
+/** The calendar day ('YYYY-MM-DD') of an instant in the DISPLAY zone, for headings such as the minute batches. */
+export const viewDay = (iso) => localDay(iso, VIEW_TZ);
+/** Two zones named only when they differ, e.g. "IST (days are counted in UTC)". */
+export const zoneNote = (workspaceTz) => workspaceTz && workspaceTz !== VIEW_TZ ? `Times are shown in ${VIEW_LABEL} (UTC+05:30). Day and week totals follow the workspace timezone, ${workspaceTz}.` : `Times are shown in ${VIEW_LABEL} (UTC+05:30).`;
 /** 'YYYY-MM-DD' of an instant in the workspace timezone. */
 export function localDay(iso, tz) { const p = Object.fromEntries(fmtr("d", { year: "numeric", month: "2-digit", day: "2-digit" }, tz).formatToParts(new Date(iso)).map((x) => [x.type, x.value])); return `${p.year}-${p.month}-${p.day}`; }
 /** A local calendar day as received from the server ('YYYY-MM-DD') for display, independent of any timezone. */

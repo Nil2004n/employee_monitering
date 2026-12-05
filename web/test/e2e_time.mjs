@@ -57,7 +57,7 @@ try {
   await open(3);
   check("M17 a session across midnight is split between local days (1 h 30 min and 1 h 15 min)", await p.waitFor(`${qa("split-day")}.length===2`) && await p.eval(`${qa("split-day")}.map((r) => r.innerText.replace(/\\s+/g,' ')).join('|')`).then((t) => /26 Mar 2026 1 h 30 min\|.*27 Mar 2026 1 h 15 min/.test(t), () => false));
   await open(4);
-  check("M18 the DST-change session shows 4 h of real time on one 23-hour day, with CET and CEST in its clock times", await p.waitFor(`${qa("split-day")}.length===1`) && await p.eval(`${text("s-work")}==='4 h' && ${text("s-in")}.includes('CET') && ${text("s-out")}.includes('CEST') && ${text("s-in")}.includes('00:30') && ${text("s-out")}.includes('05:30')`));
+  check("M18 the DST-change session shows 4 h of real time on one 23-hour Berlin day, with its clock times in IST (23:30 UTC = 05:00 IST, 03:30 UTC = 09:00 IST: the offset is fixed, so DST changes nothing)", await p.waitFor(`${qa("split-day")}.length===1`) && await p.eval(`${text("s-work")}==='4 h' && ${text("s-in")}.endsWith('IST') && ${text("s-out")}.endsWith('IST') && ${text("s-in")}.includes('29 Mar 2026, 05:00:00') && ${text("s-out")}.includes('29 Mar 2026, 09:00:00') && document.body.innerText.includes('Europe/Berlin')`));
   await open(5);
   check("M19 the unfinished session explains itself and does not invent a clock-out", await p.waitFor(`!!${q("open-note")}`) && await p.eval(`${text("s-out")}.startsWith('not recorded') && ${text("s-work")}==='0 min' && ${text("open-note")}.includes('does not count the open time')`));
   await open(6);
@@ -114,7 +114,7 @@ try {
 
   // =============================== employee in two workspaces: Ana (Support is New York)
   p = await login("ana"); await go(p, `#/w/${SUPPORT}/time`);
-  check("A1 Ana's Support page uses the Support timezone (America/New_York): 09:00 local for 13:00 UTC", await p.waitFor(`${qa("session-row")}.length===1`) && await p.eval(`${qa("session-row")}[0].innerText.includes('09:00 to 13:00')`));
+  check("A1 Ana's Support page shows IST times (13:00-17:00 UTC = 18:30 to 22:30 IST) while its days stay America/New_York days, and says so", await p.waitFor(`${qa("session-row")}.length===1`) && await p.eval(`${qa("session-row")}[0].innerText.includes('18:30 to 22:30') && document.body.innerText.includes('America/New_York') && document.body.innerText.includes('IST')`));
   await go(p, `#/w/${DESIGN}/time`);
   check("A2 her Design page lists only her 2 Design sessions (not the Support one)", await p.waitFor(`${qa("session-row")}.length===2`));
 } catch (e) { check("run completed without an unexpected error", false, String(e && e.stack || e)); }

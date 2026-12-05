@@ -119,6 +119,18 @@ select t.val('PASS ... and the very next object request returns nothing', format
 select t.denied('PASS ... and the minutes are refused', format('select * from mon_minutes(%L)', :S1));
 select t.denied('PASS ... and the image reference is refused', $q$select mon_screenshot_ref('5e000000-0000-0000-0000-000000000001')$q$);
 reset role;
+\echo '== late evidence never changes a timesheet'
+insert into session_events(id,session_id,type,at) values (gen_random_uuid(),'6e000000-0000-0000-0000-000000000001','CLOCK_IN', date_trunc('day',now())+interval '9 hours 12 minutes 8 seconds'),(gen_random_uuid(),'6e000000-0000-0000-0000-000000000001','CLOCK_OUT', date_trunc('day',now())+interval '9 hours 15 minutes 33 seconds');
+update workspace_members set monitoring_access = true where workspace_id='2e000000-0000-0000-0000-00000000000a' and employee_id='ee000000-0000-0000-0000-00000000000a';
+set role authenticated; select t.as_user('ae000000-0000-0000-0000-00000000000a');
+select md5(coalesce(string_agg(r::text, '|' order by r::text), '')) as before_hash, count(*) as before_rows from mon_timesheet('2e000000-0000-0000-0000-00000000000a','ee000000-0000-0000-0000-000000000001', (now() - interval '3 days')::date, (now() + interval '1 day')::date) r \gset
+reset role;
+insert into telemetry_samples(session_id,at,cpu_pct,mem_used_bytes,mem_total_bytes,created_at) select '6e000000-0000-0000-0000-000000000001', now() - interval '2 hours' + g * interval '1 second', 1, 1, 2, now() + interval '5 days' from generate_series(0,30) g;
+insert into evidence_batches(id,session_id,tenant_id,workspace_id,employee_id,minute_start,minute_end,counts,created_at) values ('b0000000-0000-0000-0000-0000000000a1','6e000000-0000-0000-0000-000000000001','1e000000-0000-0000-0000-000000000001','2e000000-0000-0000-0000-00000000000a','ee000000-0000-0000-0000-000000000001', date_trunc('day',now())+interval '9 hours 14 minutes', date_trunc('day',now())+interval '9 hours 15 minutes','{"telemetry":1}', now() + interval '5 days');
+set role authenticated; select t.as_user('ae000000-0000-0000-0000-00000000000a');
+select t.val('PASS the timesheet has data to compare', format('select (%s > 0)::text', :before_rows), 'true');
+select t.val('PASS evidence and batches that arrive days late (receipt times in the future) leave the timesheet byte-identical', format($q$select (md5(coalesce(string_agg(r::text, '|' order by r::text), '')) = %L)::text from mon_timesheet('2e000000-0000-0000-0000-00000000000a','ee000000-0000-0000-0000-000000000001', (now() - interval '3 days')::date, (now() + interval '1 day')::date) r$q$, :'before_hash'), 'true');
+reset role;
 \echo '== compatibility probe'
 set role authenticated; select t.as_user('ae000000-0000-0000-0000-000000000002'); select t.val('PASS any signed-in client can ask whether this schema supports batches', 'select mon_batches_supported()::text', '1'); reset role;
 set role anon; select t.as_user(''); select t.denied('PASS a signed-out caller cannot', 'select mon_batches_supported()'); reset role;

@@ -22,24 +22,25 @@ export function screenshotSection(sid, tz) {
       viewer.replaceChildren(loading("image"));
       try {
         const ref = await mon.screenshotRef(it.id);
+        if (ref.object_present === false) { viewer.replaceChildren(h("p", { class: "problem soft", "data-testid": "viewer-missing", text: `The record of this screenshot (captured ${fmtTime(ref.at)}) exists, but its image was never stored, so there is nothing to show. This is a failed or incomplete upload, not a permission problem.` })); return; }
         const url = await fetchEvidenceImage(ref.object_path);
-        viewer.replaceChildren(h("figure", { class: "card", "data-testid": "viewer-figure" }, h("img", { src: url, alt: `Screenshot captured at ${fmtClock(ref.at, tz)} (${ref.width_px} by ${ref.height_px} pixels)`, "data-testid": "viewer-image", width: ref.width_px, height: ref.height_px }),
-          h("figcaption", { class: "hint", text: `Captured ${fmtTime(ref.at, tz)}. Private evidence: fetched with your own sign-in for this view; closing removes it from the page.` }),
+        viewer.replaceChildren(h("figure", { class: "card", "data-testid": "viewer-figure" }, h("img", { src: url, alt: `Screenshot captured at ${fmtClock(ref.at)} (${ref.width_px} by ${ref.height_px} pixels)`, "data-testid": "viewer-image", width: ref.width_px, height: ref.height_px }),
+          h("figcaption", { class: "hint", "data-testid": "viewer-times", text: `Captured ${fmtTime(ref.at)}; received by the server ${ref.received_at ? fmtTime(ref.received_at) : "(time not recorded)"}. Private evidence: fetched with your own sign-in for this view; closing removes it from the page.` }),
           h("button", { type: "button", "data-testid": "viewer-close", text: "Close image", onclick: () => viewer.replaceChildren() })));
         viewer.querySelector("img").focus?.();
-      } catch (e) { viewer.replaceChildren(h("p", { class: "problem", role: "alert", "data-testid": "viewer-denied", text: e && (e.status === 401 || e.status === 403 || e.status === 404) ? "This image is not available to you." : explain(e) })); }
+      } catch (e) { viewer.replaceChildren(h("p", { class: "problem", role: "alert", "data-testid": e && (e.status === 401 || e.status === 403) ? "viewer-denied" : "viewer-error", text: e && (e.status === 401 || e.status === 403) ? "You do not have permission to view this image (it may belong to someone whose monitoring you no longer have access to)." : e && e.status === 404 ? "The image file could not be found on the server, although its record exists." : explain(e) })); }
     };
     const draw = () => {
       grid.replaceChildren(...[
         items.length ? h("ul", { class: "shots", "data-testid": "timeline" }, items.map((it) => h("li", { class: "card", "data-testid": "shot", "data-id": it.id },
-          h("strong", { text: fmtClock(it.at, tz) }), h("span", { class: "small", text: ` ${it.width_px}×${it.height_px}, ${kb(it.bytes)}${it.upload_state !== "done" ? ", upload " + it.upload_state : ""}` }), " ",
+          h("strong", { "data-testid": "shot-captured", text: `Captured ${fmtClock(it.at)}` }), h("span", { class: "small", "data-testid": "shot-received", text: ` · received ${it.received_at ? fmtClock(it.received_at) : "unknown"} · ${it.width_px}×${it.height_px}, ${kb(it.bytes)}${it.upload_state !== "done" ? ", upload " + it.upload_state : ""}` }), " ",
           h("button", { type: "button", class: "link", "data-testid": "view-shot", text: "View image", onclick: () => open(it) }))))
-          : h("p", { "data-testid": "shots-empty", text: "No screenshots were uploaded for this session. Screenshots are off by default, so this is expected unless the employee turned them on." }),
+          : h("p", { "data-testid": "shots-empty", text: "No screenshots were uploaded for this session. That is expected when screenshots were off, when the session ended before the first capture was due (the first screenshot is taken one capture interval after clock-in), or when images are still waiting on the employee's computer to upload after clock-out. None of these is an upload error." }),
         more ? h("button", { type: "button", "data-testid": "shots-older", text: "Load older screenshots", onclick: async (ev) => { ev.target.disabled = true; try { await load(items[items.length - 1].at); } catch (e) { status.replaceChildren(problem(explain(e))); } } }) : null,
         excluded ? h("p", { class: "problem soft", "data-testid": "shots-excluded", text: `${excluded} screenshot${excluded === 1 ? " was" : "s were"} not shown because the workspace or employee it was recorded for is missing or different from this session's. That is a limitation of the record, not a decision; nothing is shown when the attribution is unclear.` }) : null].filter(Boolean));
     };
     await load();
-    box.replaceChildren(h("h2", { text: "Screenshots" }), note("Private evidence of one display, taken only while the session ran. Thumbnails are not generated: each image is requested on demand with your own sign-in and re-authorized every time. Timeline, not live: images upload after clock-out."), grid, viewer, status);
+    box.replaceChildren(h("h2", { text: "Screenshots" }), note("Private evidence of one display, taken only while the session ran. Thumbnails are not generated: each image is requested on demand with your own sign-in and re-authorized every time. Images normally upload after clock-out; a person who also turned on live screenshots sends them during the session."), grid, viewer, status);
   });
 }
 
@@ -50,7 +51,7 @@ function findingCard(f, tz) {
     h("strong", { text: f.rule_id }), " ", badge(f.severity, SEV[f.severity] || "", "sev"), " ", badge(q, qc, "quality"), f.identifier ? h("span", { class: "small", text: ` application: ${f.identifier}` }) : null,
     h("p", { text: f.explanation }),
     Object.keys(f.evidence || {}).length ? h("p", { class: "small", "data-testid": "evidence", text: "Supporting counts: " + Object.entries(f.evidence).map(([k, v]) => `${k.replace(/_/g, " ")} ${typeof v === "object" ? JSON.stringify(v) : v}`).join("; ") }) : null,
-    h("p", { class: "small", text: `Observed ${fmtTime(f.window_start, tz)} to ${fmtClock(f.window_end, tz)}; input coverage ${pct(f.coverage && f.coverage.ratio)}; received by the server ${fmtTime(f.received_at, tz)}.` }),
+    h("p", { class: "small", text: `Observed ${fmtTime(f.window_start)} to ${fmtClock(f.window_end)}; input coverage ${pct(f.coverage && f.coverage.ratio)}; received by the server ${fmtTime(f.received_at)}.` }),
     h("p", { class: "small", text: "Limitations: " + f.limitations }));
 }
 export function findingsSection(sid, tz) {
@@ -100,7 +101,7 @@ export function activitySection(sid, tz) {
       out.push(r.state === "rated" ? h("p", { class: "rating", "data-testid": "rating-value", text: `App-category rating: ${Number(r.rating).toFixed(1)} / 100` }) : h("p", { class: "rating", "data-testid": "rating-insufficient", text: `Insufficient data: no rating. ${r.reason}.` }),
         h("ul", { class: "chips" }, cov("Observation coverage (time read with both signals, of eligible running time)", r.observation_coverage, r.min_observation_coverage, "cov-obs"), cov("Policy coverage (observed active time that a category policy covers)", r.policy_coverage, r.min_policy_coverage, "cov-policy")),
         table("rating-parts", ["Category", "Duration"], [["Productive", r.productive_ms], ["Neutral", r.neutral_ms], ["Unproductive", r.unproductive_ms], ["Uncategorized (no policy rule; not in the rating)", r.uncategorized_ms], ["Idle (not in the rating)", r.idle_ms], ["Eligible running time not observed with both signals", r.uncovered_ms]].map(([k, v]) => h("tr", { "data-testid": "rating-part" }, h("td", { text: k }), h("td", { text: fmtDur(v) })))),
-        h("p", { class: "small", "data-testid": "rating-meta", text: `Formula ${r.formula_version}; policy ${r.policy_version} (source: ${r.policy_source}); role ${r.role}; computed ${fmtTime(r.computed_at, tz)} on the device, received ${fmtTime(r.received_at, tz)}.` }),
+        h("p", { class: "small", "data-testid": "rating-meta", text: `Formula ${r.formula_version}; policy ${r.policy_version} (source: ${r.policy_source}); role ${r.role}; computed ${fmtTime(r.computed_at)} on the device, received ${fmtTime(r.received_at)}.` }),
         note("This is an app-category rating: the share of observed, categorized active time that a policy puts in the productive category. It is not performance and not output. The policy is a synthetic local file in this version (managers do not edit or deliver policies yet). Device-reported and editable by the employee; not tamper-proof. No ranking and no recommendation is made from it.", "rating-limits"));
     }
     box.replaceChildren(...out);

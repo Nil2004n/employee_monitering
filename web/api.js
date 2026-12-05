@@ -123,7 +123,7 @@ export const hub = {
 };
 
 // Sessions and timesheets (Phase 3b). Read-only; the database decides who may read what.
-export const api = { live: (workspaceId) => rpc("mon_live_board", { p_workspace: workspaceId }) };
+export const api = { live: (workspaceId) => rpc("mon_live_board", { p_workspace: workspaceId }), minutes: (sessionId) => rpc("mon_minutes", { p_session: sessionId }) };
 
 export const mon = {
   context: (workspaceId) => rpc("mon_workspace_context", { p_workspace: workspaceId }).then((r) => r[0]),
