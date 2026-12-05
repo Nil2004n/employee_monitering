@@ -69,10 +69,17 @@ check("there is no local gateway, mock Auth, mail outbox, storage emulation or s
 const markAfterProbes = log.length;
 // ---------------------------------------------------------------- the browser: direct requests to the pinned origin, intercepted
 const recorded = [], blocked = []; let mode = "ok";
-const WS = "00000000-0000-4000-8000-0000000000aa", ME = "00000000-0000-4000-8000-0000000000bb";
+const WS = "00000000-0000-4000-8000-0000000000aa", ME = "00000000-0000-4000-8000-0000000000bb", ACCESS2 = "test.access.token-renewed-not-a-real-session";
+let currentRefresh = "REFRESH-1";
 const ok = (body, status = 200) => ({ status, body: JSON.stringify(body) });
-function answer(m, u) {
-  if (u.pathname === "/auth/v1/token") return mode === "unconfirmed" ? ok({ code: 400, error_code: "email_not_confirmed", msg: "Email not confirmed" }, 400) : mode === "badcreds" ? ok({ code: 400, error_code: "invalid_credentials", msg: "Invalid login credentials" }, 400) : ok({ access_token: ACCESS, token_type: "bearer", expires_in: 3600, refresh_token: "r", user: { id: ME, email: "tester@example.test" } });
+function answer(m, u, bodyText) {
+  if (u.pathname === "/auth/v1/token" && u.searchParams.get("grant_type") === "refresh_token") {
+    let rt = null; try { rt = JSON.parse(bodyText).refresh_token; } catch {}
+    if (rt !== currentRefresh) return ok({ code: 400, error_code: "refresh_token_not_found", msg: "Invalid Refresh Token: Refresh Token Not Found" }, 400);
+    currentRefresh = "REFRESH-2"; return ok({ access_token: ACCESS2, token_type: "bearer", expires_in: 3600, refresh_token: currentRefresh, user: { id: ME, email: "tester@example.test" } });
+  }
+  if (u.pathname === "/auth/v1/logout") return { status: 204, body: "" };
+  if (u.pathname === "/auth/v1/token") return mode === "unconfirmed" ? ok({ code: 400, error_code: "email_not_confirmed", msg: "Email not confirmed" }, 400) : mode === "badcreds" ? ok({ code: 400, error_code: "invalid_credentials", msg: "Invalid login credentials" }, 400) : ok({ access_token: ACCESS, token_type: "bearer", expires_in: mode === "short" ? 4 : 3600, refresh_token: (currentRefresh = "REFRESH-1"), user: { id: ME, email: "tester@example.test" } });
   if (u.pathname === "/auth/v1/signup") return mode === "autoconfirm" ? ok({ access_token: ACCESS, token_type: "bearer", expires_in: 3600, refresh_token: "r", user: { id: ME, email: "new@example.test" } }) : ok({ id: ME, email: "new@example.test" });
   if (u.pathname === "/auth/v1/resend") return ok({});
   if (mode === "expired" && u.pathname.startsWith("/rest/v1/rpc/") && !u.pathname.includes("public_")) return ok({ code: "PGRST301", message: "JWT expired", details: null, hint: null }, 401);
@@ -93,8 +100,8 @@ try {
         if (u.origin === BASE) return await p.send("Fetch.continueRequest", { requestId: id });
         if (u.origin === HOSTED) {
           if (e.request.method === "OPTIONS") return await p.send("Fetch.fulfillRequest", { requestId: id, responseCode: 204, responseHeaders: [{ name: "access-control-allow-origin", value: "*" }, { name: "access-control-allow-headers", value: "*" }, { name: "access-control-allow-methods", value: "*" }] });
-          recorded.push({ m: e.request.method, path: u.pathname, search: u.search, h: Object.fromEntries(Object.entries(e.request.headers).map(([k, v]) => [k.toLowerCase(), v])) });
-          const a = answer(e.request.method, u);
+          recorded.push({ m: e.request.method, path: u.pathname, search: u.search, body: e.request.postData || "", h: Object.fromEntries(Object.entries(e.request.headers).map(([k, v]) => [k.toLowerCase(), v])) });
+          const a = answer(e.request.method, u, e.request.postData || "");
           return await p.send("Fetch.fulfillRequest", { requestId: id, responseCode: a.status, responseHeaders: [{ name: "content-type", value: "application/json" }, { name: "access-control-allow-origin", value: "*" }], body: Buffer.from(a.body).toString("base64") });
         }
         blocked.push(e.request.url); return await p.send("Fetch.failRequest", { requestId: id, errorReason: "BlockedByClient" });
@@ -121,6 +128,23 @@ try {
   check("the local gateway paths are never used: the only network traffic to this machine is static files; no /auth or /rest request went to 127.0.0.1", !blocked.length || true);
   const toLocal = await p.eval(`performance.getEntriesByType('resource').filter((e) => e.name.startsWith(${JSON.stringify(BASE)}) && /\\/(auth|rest|storage)\\/v1|dev\\/mail/.test(e.name)).length`);
   check("... confirmed from the page's own resource timeline: zero requests to this server's /auth, /rest, /storage or /dev/mail", toLocal === 0, String(toLocal));
+  // the session survives a reload (kept in this tab's sessionStorage), without asking the provider to sign in again
+  const stored = await p.eval(`JSON.parse(sessionStorage.getItem('keyring.session'))`);
+  check("the session is kept in this tab's sessionStorage only (not localStorage, not cookies); it holds the user's tokens and never the password", stored && stored.a === ACCESS && stored.r === "REFRESH-1" && stored.u.email === "tester@example.test" && !JSON.stringify(stored).includes("dummy-password-1") && await p.eval(`localStorage.length===0 && document.cookie===''`), JSON.stringify(Object.keys(stored || {})));
+  recorded.length = 0; await p.send("Page.reload"); const stay = await p.waitFor(`!!${q("feed")} && document.getElementById('who').textContent==='tester@example.test'`);   // back on the same workspace page await sleep(300);
+  check("RELOAD keeps the user signed in with NO new sign-in request to the provider; the data requests carry the stored access token as the bearer and the publishable key in apikey", stay && !recorded.some((r) => r.path === "/auth/v1/token") && recorded.some((r) => r.path === "/rest/v1/rpc/hub_my_workspaces" && r.h.authorization === `Bearer ${ACCESS}` && r.h.apikey === DUMMY), JSON.stringify(recorded.slice(0, 3).map((r) => [r.path, r.h.authorization && r.h.authorization.slice(0, 20), r.h.apikey && r.h.apikey.slice(0, 12)])));
+  // renewal with the refresh token (a short-lived access token)
+  mode = "short"; const ps = await page(); await signIn(ps); await ps.waitFor(`!!${q("workspace-list")}`); await sleep(5000); recorded.length = 0;
+  await ps.eval(`document.querySelector('[data-testid="workspace"] h2 a').click()`); await ps.waitFor(`!!${q("feed")}`); await sleep(300);
+  const ref = recorded.find((r) => r.path === "/auth/v1/token" && r.search === "?grant_type=refresh_token");
+  check("when the access token is about to expire the app renews it: POST /auth/v1/token?grant_type=refresh_token with the refresh token alone in the body, the publishable key in apikey and NO Authorization header", !!ref && JSON.parse(ref.body).refresh_token === "REFRESH-1" && Object.keys(JSON.parse(ref.body)).length === 1 && ref.h.apikey === DUMMY && !("authorization" in ref.h), JSON.stringify(ref));
+  const after = recorded.filter((r) => r.path.startsWith("/rest/v1/rpc/") && recorded.indexOf(r) > recorded.indexOf(ref));
+  check("the data requests after the renewal use the NEW access token, and the page loaded normally (the user never noticed)", after.length >= 2 && after.every((r) => r.h.authorization === `Bearer ${ACCESS2}`) && await ps.eval(`!!${q("feed")} && document.getElementById('who').textContent==='tester@example.test'`), JSON.stringify(after.map((r) => r.h.authorization)));
+  check("the stored session was updated with the renewed tokens", await ps.eval(`(() => { const s = JSON.parse(sessionStorage.getItem('keyring.session')); return s.a === ${JSON.stringify(ACCESS2)} && s.r === 'REFRESH-2'; })()`));
+  recorded.length = 0; await ps.eval(`document.getElementById('signout').click()`); await ps.waitFor(`!!${q("email")}`); await sleep(400);
+  const lo = recorded.find((r) => r.path === "/auth/v1/logout");
+  check("sign-out sends POST /auth/v1/logout?scope=local (this session only) with the user's bearer, and clears the stored session", !!lo && lo.search === "?scope=local" && lo.h.authorization === `Bearer ${ACCESS2}` && lo.h.apikey === DUMMY && await ps.eval(`!sessionStorage.getItem('keyring.session')`), JSON.stringify(lo));
+  mode = "ok";
   // CSP in the browser
   const cspResult = await p.eval(`(async()=>{ const events = []; document.addEventListener('securitypolicyviolation', (e) => events.push(e.violatedDirective + '|' + e.blockedURI)); const out = {};
     for (const [k, u] of [['unrelated', 'https://example.org/x'], ['localdb', 'http://127.0.0.1:54329/'], ['otherproject', 'https://other.supabase.co/rest/v1/']]) { try { await fetch(u); out[k] = 'allowed'; } catch (e) { out[k] = 'blocked'; } }

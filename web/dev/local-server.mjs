@@ -47,10 +47,21 @@ const qi = (s) => '"' + String(s).replace(/"/g, '""') + '"';
 // ---- JWT (HS256, local only; a fresh secret per start, so tokens do not survive a restart)
 const SECRET = crypto.randomBytes(32);
 const b64u = (b) => Buffer.from(b).toString("base64url");
-export function makeJwt(sub, email, ttl = 3600) {
+const ACCESS_TTL = Number(process.env.AUTH_ACCESS_TTL_SECONDS || 3600);   // tests shorten it to exercise renewal
+export function makeJwt(sub, email, ttl = ACCESS_TTL) {
   const h = b64u(JSON.stringify({ alg: "HS256", typ: "JWT" })), now = Math.floor(Date.now() / 1000);
   const p = b64u(JSON.stringify({ sub, email, role: "authenticated", aud: "authenticated", iat: now, exp: now + ttl }));
   return `${h}.${p}.${crypto.createHmac("sha256", SECRET).update(`${h}.${p}`).digest("base64url")}`;
+}
+/** Refresh tokens: signed, stateless, 30 days (the local stand-in keeps no token table; a restart invalidates them, as it does access tokens). */
+export function makeRefresh(sub, email) {
+  const p = b64u(JSON.stringify({ sub, email, typ: "r", jti: crypto.randomBytes(6).toString("hex"), exp: Math.floor(Date.now() / 1000) + 30 * 86400 }));
+  return `${p}.${crypto.createHmac("sha256", SECRET).update(p).digest("base64url")}`;
+}
+function readRefresh(t) {
+  try { const [p, s] = String(t).split("."); const want = crypto.createHmac("sha256", SECRET).update(p).digest("base64url");
+    if (!s || s.length !== want.length || !crypto.timingSafeEqual(Buffer.from(s), Buffer.from(want))) return null;
+    const c = JSON.parse(Buffer.from(p, "base64url").toString()); return c.typ === "r" && c.exp > Date.now() / 1000 ? c : null; } catch { return null; }
 }
 function readJwt(token) {
   try {
@@ -144,7 +155,7 @@ async function object(res, req, name) {
   try { const real = realpathSync(file); if (!real.startsWith(realpathSync(OBJECTS) + path.sep) || !statSync(real).isFile()) return notFound(); send(res, 200, readFileSync(real), "image/png"); } catch { notFound(); }
 }
 
-const auth = authRoutes({ withDb, makeJwt, readBody, send, identity, origin: () => `http://${HOST}:${PORT}` });
+const auth = authRoutes({ withDb, makeJwt, makeRefresh, readRefresh, accessTtl: ACCESS_TTL, readBody, send, identity, origin: () => `http://${HOST}:${PORT}` });
 
 async function handle(req, res) {
   const u = new URL(req.url, `http://${HOST}:${PORT}`); const method = req.method;

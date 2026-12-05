@@ -1,8 +1,22 @@
 import { config } from "./config.js";
 
-// The access token lives in memory only: reloading the page signs out (same default as the agent).
-let token = null;
-let currentUser = null;
+// The session (access token, refresh token, expiry, user) lives in this TAB's sessionStorage: a reload keeps you signed in, closing the tab ends the session, and another tab or browser
+// session starts signed out. It is renewed with the Auth refresh token shortly before the access token expires. The app's CSP (script-src 'self', no inline script) and its
+// text-only rendering are what protect it from script injection; passwords are never stored.
+const STORE = "keyring.session";
+let token = null, refreshToken = null, expiresAt = 0, lifeSec = 3600, currentUser = null, refreshing = null;
+const nowSec = () => Math.floor(Date.now() / 1000);
+// Renew this long before expiry: 30 s, or a quarter of a very short lifetime (so tests with 8-second tokens behave like real use).
+const margin = () => Math.min(30, Math.floor(lifeSec / 4));
+const persist = () => { try { sessionStorage.setItem(STORE, JSON.stringify({ a: token, r: refreshToken, e: expiresAt, l: lifeSec, u: currentUser })); } catch { /* storage unavailable: the session then lasts until reload */ } };
+function drop() { token = refreshToken = null; expiresAt = 0; currentUser = null; try { sessionStorage.removeItem(STORE); } catch { /* nothing to clear */ } }
+/** Takes the Auth provider's session answer ({access_token, refresh_token, expires_in|expires_at, user}). */
+function take(data) {
+  token = data.access_token; refreshToken = data.refresh_token || null;
+  expiresAt = Number(data.expires_at) || (data.expires_in ? nowSec() + Number(data.expires_in) : 0); currentUser = data.user || currentUser;
+  if (Number(data.expires_in) > 0) lifeSec = Number(data.expires_in); else if (expiresAt) lifeSec = Math.max(1, expiresAt - nowSec());
+  persist();
+}
 
 // SQLSTATEs the app treats as "someone else got there first / not in that state" (HTTP 409), as the local gateway does. PostgREST's own HTTP status for
 // 40001 and 55000 can differ between versions, and the app's messages and retry behaviour must not depend on that.
@@ -11,10 +25,12 @@ export class ApiError extends Error {
   constructor(status, message, code) { super(message); this.status = CONFLICT_CODES.has(code) && status !== 401 && status !== 403 ? 409 : status; this.code = code; }
 }
 
-async function request(path, { method = "GET", body, keepSession = false } = {}) {
+async function request(path, { method = "GET", body, keepSession = false, noAuth = false, retried = false } = {}) {
+  // Renew the access token shortly before it expires, so a person who keeps working never sees an interruption.
+  if (token && !noAuth && !keepSession && refreshToken && expiresAt && expiresAt - nowSec() < margin()) await refresh();
   // The publishable key identifies the PROJECT and goes in `apikey` only. It is never a user's bearer token: `Authorization` is sent only with a signed-in user's access token.
   const headers = { apikey: config.anonKey, "Content-Type": "application/json" };
-  if (token) headers.Authorization = "Bearer " + token;
+  if (token && !noAuth) headers.Authorization = "Bearer " + token;
   let res;
   try {
     res = await fetch(config.apiUrl + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -25,8 +41,11 @@ async function request(path, { method = "GET", body, keepSession = false } = {})
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
   if (!res.ok) {
-    // A 401 while signed in means the access token is no longer valid (expired). Keep nothing, and let the app ask for a new sign-in.
-    if (res.status === 401 && token && !keepSession) { token = null; currentUser = null; window.dispatchEvent(new Event("keyring:session-expired")); }
+    // A 401 while signed in means the access token is no longer valid: renew it once and retry; if that fails the session is over (keep nothing, ask for a new sign-in).
+    if (res.status === 401 && token && !keepSession && !noAuth) {
+      if (!retried && refreshToken && await refresh()) return request(path, { method, body, retried: true });
+      drop(); window.dispatchEvent(new Event("keyring:session-expired"));
+    }
     // Auth (GoTrue) reports a machine code in `error_code` (its `code` is the HTTP status); PostgREST reports the SQLSTATE in `code`.
     throw new ApiError(res.status, (data && (data.message || data.msg || data.error_description)) || "Request failed.", data && (data.error_code || data.code));
   }
@@ -39,17 +58,37 @@ export const session = {
 };
 
 export async function signIn(email, password) {
-  const data = await request("/auth/v1/token?grant_type=password", { method: "POST", body: { email, password } });
-  token = data.access_token;
-  currentUser = data.user;
+  take(await request("/auth/v1/token?grant_type=password", { method: "POST", body: { email, password } }));
 }
 
-export function signOut() { token = null; currentUser = null; }
+/** One renewal at a time. Returns true when a fresh session was obtained; on any failure the stored session is dropped by the caller. */
+function refresh() {
+  if (!refreshToken) return Promise.resolve(false);
+  if (!refreshing) refreshing = request("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: { refresh_token: refreshToken }, keepSession: true, noAuth: true })
+    .then((data) => { take(data); return true; }).catch(() => false).finally(() => { refreshing = null; });
+  return refreshing;
+}
+
+/** At page load: pick up this tab's stored session (renewing it if it has expired). Returns true if someone is signed in. A damaged or stale entry is discarded. */
+export async function restoreSession() {
+  let s = null; try { s = JSON.parse(sessionStorage.getItem(STORE) || "null"); } catch { s = null; }
+  if (!s || typeof s.a !== "string" || !s.a || !s.u || typeof s.u.email !== "string") { drop(); return false; }
+  token = s.a; refreshToken = typeof s.r === "string" ? s.r : null; expiresAt = Number(s.e) || 0; lifeSec = Number(s.l) > 0 ? Number(s.l) : 3600; currentUser = s.u;
+  if (expiresAt && expiresAt - nowSec() < margin() && !(await refresh())) { drop(); return false; }
+  return true;
+}
+
+/** Ends this tab's session: revokes only THIS session at the provider (best effort) and forgets it. Other devices and tabs stay signed in. */
+export function signOut() {
+  const t = token; drop();
+  if (t) fetch(config.apiUrl + "/auth/v1/logout?scope=local", { method: "POST", headers: { apikey: config.anonKey, Authorization: "Bearer " + t } }).catch(() => {});
+}
 
 /** A confirmation link from the Auth provider returns to the page with the session in the URL fragment (#access_token=...). Take it, check it with the provider, keep it in memory only. */
-export async function adoptSession(accessToken) {
-  const previous = token; token = accessToken;
-  try { currentUser = await request("/auth/v1/user", { keepSession: true }); } catch (e) { token = previous; throw e; }
+export async function adoptSession(accessToken, refresh_token, expiresIn) {
+  const saved = { token, refreshToken, expiresAt, currentUser }; token = accessToken;
+  try { const user = await request("/auth/v1/user", { keepSession: true }); take({ access_token: accessToken, refresh_token, expires_in: expiresIn, user }); }
+  catch (e) { ({ token, refreshToken, expiresAt, currentUser } = saved); throw e; }
 }
 
 // Sign-up and email confirmation (the Auth provider owns passwords; this page never stores one). Real requests: see DevTools -> Network.
@@ -57,13 +96,13 @@ export async function adoptSession(accessToken) {
  *  account waits for the emailed link (returns false). Nothing else about the account is assumed. */
 export async function signUp(email, password) {
   const data = await request("/auth/v1/signup", { method: "POST", body: { email, password } });
-  if (data && data.access_token && data.user) { token = data.access_token; currentUser = data.user; return true; }
+  if (data && data.access_token && data.user) { take(data); return true; }
   return false;
 }
 export const resendConfirmation = (email) => request("/auth/v1/resend", { method: "POST", body: { type: "signup", email } });
 export async function confirmSignup(confirmToken) {
   const data = await request("/auth/v1/verify", { method: "POST", body: { type: "signup", token: confirmToken } });
-  token = data.access_token; currentUser = data.user;
+  take(data);
 }
 
 const rpc = (name, args) => request("/rest/v1/rpc/" + name, { method: "POST", body: args || {} });

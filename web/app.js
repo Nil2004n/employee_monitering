@@ -1,4 +1,4 @@
-import { wsapi, hub, session, signIn, signOut, resendConfirmation, adoptSession } from "./api.js";
+import { hub, session, signIn, signOut, resendConfirmation, adoptSession, restoreSession } from "./api.js";
 import { config } from "./config.js";
 import { h, UUID, explain, problem, roleLabel, isAdmin, nav } from "./ui.js";
 import { teamPage } from "./team.js";
@@ -46,7 +46,7 @@ function signInView(message) {
 async function landing() {
   show(h("p", { text: "Loading your workspaces…" }));
   let list;
-  try { list = await hub.workspaces(); } catch (e) { return show(problem(explain(e))); }
+  try { list = await hub.workspaces(); } catch (e) { if (!session.signedIn) return; return show(problem(explain(e))); }   // a session that just ended has already shown the sign-in form
   const joinBox = joinForm();
   if (!list.length) return show(h("p", { class: "visually-hidden", "data-testid": "no-workspaces", text: "You are not a member of any workspace yet." }), emptyState(joinBox));
   show(h("h1", { text: "Your workspaces" }), h("p", {}, h("a", { href: "#/new", class: "button", "data-testid": "to-create", text: "Create a workspace" })), joinBox, h("ul", { class: "cards", "data-testid": "workspace-list" }, list.map((w) =>
@@ -83,12 +83,13 @@ async function workspace(id, tab, extra) {
     h("a", { href: "#/", text: "All workspaces" }));
   const body = h("section");
   show(head, tabs, body);
-  // Which workspace this is, and your role in it; the Team tab appears only for the Owner and Admins. Failures here never block the page itself.
-  Promise.allSettled([hub.workspaces(), wsapi.permissions(id)]).then(([wl, pr]) => {
-    const w = wl.status === "fulfilled" ? wl.value.find((x) => x.workspace_id === id) : null;
-    if (w) head.replaceChildren(h("span", { class: "wsname", "data-testid": "ws-name", text: w.name }), " ", h("span", { class: "badge " + w.role, "data-testid": "ws-role", "data-role": w.role, text: roleLabel(w.role) }));
-    if (pr.status === "fulfilled" && pr.value.can_manage_members) teamTab.hidden = false;
-  });
+  // Which workspace this is, and your role in it, from the workspace list the page already loads (no extra request); the Team tab is shown to the Owner and Admins.
+  // Display only: the Team page and every action behind it are authorized by the database. A failure here never blocks the page itself.
+  hub.workspaces().then((list) => {
+    const w = list.find((x) => x.workspace_id === id); if (!w) return;
+    head.replaceChildren(h("span", { class: "wsname", "data-testid": "ws-name", text: w.name }), " ", h("span", { class: "badge " + w.role, "data-testid": "ws-role", "data-role": w.role, text: roleLabel(w.role) }));
+    if (isAdmin(w.role)) teamTab.hidden = false;
+  }).catch(() => {});
   try {
     if (tab === "team") await teamPage(id, body);
     else if (tab === "people") await peopleView(id, body);
@@ -191,7 +192,7 @@ function item(a, status, refresh) {
 async function authFragment() {
   const f = new URLSearchParams(location.hash.slice(1));
   history.replaceState(null, "", location.pathname + location.search);          // the token never stays in the address bar or the history
-  if (f.get("access_token")) { try { await adoptSession(f.get("access_token")); } catch (e) { show(confirmFailedView()); return; } location.hash = "#/"; return route(); }
+  if (f.get("access_token")) { try { await adoptSession(f.get("access_token"), f.get("refresh_token"), Number(f.get("expires_in")) || undefined); } catch (e) { show(confirmFailedView()); return; } location.hash = "#/"; return route(); }
   show(confirmFailedView());
 }
 
@@ -227,4 +228,4 @@ let pendingNotice = null;   // shown once on the next sign-in page (the route pa
 window.addEventListener("keyring:session-expired", () => { pendingNotice = "Your session has expired. Sign in again."; if (location.hash !== "#/") location.hash = "#/"; else route(); });
 signoutBtn.addEventListener("click", () => { signOut(); location.hash = "#/"; route(); });
 window.addEventListener("hashchange", route);
-route();
+restoreSession().catch(() => false).then(() => route());   // pick up this tab's session first, so a reload does not sign you out

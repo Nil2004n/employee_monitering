@@ -46,6 +46,10 @@ python3 "$HERE/../test/classroom_api_test.py" 2>&1 | grep -E "^(Ran|OK|FAILED|FA
 "$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
 node "$HERE/../test/e2e_classroom.mjs" ${1:+"$1"} | tail -2
 "$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
+echo "== session persistence and renewal (access tokens shortened to 8 s so renewal really happens)"
+"$HERE/down.sh" >/dev/null 2>&1; AUTH_ACCESS_TTL_SECONDS=8 "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
+node "$HERE/../test/e2e_session.mjs" | grep -E "FAIL|passed"
+"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
 echo "== markup-like input across the whole app in real Chromium"
 node "$HERE/../test/e2e_markup.mjs" | tail -2
 echo "== npm run dev (frontend only, direct to the hosted origin): setup errors, CSP, intercepted test doubles, NO live call"
@@ -57,4 +61,5 @@ node "$HERE/../test/csp_browser.mjs" | tail -2
 echo "== hosted-mode harness: fail-closed unit and CLI tests (no network, placeholder credentials)"
 node --test "$HERE/../test/hosted_config_test.mjs" "$HERE/../test/hosted_cli_test.mjs" 2>&1 | grep -E "^ℹ (tests|pass|fail)"
 echo "== hosted-mode dress rehearsal (local database, mock gateway, packaged agent; no live call)"
-"$HERE/hosted_rehearsal.sh" 2>&1 | grep -E "IDENTICAL|summary:|harness exit|leaks in|REHEARSAL|FAIL"
+REH="$("$HERE/hosted_rehearsal.sh" 2>&1)"; echo "$REH" | grep -E "IDENTICAL|summary:|STOPPED|harness exit|leaks in|REHEARSAL|FAIL"
+echo "$REH" | grep -q "^REHEARSAL OK" || { echo "RUN FAILED: the Phase 3a rehearsal did not pass"; exit 1; }

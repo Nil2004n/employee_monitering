@@ -42,8 +42,7 @@ try {
   check("the clock-in code is shown as an agent code, not a join credential", cards.every((c) => /not a way to join/.test(c)));
   await p.shot(SHOTS, "2-landing-manager");
   await p.send("Page.reload");
-  check("reloading the page drops the in-memory sign-in (sign-in form again)", await p.waitFor(`!!${q("signin")}`));
-  await signIn(p, "maya"); await p.waitFor(`!!${q("workspace-list")}`);
+  check("reloading the page keeps the signed-in session (the landing page reappears, no sign-in form)", await p.waitFor(`${qa("workspace")}.length===2`) && await p.eval(`!${q("signin")} && document.getElementById('who').textContent==='maya@example.test'`));
   await p.eval(`location.hash = '#/w/${DESIGN}'`);
   check("manager sees the announcement composer", await p.waitFor(`!!${q("composer")}`));
   check("manager sees the two seeded announcements with edit/delete controls", await p.waitFor(`${qa("announcement")}.length===2 && ${qa("edit")}.length===2 && ${qa("delete")}.length===2`));

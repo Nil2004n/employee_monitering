@@ -15,7 +15,8 @@ const signups = [];   // timestamps of recent sign-ups
 const fails = new Map();   // email -> [timestamps]; a small brake on password guessing
 const tooMany = (email) => { const now = Date.now(), l = (fails.get(email) || []).filter((t) => now - t < 60_000); fails.set(email, l); return l.length >= 10; };
 
-export function authRoutes({ withDb, makeJwt, readBody, send, identity, origin }) {
+export function authRoutes({ withDb, makeJwt, makeRefresh, readRefresh, accessTtl = 3600, readBody, send, identity, origin }) {
+  const session = (u) => ({ access_token: makeJwt(u.id, u.email), token_type: "bearer", refresh_token: makeRefresh(u.id, u.email), expires_in: accessTtl, expires_at: Math.floor(Date.now() / 1000) + accessTtl, user: { id: u.id, email: u.email } });
   const mail = (c, to, subject, body) => c.query("insert into auth.local_mail (to_email, subject, body) values ($1, $2, $3)", [to, subject, body]);
   const issue = async (c, id, email) => {   // new single-use confirmation token (only its hash is stored)
     const token = crypto.randomBytes(24).toString("hex");
@@ -30,6 +31,13 @@ export function authRoutes({ withDb, makeJwt, readBody, send, identity, origin }
       send(res, 200, rows.rows); return true;
     }
     if (p === "/auth/v1/user" && m === "GET") { const c = identity(req); if (!c) { send(res, 401, { code: 401, error_code: "bad_jwt", msg: "invalid JWT" }); return true; } send(res, 200, { id: c.sub, email: c.email }); return true; }
+    if (p === "/auth/v1/token" && m === "POST" && u.searchParams.get("grant_type") === "refresh_token") {
+      const b = await readBody(req); const c = readRefresh(b.refresh_token);
+      const { rows } = c ? await withDb((cl) => cl.query("select id, email, email_confirmed_at from auth.users where id = $1", [c.sub])) : { rows: [] };
+      if (!rows.length || !rows[0].email_confirmed_at) { send(res, 400, { code: 400, error_code: "refresh_token_not_found", msg: "Invalid Refresh Token: Refresh Token Not Found" }); return true; }
+      send(res, 200, session(rows[0])); return true;
+    }
+    if (p === "/auth/v1/logout" && m === "POST") { res.writeHead(204, { "Cache-Control": "no-store" }); res.end(); return true; }
     if (p === "/auth/v1/token" && m === "POST" && u.searchParams.get("grant_type") === "password") {
       const b = await readBody(req); const email = String(b.email || "").trim().toLowerCase();
       if (tooMany(email)) { send(res, 429, { code: 429, error_code: "over_request_rate_limit", msg: "Too many attempts. Try again in a minute." }); return true; }
@@ -37,7 +45,7 @@ export function authRoutes({ withDb, makeJwt, readBody, send, identity, origin }
       const rec = rows[0];
       if (!rec || !verifyPassword(rec.encrypted_password, String(b.password || ""))) { fails.get(email)?.push(Date.now()) ?? fails.set(email, [Date.now()]); send(res, 400, { code: 400, error_code: "invalid_credentials", msg: "Invalid login credentials" }); return true; }
       if (!rec.email_confirmed_at) { send(res, 400, { code: 400, error_code: "email_not_confirmed", msg: "Email not confirmed" }); return true; }
-      send(res, 200, { access_token: makeJwt(rec.id, rec.email), token_type: "bearer", refresh_token: crypto.randomBytes(12).toString("base64url"), expires_in: 3600, user: { id: rec.id, email: rec.email } }); return true;
+      send(res, 200, session(rec)); return true;
     }
     if (p === "/auth/v1/signup" && m === "POST") {
       const b = await readBody(req); const email = String(b.email || "").trim().toLowerCase(), password = String(b.password || "");
@@ -73,7 +81,7 @@ export function authRoutes({ withDb, makeJwt, readBody, send, identity, origin }
         } catch (e) { await c.query("rollback"); throw e; }
       });
       if (!user) { bad(); return true; }
-      send(res, 200, { access_token: makeJwt(user.id, user.email), token_type: "bearer", refresh_token: crypto.randomBytes(12).toString("base64url"), expires_in: 3600, user: { id: user.id, email: user.email } }); return true;
+      send(res, 200, session(user)); return true;
     }
     if (p === "/auth/v1/resend" && m === "POST") {
       const b = await readBody(req); const email = String(b.email || "").trim().toLowerCase();
