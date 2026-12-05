@@ -57,10 +57,14 @@ public final class ActivitySettings {
         return version("app-usage/2", mode, approved);
     }
 
-    /** Consent for screenshots; changing the interval or the redaction setting asks again. */
+    /**
+     * Consent for screenshots; changing the interval, the redaction setting or the DISCLOSURE (the version number) asks again.
+     * Version 3 states who can read the uploaded images (the earlier wording said "only you"). An opt-in recorded under
+     * {@code screenshots/2} or earlier is NOT honoured: capture stays off until the person acknowledges this text.
+     */
     public static ActivitySettings screenshots(Path home, int intervalSec, int blurPx) {
         return new ActivitySettings(home.resolve("screenshots.json"), FEATURE_SCREENSHOTS,
-                "screenshots/2:interval=" + intervalSec + ":blur=" + blurPx);
+                "screenshots/3:interval=" + intervalSec + ":blur=" + blurPx);
     }
 
     /** What the employee is shown before enabling screenshots. */
@@ -75,10 +79,22 @@ public final class ActivitySettings {
                 + "is removed." : "Redaction is OFF (screenshot.blur-px=0); the image is stored as captured.") + "\n\n"
                 + "If the selected display disappears or changes, capture PAUSES; it never switches to another display.\n"
                 + "A blank frame (screen locked or off) or an unreadable image is discarded. Each image is checksummed.\n\n"
-                + "Images stay encrypted on this computer, upload after clock-out to a private store that only you can read\n"
-                + "(same account), and the local copy is deleted only after the server confirmed the upload. KeyRing does\n"
-                + "not yet delete images from the server on a schedule: no server-side retention period is enforced.\n"
-                + "They are device-reported and editable by you; they are not tamper-proof. You can turn this off at any time.\n";
+                + "Images stay encrypted on this computer and upload after clock-out to your KeyRing project's private \"evidence\"\n"
+                + "store. The local copy is deleted only after the server confirmed the upload.\n\n"
+                + "WHO CAN READ THE UPLOADED IMAGES (this is enforced by the storage policy, not by any web page):\n"
+                + "  - you, with your own account;\n"
+                + "  - the Owner and any Admin of the workspace you clock in to, IF they have monitoring access for it (the\n"
+                + "    workspace Owner grants that; a workspace set up before that setting existed gives it to its existing\n"
+                + "    Admins), and only while you are a member of that workspace;\n"
+                + "  - nobody else: not other members of the workspace, not other workspaces or organisations, not visitors;\n"
+                + "  - people with administrator access to the project's database or storage console can also read stored\n"
+                + "    images; no policy limits them.\n"
+                + "The web app's screenshot viewer is currently switched off. That only hides a screen: it does NOT remove the\n"
+                + "access above. Anyone the policy allows can still read the images through the project's API, and the viewer\n"
+                + "can be switched on later. Check who holds the Owner and Admin roles of your workspace before you enable this.\n\n"
+                + "KeyRing does not yet delete images from the server on a schedule: no server-side retention period is enforced.\n"
+                + "They are device-reported and editable by you; they are not tamper-proof. You can turn this off at any time\n"
+                + "(that stops new captures; it does not delete images already uploaded).\n";
     }
 
     /** Consent for browser domains (separate from applications and idle time). */
@@ -110,6 +126,15 @@ public final class ActivitySettings {
     public boolean allowed() {
         State s = load();
         return s.enabled() && s.features().contains(feature) && version.equals(s.disclosure());
+    }
+
+    /**
+     * True when an earlier opt-in for this feature exists but was given for a DIFFERENT disclosure text or settings: it is not honoured
+     * ({@link #allowed()} is false), and the person has to read the current text and acknowledge it again. Reading this changes nothing.
+     */
+    public boolean renewalRequired() {
+        State s = load();
+        return s.enabled() && s.features().contains(feature) && !version.equals(s.disclosure());
     }
 
     public synchronized State load() {

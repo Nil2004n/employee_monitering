@@ -463,10 +463,11 @@ public final class MainApp extends Application {
         domainsBtn.setText(domainsOn ? "Turn off browser domain monitoring" : "Turn on browser domain monitoring…");
         domainsBtn.setDisable(!up);
         boolean shotsOn = Boolean.TRUE.equals(act.get("screenshotsEnabled"));
-        shotsBtn.setText(shotsOn ? "Turn off screenshots" : "Turn on screenshots…");
+        boolean shotsRenew = !shotsOn && Boolean.TRUE.equals(act.get("screenshotsRenewal"));
+        shotsBtn.setText(shotsOn ? "Turn off screenshots" : shotsRenew ? "Review and re-acknowledge screenshots…" : "Turn on screenshots…");
         shotsBtn.setDisable(!up);
         activityLabel.setText(up ? "Activity: " + (idleOn ? "ON" : "OFF") + " · Applications: " + (appsOn ? "ON" : "OFF")
-                + " · Browser domains: " + (domainsOn ? "ON" : "OFF") + " · Screenshots: " + (shotsOn ? "ON" : "OFF")
+                + " · Browser domains: " + (domainsOn ? "ON" : "OFF") + " · Screenshots: " + (shotsOn ? "ON" : shotsRenew ? "OFF (needs your renewed acknowledgment; the old opt-in is not honoured)" : "OFF")
                 + (act.get("reason") == null ? "" : " · " + act.get("reason"))
                 + (s.get("lastRating") == null ? "" : "\n" + s.get("lastRating"))
                 : "Activity and application monitoring: unknown (agent not running)");

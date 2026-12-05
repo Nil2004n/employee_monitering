@@ -120,6 +120,9 @@ Tables: `tenants`, `workspaces`, `employees`, `workspace_members`, `devices`,
   Never put a service key in a browser. Serve screenshots only by authorized,
   short-lived access.
 
+## Agent: screenshots and in-session upload (2026-12-05)
+Screenshot consent is now `screenshots/3` (states who can read the images; old opt-ins are not honoured until re-acknowledged: `keyring screenshots on`). Rebuild and restart the installed agent (`sh scripts/dist.sh`, `keyring restart`) to run the new code; screenshots are currently OFF on this machine. Optional in-session upload is a PROPOSAL only: `supabase/IN_SESSION_UPLOAD_PROPOSAL.md` (needs the owner's decisions, its own task, a hosted-verification packet and approvals).
+
 ## Hosted connection (2026-12-05)
 `npm run dev` = frontend only, browser direct to the hosted project; config in `web/supabase.public.js` (holds the real publishable key, supplied by the owner). Open items for the owner: hosted Auth has open sign-up (any confirmed account can create an organisation and workspace), the Auth Site URL / redirect list should include the origin you use (http://127.0.0.1:8787), and no hosted workspace has an Owner yet.
 

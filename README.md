@@ -66,7 +66,7 @@ keyring recover                     # acknowledge an interruption
 keyring monitor [on|off|status]     # log monitoring (see Collection)
 keyring activity [on|off|status]    # idle time and input recency (off until enabled; needs the xprintidle package, tested 0.3.0-1)
 keyring rating                       # latest activity-based rating with its breakdown (needs a policy; see supabase/RATING_CONTRACT.md)
-keyring screenshots [on|off|status]  # screen images of one display (off until enabled; see supabase/SCREENSHOTS.md)
+keyring screenshots [on|off|status]  # screen images of one display (off until enabled; the text you acknowledge says who can read the uploaded images; see supabase/SCREENSHOTS.md)
 keyring domains [on|off|status]     # browser domains via the Chromium extension (see extension/chromium/README.md)
 keyring browser install|uninstall   # register the native-messaging host for one explicit extension id
 keyring apps [on|off|status]        # foreground application usage (off until enabled; needs xprop and an EWMH window manager)

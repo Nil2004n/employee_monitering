@@ -3,7 +3,12 @@
 ## Consent and scope
 Screenshots are **off until the employee runs `keyring screenshots on`** (or uses the window's own button), which shows
 a disclosure naming the interval, the selected display and whether redaction is on. The consent records its exact
-version (`screenshots/2:interval=<s>:blur=<px>`): changing the interval or the redaction setting asks again.
+version (`screenshots/3:interval=<s>:blur=<px>`): changing the interval, the redaction setting or the disclosure text asks again.
+**Renewed acknowledgment (version 3).** The earlier text (`screenshots/2` and before) said the uploaded images are readable by "only you". That is not what the hosted
+storage policy allows (see "Who can read uploaded images"). Version 3 states the real rules, and **an opt-in recorded under any earlier version is not honoured**:
+capture stays off, the stored file is not rewritten or deleted, and `keyring status`, `keyring screenshots status` and the window say that a renewed acknowledgment is
+required. Nothing is captured until the person runs `keyring screenshots on` (or uses the window's button) and types `yes` to the new text. Any other answer, no terminal
+without `--yes`, or a stale acknowledgment leaves screenshots off and changes no setting of any other collector. Already captured, not yet uploaded images are not deleted.
 This is a change from earlier builds, which captured without a separate consent; after upgrading, screenshots stay
 off until enabled. Capture happens only while a session is RUNNING, bound and not pending recovery; never during a
 break or after clock-out; no back-fill (the shot clock restarts at resume).
@@ -35,16 +40,25 @@ It is **not** a promise that sensitive content is removed.
 
 ## Storage, checksums, upload
 JPEG bytes are encrypted at rest on the device (AES-GCM with the OS key store), SHA-256 of the stored bytes is kept in
-the metadata, objects upload to the private `evidence` bucket at `<auth uid>/<session>/<shot>.jpg` (owner-only policies,
-no public URL), metadata rows follow, and the local copy is deleted only after the server confirmed the whole session.
+the metadata, objects upload to the private `evidence` bucket at `<auth uid>/<session>/<shot>.jpg` (no public URL; read access is described next), metadata rows follow, and the local copy is deleted only after the server confirmed the whole session.
+
+## Who can read uploaded images (as enforced by the hosted storage policy)
+Enforced in the database (`evidence owner read` and `evidence_workspace_read` on `storage.objects`, and `mon_can_read`), not by any web page:
+- **You**, with your own account (your own folder).
+- **The Owner and any Admin of the workspace the session was recorded in, if they have monitoring access** (the workspace Owner grants it; membership rows that predate the
+  setting keep access for their existing Owners and Admins), and **only while you are a current member of that workspace**.
+- **Nobody else**: not other members (Collaborators), not other workspaces, organisations or tenants, not anonymous visitors. Peers cannot read your image rows either.
+- **Infrastructure:** people with administrator access to the project's database or Storage console (or its service credentials) can read everything; no policy limits them.
+**Switching the web viewer off does not remove this access.** The hosted web app's screenshot viewer is disabled by configuration (`features.screenshots = false`). That is a
+display setting. The policy still allows the readers above to fetch images through the project's API with their own sign-in, and the viewer can be enabled later. Turning
+screenshots off on the device stops new captures; it does not delete images that were already uploaded.
 
 ## Retention: what is actually enforced
 - **On the device:** a session's images are deleted after confirmed upload; unlisted or damaged files move to
   `quarantine/`; the local evidence cap (`collect.max-store-mb`, default 256) stops further captures with a visible error.
   Nothing deletes existing evidence in this task.
 - **On the server: nothing.** There is no lifecycle rule, scheduled deletion or per-workspace retention period; images
-  stay until someone deletes them. A per-workspace retention policy needs the Phase 3 role model and a server-side job
-  and is **not implemented**. Retention, consent and local-law review remain an unresolved prerequisite.
+  stay until someone deletes them. A per-workspace retention policy needs a server-side job and is **not implemented** (the Phase 3 role model now exists). Retention, consent and local-law review remain an unresolved prerequisite.
 
 ## Not implemented / not verified
 Wayland capture through the desktop portal; macOS Screen Recording permission detection; Windows; multi-display capture

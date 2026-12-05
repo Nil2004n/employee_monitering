@@ -491,6 +491,7 @@ public final class AgentDaemon implements AutoCloseable {
         data.put("analysis", analysis.status());
         Map<String, Object> act = new LinkedHashMap<>(activity.status());
         act.put("screenshotsEnabled", ctx.screenshots().allowed());
+        act.put("screenshotsRenewal", ctx.screenshots().renewalRequired());
         data.put("activity", act);
         try {
             String lr = ctx.evidence().readLastRating();

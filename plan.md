@@ -120,6 +120,8 @@ at clock-in; do not treat it as a secret join credential without a decision.
 
 > **Phase 3 status (2026-12-03):** 3a to 3d are implemented and verified **locally** (synthetic data); hosted verification is drafted (`supabase/PHASE3_HOSTED_VERIFICATION_DRAFTS.md`) and **pending approval**, after the Phase 3a packet (revision 2a, steps A to E). Git/PR verification is Phase 5, project administration Phase 4; neither is started.
 
+> **Proposal (not started):** optional in-session upload of session events only: `supabase/IN_SESSION_UPLOAD_PROPOSAL.md`.
+
 ### 3a Workspace hub
 - **Goal:** managers and employees sign in on the web and share a workspace.
 - **Deliverables:** web login (email and password, same Supabase Auth users as the agent); two roles

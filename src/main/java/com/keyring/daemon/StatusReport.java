@@ -100,6 +100,7 @@ public final class StatusReport {
         m.put("appsEnabled", ctx.apps().allowed());
         m.put("domainsEnabled", ctx.domains().allowed());
         m.put("screenshotsEnabled", ctx.screenshots().allowed());
+        m.put("screenshotsRenewal", ctx.screenshots().renewalRequired());
         evidence(ctx, s, m);
         uploads(ctx, s, m);
         return m;
@@ -298,6 +299,10 @@ public final class StatusReport {
 
     /** Just the work-activity part of the status (for "keyring activity" and "keyring apps"). */
     @SuppressWarnings("unchecked")
+    /** Shown instead of a bare "OFF" when an opt-in exists for older screenshot wording: it is not honoured, so nothing is captured. */
+    static final String RENEWAL_TEXT = "OFF - renewed acknowledgment required: your earlier opt-in was given for older wording and is NOT honoured; "
+            + "nothing is captured (read the current text and acknowledge it: keyring screenshots on)";
+
     public static String renderActivity(Map<String, Object> m) {
         StringBuilder out = new StringBuilder();
         boolean idleOn = Boolean.TRUE.equals(m.get("activityEnabled"));
@@ -305,6 +310,9 @@ public final class StatusReport {
         if (!(m.get("activity") instanceof Map<?, ?> raw)) {
             line(out, "activity monitoring", idleOn ? "ON, but the agent is not running" : "OFF (enable: keyring activity on)");
             line(out, "application monitoring", appsOn ? "ON, but the agent is not running" : "OFF (enable: keyring apps on)");
+            line(out, "browser domain monitoring", Boolean.TRUE.equals(m.get("domainsEnabled")) ? "ON, but the agent is not running" : "OFF (enable: keyring domains on)");
+            line(out, "screenshots", Boolean.TRUE.equals(m.get("screenshotsEnabled")) ? "ON, but the agent is not running"
+                    : Boolean.TRUE.equals(m.get("screenshotsRenewal")) ? RENEWAL_TEXT : "OFF (enable: keyring screenshots on)");
             return out.toString();
         }
         Map<String, Object> a = (Map<String, Object>) raw;
@@ -330,7 +338,8 @@ public final class StatusReport {
         } else {
             line(out, "browser domain monitoring", "OFF (enable: keyring domains on)");
         }
-        line(out, "screenshots", (Boolean.TRUE.equals(m.get("screenshotsEnabled")) ? "ON" : "OFF (enable: keyring screenshots on)")
+        line(out, "screenshots", (Boolean.TRUE.equals(m.get("screenshotsEnabled")) ? "ON"
+                : Boolean.TRUE.equals(m.get("screenshotsRenewal")) ? RENEWAL_TEXT : "OFF (enable: keyring screenshots on)")
                 + (m.get("screenshotState") == null ? "" : " - capture " + m.get("screenshotState")
                 + (m.get("screenshotDetail") == null ? "" : ": " + m.get("screenshotDetail"))));
         line(out, "windows", a.get("windowsFinalized") + " stored, " + a.get("droppedWindows") + " dropped"
