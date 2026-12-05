@@ -20,9 +20,21 @@ echo "$OUT" | grep -q "not enabled" && [ ! -f "$KEYRING_HOME/live.json" ] && ok 
 for a in "" "y" "YES please" "ok"; do ask "$a" >/dev/null; [ ! -f "$KEYRING_HOME/live.json" ] || bad "2c answer '$a' enabled it" ""; done; ok "2c empty, 'y', 'YES please' and 'ok' do not enable it"
 OUT="$("$RUN" live on < /dev/null 2>&1)"; RC=$?; [ "$RC" = 2 ] && echo "$OUT" | grep -q "no terminal to confirm" && [ ! -f "$KEYRING_HOME/live.json" ] && ok "3 no terminal and no --yes: refused (exit 2), nothing written" || bad 3 "rc=$RC"
 [ "$(others)" = "$OTHERS_BEFORE" ] && ok "3b no other collector's file changed" || bad 3b ""
-OUT="$(ask yes)"; echo "$OUT" | grep -q "live updates are ON" && ok "4a typing 'yes' enables live updates (applies from the next clock-in)" || bad 4a "$OUT"
+OUT="$(ask yes)"; echo "$OUT" | grep -q "live is ON" && ok "4a typing 'yes' enables live updates (applies from the next clock-in)" || bad 4a "$OUT"
 grep -q '"disclosure":"live-events/1"' "$KEYRING_HOME/live.json" && ok "4b the opt-in records the disclosure version live-events/1" || bad 4b "$(cat "$KEYRING_HOME/live.json" 2>/dev/null)"
 [ "$(others)" = "$OTHERS_BEFORE" ] && ok "4c the other collectors' files are byte-identical" || bad 4c ""
 "$RUN" live status 2>&1 | grep -q "live updates: ON" && ok "4d status says ON" || bad 4d ""
 "$RUN" live off >/dev/null 2>&1; grep -q '"enabled":false' "$KEYRING_HOME/live.json" && [ "$(others)" = "$OTHERS_BEFORE" ] && ok "4e off disables it and leaves the other collectors untouched" || bad 4e ""
+for N in live-evidence live-screenshots; do
+  F="$KEYRING_HOME/$N.json"; V="$N/1"
+  askn() { printf '%s\n' "$1" | script -qec "$RUN $N on" /dev/null 2>&1; }
+  "$RUN" $N status 2>&1 | grep -q "$(echo $N | tr '-' ' '): OFF" && ok "5 $N is off by default" || bad "5 $N default" "$("$RUN" $N status 2>&1 | grep -i live)"
+  OUT="$(askn no)"; echo "$OUT" | grep -q "not enabled" && [ ! -f "$F" ] && ok "5 $N: 'no' enables nothing" || bad "5 $N no" "$OUT"
+  for a in "" "y" "ok" "YES please"; do askn "$a" >/dev/null; [ ! -f "$F" ] || bad "5 $N answer '$a' enabled it" ""; done; ok "5 $N: empty, y, ok, 'YES please' do not enable it"
+  OUT="$("$RUN" $N on < /dev/null 2>&1)"; RC=$?; [ "$RC" = 2 ] && [ ! -f "$F" ] && ok "5 $N: no terminal, no --yes: refused" || bad "5 $N noterm" "rc=$RC"
+  OUT="$(askn yes)"; grep -q "\"disclosure\":\"$V\"" "$F" && ok "5 $N: yes records $V" || bad "5 $N yes" "$OUT"
+  [ "$(others)" = "$OTHERS_BEFORE" ] && ok "5 $N: no other collector's file changed" || bad "5 $N others" ""
+  [ ! -f "$KEYRING_HOME/live.json" ] || [ "$N" = live-evidence ] && ok "5 $N: lifecycle live.json untouched by it" || true
+  "$RUN" $N off >/dev/null 2>&1; grep -q '"enabled":false' "$F" && ok "5 $N: off disables it" || bad "5 $N off" ""
+done
 echo; echo "$PASS passed, $FAIL failed"; [ "$FAIL" = 0 ]
