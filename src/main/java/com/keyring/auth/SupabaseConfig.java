@@ -139,7 +139,9 @@ public final class SupabaseConfig {
                 String.valueOf(trim(props.getProperty("auth.persist-tokens"))));
         int sampleSec = intProp(props, p, "collect.interval-sec", 5, 1, 3600);
         int shotSec = intProp(props, p, "screenshot.interval-sec", 300, 10, 86400);
-        int display = intProp(props, p, "screenshot.display", 0, 0, 32);
+        String displayRaw = trim(props.getProperty("screenshot.display"));
+        // Default and "auto": the PRIMARY display, detected at every capture (-1). A number selects one display explicitly.
+        int display = displayRaw == null || displayRaw.isEmpty() || displayRaw.equalsIgnoreCase("auto") ? -1 : intProp(props, p, "screenshot.display", 0, 0, 32);
         float quality = 0.7f;
         String qRaw = trim(props.getProperty("screenshot.quality"));
         if (qRaw != null && !qRaw.isEmpty()) {
@@ -298,7 +300,7 @@ public final class SupabaseConfig {
     public int sampleSec() { return sampleSec; }
     /** Screenshot interval, seconds of RUNNING time (default 300). */
     public int shotSec() { return shotSec; }
-    /** Selected display index (default 0). */
+    /** Selected display index; -1 (the default) means automatic: the primary display, detected at every capture. */
     public int displayIndex() { return displayIndex; }
     /** JPEG quality in (0,1] (default 0.7). */
     public float shotQuality() { return shotQuality; }

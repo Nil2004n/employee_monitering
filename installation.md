@@ -31,7 +31,8 @@ keyring monitor on                # system-log monitoring
 keyring activity on               # idle time
 keyring apps on                   # which application is in the foreground
 keyring domains on                # browser domains (needs the extension, section 2)
-keyring screenshots on            # one display; the first capture is one interval after clock-in
+keyring screenshots on            # the primary display, detected automatically; the first capture is one interval after clock-in
+keyring screenshots display auto|N  # auto (default) = primary display; N = one display you choose (then capture pauses if it disappears)
 ```
 Changing the approved lists or the screenshot interval changes what you consent to, so the agent asks again (`make consents`). Check any of them with `keyring status` or `keyring <name> status`; turn off with `keyring <name> off`.
 
@@ -92,6 +93,7 @@ sh scripts/test-live-consent.sh    # consent prompts through a real terminal
 Tests use synthetic accounts and data on a separate port (8795), never your profile or the hosted project.
 
 ## 6. Troubleshooting
+* **"capture paused: selected display N is not present":** an old explicit selection (for example from the window's Display field) no longer exists. Run `keyring screenshots display auto` (the default: one display, the primary, detected at every capture) and accept the screenshot text again (`keyring screenshots on`).
 * **No screenshot in a session:** the session ended before the first capture was due, screenshots are off or need renewed consent (`keyring screenshots status`), or images wait to upload after clock-out. The page says which.
 * **Rating "insufficient data":** the apps you used are not on both the approved list and the policy (`OTHER` is not categorised).
 * **Domains "not recording":** the extension is not loaded (re-check section 2), `keyring domains on` was not accepted, or no session is running.

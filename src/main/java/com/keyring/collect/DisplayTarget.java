@@ -26,6 +26,27 @@ public final class DisplayTarget {
         this.index = read(file, def);
     }
 
+    /** True when no display was selected explicitly: the primary display is detected at every capture. */
+    public boolean isAuto() {
+        return get() < 0;
+    }
+
+    /** Back to automatic detection. */
+    public void setAuto() throws IOException {
+        Properties props = new Properties();
+        if (Files.isRegularFile(file)) {
+            try (var in = Files.newInputStream(file)) {
+                props.load(in);
+            }
+        }
+        props.setProperty("screenshot.display", "auto");
+        props.remove("screenshot.display.signature");
+        var out = new java.io.ByteArrayOutputStream();
+        props.store(out, "keyring collector target (owner-only)");
+        com.keyring.util.Durable.write(file, out.toByteArray());
+        this.index = -1;
+    }
+
     /** Re-read each time so a running collector sees a changed selection. */
     public int get() {
         index = read(file, index);
@@ -84,16 +105,22 @@ public final class DisplayTarget {
     private static int read(Path file, int def) {
         try {
             if (!Files.isRegularFile(file)) {
-                return Math.max(0, def);
+                return Math.max(-1, def);
             }
             Properties props = new Properties();
             try (var in = Files.newInputStream(file)) {
                 props.load(in);
             }
-            return Math.max(0, Integer.parseInt(
-                    props.getProperty("screenshot.display", String.valueOf(def)).trim()));
+            String v = props.getProperty("screenshot.display");
+            if (v == null) {
+                return Math.max(-1, def);
+            }
+            if (v.trim().equalsIgnoreCase("auto")) {
+                return -1;
+            }
+            return Math.max(0, Integer.parseInt(v.trim()));
         } catch (Exception e) {
-            return Math.max(0, def);
+            return Math.max(-1, def);
         }
     }
 }

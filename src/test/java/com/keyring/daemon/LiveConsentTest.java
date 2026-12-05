@@ -68,7 +68,7 @@ class LiveConsentTest {
             String version = String.valueOf(c.call("live-disclosure").data().get("version"));
             assertEquals("live-events/1", version);
             assertEquals(2, c.call("live-set", Map.of("enabled", true)).code(), "needs the disclosure");
-            assertEquals(2, c.call("live-set", Map.of("enabled", true, "disclosure", "screenshots/3:interval=300:blur=0")).code(), "another feature's acknowledgment does not count");
+            assertEquals(2, c.call("live-set", Map.of("enabled", true, "disclosure", "screenshots/4:interval=300:blur=0:display=chosen")).code(), "another feature's acknowledgment does not count");
             assertEquals(2, c.call("live-set", Map.of("enabled", true, "disclosure", "live-events/0")).code());
             assertFalse(Files.exists(profile.resolve("live.json")), "refused requests change nothing");
             assertTrue(c.call("live-set", Map.of("enabled", true, "disclosure", version)).ok());

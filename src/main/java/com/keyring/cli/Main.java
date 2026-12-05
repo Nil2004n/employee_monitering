@@ -366,8 +366,37 @@ public final class Main {
                 System.out.println(lev || lsh || live ? noun + " is OFF." : noun + " monitoring is OFF.");
                 return 0;
             }
+            case "display": {
+                if (!shots) {
+                    System.err.println("usage: keyring " + noun + " [status|on [--yes]|off]");
+                    return 2;
+                }
+                String which = args.length >= 3 ? args[2] : "";
+                if (!which.equals("auto") && !which.matches("\\d{1,2}")) {
+                    System.err.println("usage: keyring screenshots display auto|N   (auto: the primary display, detected at every capture; N: one display you choose)");
+                    return 2;
+                }
+                if (running) {
+                    Map<String, Object> request = new LinkedHashMap<>();
+                    if (which.equals("auto")) {
+                        request.put("mode", "auto");
+                    } else {
+                        request.put("index", Integer.parseInt(which));
+                    }
+                    return print(client.call("set-display", request));
+                }
+                com.keyring.collect.DisplayTarget target = com.keyring.collect.Collectors.displayTarget(ctx);
+                if (which.equals("auto")) {
+                    target.setAuto();
+                } else {
+                    target.set(Integer.parseInt(which));
+                }
+                System.out.println("display target: " + (which.equals("auto") ? "automatic (the primary display, detected at every capture)" : "display " + which)
+                        + ". Changing it changes what you consent to: acknowledge the screenshot text again (keyring screenshots on).");
+                return 0;
+            }
             default:
-                System.err.println("usage: keyring " + noun + " [status|on [--yes]|off]");
+                System.err.println("usage: keyring " + noun + " [status|on [--yes]|off]" + (shots ? " | display auto|N" : ""));
                 return 2;
         }
     }
@@ -855,6 +884,7 @@ public final class Main {
         System.out.println("  activity [on|off|status]   idle time and input recency (off until you enable it)");
         System.out.println("  apps [on|off|status]       foreground application usage (off until you enable it)");
         System.out.println("  screenshots [on|off|status] screen images of one display (off until you enable it)");
+        System.out.println("  screenshots display auto|N  auto (default): the primary display, detected at every capture; N: one display you choose");
         System.out.println("  domains [on|off|status]    browser domains via the Chromium extension (off until you enable it)");
         System.out.println("  live [on|off|status]       send start/break/resume/finish while a session runs, not after (off until you enable it)");
         System.out.println("  live-evidence [on|off|status]     send the evidence you enabled in one-minute batches while a session runs (off until you enable it)");

@@ -37,7 +37,7 @@ public final class Collectors {
         float quality = config == null ? 0.7f : config.shotQuality();
         long maxBytes = config == null ? 256L * 1024L * 1024L : config.maxStoreBytes();
         DisplayTarget target = new DisplayTarget(ctx.store(),
-                config == null ? 0 : config.displayIndex());
+                config == null ? -1 : config.displayIndex());
         CollectorEngine.Options options = new CollectorEngine.Options(
                 sampleSec, shotSec,
                 () -> displayOverride != null ? displayOverride : target.get(),
@@ -74,6 +74,6 @@ public final class Collectors {
 
     public static DisplayTarget displayTarget(AppContext ctx) throws IOException {
         return new DisplayTarget(ctx.store(),
-                ctx.config() == null ? 0 : ctx.config().displayIndex());
+                ctx.config() == null ? -1 : ctx.config().displayIndex());
     }
 }

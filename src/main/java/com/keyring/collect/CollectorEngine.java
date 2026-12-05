@@ -467,18 +467,37 @@ public final class CollectorEngine {
             shot(ShotState.FAILED, "display probe failed: " + e.getMessage());
             return;
         }
-        if (displayIndex < 0 || displayIndex >= displays.size()) {
-            // The selected display is gone. Never fall back to another one: pause and say so.
-            shot(ShotState.PAUSED, "selected display " + displayIndex + " is not present (have " + displays.size()
-                    + "); no other display is captured instead; select a display again");
-            return;
-        }
-        ScreenshotProvider.Display chosen = displays.get(displayIndex);
-        String pinned = options.pin() == null ? null : options.pin().signature();
-        if (pinned != null && !pinned.equals(chosen.signature())) {
-            shot(ShotState.PAUSED, "display " + displayIndex + " is no longer the one you selected (was " + pinned
-                    + ", now " + chosen.signature() + "); capture is paused until it matches or you select again");
-            return;
+        boolean auto = displayIndex < 0;
+        ScreenshotProvider.Display chosen;
+        String pinned = null;
+        if (auto) {
+            // Automatic: exactly ONE display, the primary one, detected now (never several, never pinned: if the primary changes, the new primary is the one display captured).
+            if (displays.isEmpty()) {
+                shot(ShotState.PAUSED, "no display detected; nothing is captured");
+                return;
+            }
+            chosen = displays.get(0);
+            for (ScreenshotProvider.Display d : displays) {
+                if (d.primary()) {
+                    chosen = d;
+                    break;
+                }
+            }
+            displayIndex = chosen.index();
+        } else {
+            if (displayIndex >= displays.size()) {
+                // The selected display is gone. Never fall back to another one: pause and say so.
+                shot(ShotState.PAUSED, "selected display " + displayIndex + " is not present (have " + displays.size()
+                        + "); no other display is captured instead; select a display again, or use automatic detection (keyring screenshots display auto)");
+                return;
+            }
+            chosen = displays.get(displayIndex);
+            pinned = options.pin() == null ? null : options.pin().signature();
+            if (pinned != null && !pinned.equals(chosen.signature())) {
+                shot(ShotState.PAUSED, "display " + displayIndex + " is no longer the one you selected (was " + pinned
+                        + ", now " + chosen.signature() + "); capture is paused until it matches or you select again");
+                return;
+            }
         }
         ScreenshotProvider.Capture capture;
         try {
@@ -524,14 +543,14 @@ public final class CollectorEngine {
                 lastError = "capture discarded: session changed during capture";
                 return;
             }
-            if (pinned == null && options.pin() != null) {
+            if (!auto && pinned == null && options.pin() != null) {
                 try {
                     options.pin().pin(chosen.signature()); // the first capture after a selection pins it
                 } catch (IOException e) {
                     lastError = "cannot remember the selected display: " + e.getMessage();
                 }
             }
-            shot(ShotState.OK, "captured display " + displayIndex + " (" + chosen.signature() + ")");
+            shot(ShotState.OK, "captured display " + displayIndex + (auto ? " (automatic: primary display, " : " (") + chosen.signature() + ")");
         } catch (IOException e) {
             shot(ShotState.FAILED, "cannot store capture: " + e.getMessage());
         }

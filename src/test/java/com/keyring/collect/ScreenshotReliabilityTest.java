@@ -64,6 +64,95 @@ class ScreenshotReliabilityTest {
 
     }
 
+    // ---- automatic display detection: exactly ONE display, the primary one, detected at every capture
+
+    private void autoRig(Path dir) throws Exception {
+        rig(dir);
+        index.set(-1);   // what the target reports for "auto"
+    }
+
+    @Test
+    void autoCapturesThePrimaryDisplayWithoutAnySelection(@TempDir Path dir) throws Exception {
+        autoRig(dir);
+        String sid = clockIn();
+        probeWith(D0, D1);
+        tick();
+        assertEquals(CollectorEngine.ShotState.OK, engine.shotState(), engine.shotDetail());
+        assertEquals(1, shots.captures);
+        assertEquals("display-0", evidence.allShots(sid).get(0).displayId(), "the primary display");
+        assertTrue(engine.shotDetail().contains("automatic"));
+        assertNull(target.signature(), "automatic mode pins nothing");
+        engine.stop();
+    }
+
+    @Test
+    void autoFollowsThePrimaryDisplayAndStillCapturesOnlyOne(@TempDir Path dir) throws Exception {
+        autoRig(dir);
+        String sid = clockIn();
+        ScreenshotProvider.Display p0 = new ScreenshotProvider.Display("display-0", 0, 800, 600, false, 0, 0);
+        ScreenshotProvider.Display p1 = new ScreenshotProvider.Display("display-1", 1, 1024, 768, true, 800, 0);
+        probeWith(p0, p1);                      // the primary is the SECOND device
+        tick();
+        tick();
+        assertEquals(2, shots.captures, "one image per interval, never one per display");
+        assertTrue(evidence.allShots(sid).stream().allMatch(x -> x.displayId().equals("display-1")));
+        probeWith(D0, D1);                      // the layout changed: display-0 is primary now
+        tick();
+        assertEquals("display-0", evidence.allShots(sid).get(2).displayId());
+        assertEquals(3, shots.captures);
+        engine.stop();
+    }
+
+    @Test
+    void autoWithNoPrimaryFlagUsesTheFirstDisplayAndWithNoDisplayPausesHonestly(@TempDir Path dir) throws Exception {
+        autoRig(dir);
+        clockIn();
+        probeWith(new ScreenshotProvider.Display("display-0", 0, 800, 600, false, 0, 0), new ScreenshotProvider.Display("display-1", 1, 800, 600, false, 800, 0));
+        tick();
+        assertEquals(CollectorEngine.ShotState.OK, engine.shotState());
+        probeWith();                            // nothing detected
+        tick();
+        assertEquals(CollectorEngine.ShotState.PAUSED, engine.shotState());
+        assertTrue(engine.shotDetail().contains("no display detected"));
+        assertEquals(1, shots.captures, "nothing was captured without a display");
+        engine.stop();
+    }
+
+    @Test
+    void anExplicitSelectionStaysStrictAndNowPointsToAutomaticDetection(@TempDir Path dir) throws Exception {
+        rig(dir);
+        clockIn();
+        probeWith(D0);
+        index.set(11);                          // the stale selection that used to stop capture for good
+        tick();
+        assertEquals(CollectorEngine.ShotState.PAUSED, engine.shotState());
+        assertTrue(engine.shotDetail().contains("no other display is captured instead") && engine.shotDetail().contains("keyring screenshots display auto"));
+        assertEquals(0, shots.captures);
+        index.set(-1);                          // switching to automatic fixes it at the next capture
+        tick();
+        assertEquals(CollectorEngine.ShotState.OK, engine.shotState());
+        assertEquals(1, shots.captures);
+        engine.stop();
+    }
+
+    @Test
+    void theDisplayTargetKnowsAutoAndKeepsExplicitNumbers(@TempDir Path dir) throws Exception {
+        Path f = dir.resolve("collector.properties");
+        assertTrue(new DisplayTarget(f, -1).isAuto(), "no file and an automatic default: auto");
+        assertEquals(0, new DisplayTarget(f, 0).get());
+        DisplayTarget t = new DisplayTarget(f, -1);
+        t.set(2);
+        assertEquals(2, new DisplayTarget(f, -1).get());
+        assertFalse(new DisplayTarget(f, -1).isAuto());
+        t.setAuto();
+        assertTrue(new DisplayTarget(f, 0).isAuto(), "a stored auto beats the default");
+        assertNull(t.signature());
+        java.nio.file.Files.writeString(f, "screenshot.display=11\n");
+        assertEquals(11, new DisplayTarget(f, -1).get());
+        java.nio.file.Files.writeString(f, "screenshot.display=garbage\n");
+        assertTrue(new DisplayTarget(f, -1).isAuto(), "an unreadable value falls back to the default");
+    }
+
     @Test
     void capturePausesWhenTheSelectedDisplayDisappearsAndNeverUsesAnother(@TempDir Path dir) throws Exception {
         rig(dir);

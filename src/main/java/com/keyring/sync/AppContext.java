@@ -159,9 +159,16 @@ public final class AppContext {
 
     /** The employee's separate choice about screenshots (off until explicitly enabled). */
     public synchronized com.keyring.activity.ActivitySettings screenshots() {
-        if (screenshots == null) {
-            screenshots = com.keyring.activity.ActivitySettings.screenshots(store.dir(),
-                    config == null ? 300 : config.shotSec(), config == null ? 0 : config.blurPx());
+        boolean auto;
+        try {
+            auto = new com.keyring.collect.DisplayTarget(store, config == null ? -1 : config.displayIndex()).isAuto();
+        } catch (java.io.IOException e) {
+            auto = false;
+        }
+        com.keyring.activity.ActivitySettings wanted = com.keyring.activity.ActivitySettings.screenshots(store.dir(),
+                config == null ? 300 : config.shotSec(), config == null ? 0 : config.blurPx(), auto);
+        if (screenshots == null || !screenshots.version().equals(wanted.version())) {
+            screenshots = wanted;   // the display mode is part of what was consented to; it can change at runtime
         }
         return screenshots;
     }

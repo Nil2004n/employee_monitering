@@ -30,7 +30,7 @@ echo "$S" | grep -qi "screenshots: ON" && bad "1b capture must be off" "$S" || o
 ask() { # $1 = text to type at the prompt; prints the CLI output; runs in a pseudo-terminal so the CLI really prompts
   printf '%s\n' "$1" | script -qec "$RUN screenshots on" /dev/null 2>&1; }
 OUT="$(ask no)"
-echo "$OUT" | grep -q "WHO CAN READ THE UPLOADED IMAGES" && echo "$OUT" | grep -q "does NOT remove the" && ok "2a the prompt shows the new text: who can read the images, and that switching the viewer off does not remove that access" || bad "2a text" "$OUT"
+echo "$OUT" | grep -q "WHO CAN READ THE UPLOADED IMAGES" && echo "$OUT" | grep -q "viewer adds no access beyond the policy above" && ok "2a the prompt shows the new text: who can read the images, and that the viewer is on and adds no access of its own" || bad "2a text" "$OUT"
 echo "$OUT" | grep -q "not enabled" && ok "2b answering 'no' says 'not enabled'" || bad "2b" "$OUT"
 [ "$(sum)" = "$BEFORE" ] && ok "2c after 'no': screenshots.json and every other collector file are byte-identical" || bad "2c a file changed after 'no'" "$(sum)"
 for a in "" "y" "YES please" "yes!" "ok"; do OUT="$(ask "$a")"; [ "$(sum)" = "$BEFORE" ] || bad "2d answer '$a' changed a file" "$(sum)"; done; ok "2d empty, 'y', 'YES please', 'yes!' and 'ok' are not acknowledgment: nothing changed"
@@ -40,7 +40,7 @@ OUT="$("$RUN" screenshots on < /dev/null 2>&1)"; RC=$?
 
 OUT="$(ask yes)"
 echo "$OUT" | grep -q "screenshots monitoring is ON" && ok "4a typing 'yes' to the NEW text turns screenshots on" || bad "4a" "$OUT"
-grep -q '"disclosure":"screenshots/3:' "$KEYRING_HOME/screenshots.json" && ok "4b the stored opt-in now records the NEW disclosure version (screenshots/3)" || bad "4b" "$(cat "$KEYRING_HOME/screenshots.json")"
+grep -q '"disclosure":"screenshots/4:' "$KEYRING_HOME/screenshots.json" && ok "4b the stored opt-in now records the NEW disclosure version (screenshots/3)" || bad "4b" "$(cat "$KEYRING_HOME/screenshots.json")"
 [ "$(othersum)" = "$OTHERS_BEFORE" ] && ok "4c the other collectors' settings files are byte-identical to before" || bad "4c" "$(othersum)"
 "$RUN" screenshots status 2>&1 | grep -q "screenshots: ON" && ok "4d status now says ON" || bad "4d" "$("$RUN" screenshots status 2>&1 | tail -3)"
 "$RUN" screenshots off >/dev/null 2>&1; [ "$(othersum)" = "$OTHERS_BEFORE" ] && ok "4e turning screenshots off leaves the other collectors untouched" || bad "4e" ""

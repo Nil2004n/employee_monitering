@@ -69,8 +69,16 @@ public final class ActivitySettings {
      * {@code screenshots/2} or earlier is NOT honoured: capture stays off until the person acknowledges this text.
      */
     public static ActivitySettings screenshots(Path home, int intervalSec, int blurPx) {
+        return screenshots(home, intervalSec, blurPx, false);
+    }
+
+    /**
+     * Version 4 (this text): the display is either chosen by the person ({@code display=chosen}) or detected automatically ({@code display=auto}: the PRIMARY display, one, re-detected at every
+     * capture), and the text states that the web viewer is available to permitted readers. A change of mode, interval, redaction or text asks again.
+     */
+    public static ActivitySettings screenshots(Path home, int intervalSec, int blurPx, boolean autoDisplay) {
         return new ActivitySettings(home.resolve("screenshots.json"), FEATURE_SCREENSHOTS,
-                "screenshots/3:interval=" + intervalSec + ":blur=" + blurPx);
+                "screenshots/4:interval=" + intervalSec + ":blur=" + blurPx + ":display=" + (autoDisplay ? "auto" : "chosen"));
     }
 
     /**
@@ -137,17 +145,23 @@ public final class ActivitySettings {
                 + "You can turn this off at any time (it stops further live updates; it does not delete what was already sent).\n";
     }
 
+    private static boolean autoDisplay(String label) {
+        return "automatic".equals(label);
+    }
+
     /** What the employee is shown before enabling screenshots. */
     public static String screenshotsDisclosure(int intervalSec, int blurPx, String displayLabel) {
         return "Screenshots capture an IMAGE OF YOUR SCREEN, ONLY while a work session is RUNNING: one every " + intervalSec
-                + " seconds\nof running time, of ONE display that you selected (" + displayLabel + "). Nothing is captured before you\n"
+                + " seconds\nof running time, of ONE display" + (autoDisplay(displayLabel) ? ": the PRIMARY display, detected automatically at every capture (never more than one; a second monitor is\nnot captured)"
+                : " that you selected (" + displayLabel + ")") + ". Nothing is captured before you\n"
                 + "enable this, during breaks, after clock-out, or from any other display.\n\n"
                 + "The image contains whatever is visible on that display, which can include private or sensitive\n"
                 + "content. "
                 + (blurPx > 0 ? "Pixelation is ON (blocks of " + blurPx + " px) and is applied before the image is saved or sent; no\n"
                 + "unpixelated copy is kept. This reduces how readable text is; it does not promise that sensitive content\n"
                 + "is removed." : "Redaction is OFF (screenshot.blur-px=0); the image is stored as captured.") + "\n\n"
-                + "If the selected display disappears or changes, capture PAUSES; it never switches to another display.\n"
+                + (autoDisplay(displayLabel) ? "If your primary display changes, the new primary display is the one captured; if no display can be detected, capture PAUSES.\n"
+                : "If the selected display disappears or changes, capture PAUSES; it never switches to another display.\n")
                 + "A blank frame (screen locked or off) or an unreadable image is discarded. Each image is checksummed.\n\n"
                 + "Images stay encrypted on this computer and upload after clock-out to your KeyRing project's private \"evidence\"\n"
                 + "store. The local copy is deleted only after the server confirmed the upload.\n\n"
@@ -159,9 +173,10 @@ public final class ActivitySettings {
                 + "  - nobody else: not other members of the workspace, not other workspaces or organisations, not visitors;\n"
                 + "  - people with administrator access to the project's database or storage console can also read stored\n"
                 + "    images; no policy limits them.\n"
-                + "The web app's screenshot viewer is currently switched off. That only hides a screen: it does NOT remove the\n"
-                + "access above. Anyone the policy allows can still read the images through the project's API, and the viewer\n"
-                + "can be switched on later. Check who holds the Owner and Admin roles of your workspace before you enable this.\n\n"
+                + "The web app's screenshot viewer is ON: the people listed above can open your images there, one at a time, with their\n"
+                + "own sign-in (the server checks every request). The viewer adds no access beyond the policy above: the same images can be\n"
+                + "read through the project's API by anyone the policy allows.\n"
+                + "Check who holds the Owner and Admin roles of your workspace before you enable this.\n\n"
                 + "KeyRing does not yet delete images from the server on a schedule: no server-side retention period is enforced.\n"
                 + "They are device-reported and editable by you; they are not tamper-proof. You can turn this off at any time\n"
                 + "(that stops new captures; it does not delete images already uploaded).\n";

@@ -153,15 +153,15 @@ public final class MainApp extends Application {
         warnLabel.setStyle("-fx-text-fill: #8a1f1f;");
         recoverBtn = new Button("Acknowledge & resume collection");
         recoverBtn.setOnAction(e -> send("recover", Map.of()));
-        displayField = new TextField("0");
+        displayField = new TextField("auto");
         displayField.setPrefColumnCount(4);
         Button displayApplyBtn = new Button("Apply");
         displayApplyBtn.setOnAction(e -> {
             try {
-                send("set-display", Map.of("index",
-                        Integer.parseInt(displayField.getText().trim())));
+                String typed = displayField.getText().trim();
+                send("set-display", typed.equalsIgnoreCase("auto") ? Map.of("mode", "auto") : Map.of("index", Integer.parseInt(typed)));
             } catch (NumberFormatException ex) {
-                errorLabel.setText("Display must be a number.");
+                errorLabel.setText("Display must be a number or auto.");
             }
         });
 
@@ -413,7 +413,7 @@ public final class MainApp extends Application {
 
         if (!displayLoaded && s.get("displayIndex") instanceof Number selected) {
             displayLoaded = true; // once, so typing is never overwritten
-            displayField.setText(String.valueOf(selected.intValue()));
+            displayField.setText(selected.intValue() < 0 ? "auto" : String.valueOf(selected.intValue()));
         }
         agentLabel.setText(up ? "Agent: running" : "Agent: not running (values may be stale)");
         show(startAgentBtn, !up);

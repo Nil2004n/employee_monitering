@@ -78,9 +78,18 @@ class ConfigTest {
         SupabaseConfig c = SupabaseConfig.fromFile(p);
         assertEquals(5, c.sampleSec());
         assertEquals(300, c.shotSec());
-        assertEquals(0, c.displayIndex());
+        assertEquals(-1, c.displayIndex(), "no selection means automatic detection of the primary display");
         assertEquals(0.7f, c.shotQuality());
         assertEquals(256L * 1024L * 1024L, c.maxStoreBytes());
+    }
+
+    @Test
+    void displayAutoIsTheDefaultAndAnExplicitNumberStillWorks(@TempDir Path dir) throws Exception {
+        String base = "supabase.url=https://demo.supabase.co\nsupabase.anon.key=anon-key\n";
+        assertEquals(-1, SupabaseConfig.fromFile(writeProps(dir, base + "screenshot.display=auto\n")).displayIndex());
+        assertEquals(-1, SupabaseConfig.fromFile(writeProps(dir, base + "screenshot.display=AUTO\n")).displayIndex());
+        assertEquals(-1, SupabaseConfig.fromFile(writeProps(dir, base + "screenshot.display=\n")).displayIndex());
+        assertEquals(1, SupabaseConfig.fromFile(writeProps(dir, base + "screenshot.display=1\n")).displayIndex());
     }
 
     @Test

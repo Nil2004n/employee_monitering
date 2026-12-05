@@ -73,8 +73,8 @@ class ScreenshotRenewalTest {
             assertTrue(t.contains("nobody else: not other members of the workspace, not other workspaces or organisations, not visitors"));
             assertTrue(t.contains("administrator access to the project's database or storage console"), "infrastructure access is not hidden");
             assertTrue(t.contains("storage policy, not by any web page"));
-            assertTrue(t.contains("screenshot viewer is currently switched off. That only hides a screen: it does NOT remove the\naccess above"),
-                    "switching the viewer off is not presented as removing access");
+            assertTrue(t.contains("screenshot viewer is ON") && t.contains("The viewer adds no access beyond the policy above"),
+                    "the viewer is described as on, and as adding no access of its own");
             assertTrue(t.contains("through the project's API"));
             assertTrue(t.contains("no server-side retention period is enforced"), "the retention limit stays");
             assertTrue(t.contains("does not delete images already uploaded"), "turning it off is described honestly");
@@ -86,7 +86,7 @@ class ScreenshotRenewalTest {
         Path p = oldProfile(home);
         Map<String, byte[]> before = snapshot(p, List.of("screenshots.json", "activity.json", "apps.json", "domains.json", "monitoring.json"));
         ActivitySettings shots = ActivitySettings.screenshots(p, 300, 0);
-        assertTrue(shots.version().startsWith("screenshots/3:"), "the disclosure version moved on: " + shots.version());
+        assertTrue(shots.version().startsWith("screenshots/4:"), "the disclosure version moved on: " + shots.version());
         assertNotEquals(OLD_VERSION, shots.version());
         assertFalse(shots.allowed(), "the old opt-in must not allow capture");
         assertTrue(shots.renewalRequired(), "the person is told a renewed acknowledgment is needed");
@@ -159,7 +159,7 @@ class ScreenshotRenewalTest {
             AgentClient.Reply disc = c.call("screenshots-disclosure");
             assertTrue(String.valueOf(disc.data().get("text")).contains("WHO CAN READ THE UPLOADED IMAGES"));
             String version = String.valueOf(disc.data().get("version"));
-            assertTrue(version.startsWith("screenshots/3:"));
+            assertTrue(version.startsWith("screenshots/4:"));
             // a request that does not carry the CURRENT version (no acknowledgment, or the old one) is refused and changes nothing
             assertEquals(2, c.call("screenshots-set", Map.of("enabled", true)).code(), "no acknowledgment");
             assertEquals(2, c.call("screenshots-set", Map.of("enabled", true, "disclosure", OLD_VERSION)).code(), "the old acknowledgment is not accepted");
@@ -182,5 +182,20 @@ class ScreenshotRenewalTest {
     @SuppressWarnings("unchecked")
     private static Map<String, Object> statusData(AgentClient c) throws Exception {
         return (Map<String, Object>) c.call("status").data();
+    }
+
+    @Test
+    void theDisplayModeIsPartOfTheConsentAndTheTextSaysWhatIsCaptured(@org.junit.jupiter.api.io.TempDir java.nio.file.Path home) {
+        ActivitySettings chosen = ActivitySettings.screenshots(home, 60, 0, false), auto = ActivitySettings.screenshots(home, 60, 0, true);
+        assertEquals("screenshots/4:interval=60:blur=0:display=chosen", chosen.version());
+        assertEquals("screenshots/4:interval=60:blur=0:display=auto", auto.version());
+        String t = ActivitySettings.screenshotsDisclosure(60, 0, "automatic");
+        assertTrue(t.contains("PRIMARY display, detected automatically at every capture") && t.contains("never more than one"), "auto text");
+        assertFalse(t.contains("that you selected"));
+        assertTrue(t.contains("the new primary display is the one captured"));
+        String c = ActivitySettings.screenshotsDisclosure(60, 0, "display 1");
+        assertTrue(c.contains("that you selected (display 1)") && c.contains("it never switches to another display"));
+        assertTrue(t.contains("viewer is ON") && !t.contains("switched off"), "the text no longer says the viewer is off");
+        assertTrue(t.contains("WHO CAN READ THE UPLOADED IMAGES"));
     }
 }

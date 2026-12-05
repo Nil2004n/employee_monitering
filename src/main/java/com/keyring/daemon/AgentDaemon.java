@@ -409,8 +409,8 @@ public final class AgentDaemon implements AutoCloseable {
                                 + "and accepted (keyring screenshots on)");
                     }
                     ctx.screenshots().enable(System.currentTimeMillis());
-                    return ok("screenshots are ON for display "
-                            + com.keyring.collect.Collectors.displayTarget(ctx).get()
+                    int shown = com.keyring.collect.Collectors.displayTarget(ctx).get();
+                    return ok("screenshots are ON for " + (shown < 0 ? "the primary display (automatic)" : "display " + shown)
                             + ". They are captured only while a session is running.", Map.of());
                 }
                 ctx.screenshots().disable();
@@ -514,8 +514,13 @@ public final class AgentDaemon implements AutoCloseable {
                 ctx.memberships().clear();
                 return ok("signed out locally. Pending uploads are kept.", Map.of());
             case "set-display": {
+                if ("auto".equals(req.get("index")) || "auto".equals(req.get("mode"))) {
+                    com.keyring.collect.Collectors.displayTarget(ctx).setAuto();
+                    return ok("display target: automatic (the primary display, detected at every capture). If you had accepted the screenshot text for another mode, "
+                            + "it must be acknowledged again (keyring screenshots on).", Map.of());
+                }
                 if (!(req.get("index") instanceof Number n)) {
-                    return fail(2, "display index must be a number");
+                    return fail(2, "display index must be a number, or \"auto\"");
                 }
                 com.keyring.collect.Collectors.displayTarget(ctx).set(n.intValue());
                 return ok("display target: display-" + n.intValue()
@@ -670,7 +675,7 @@ public final class AgentDaemon implements AutoCloseable {
         com.keyring.auth.SupabaseConfig cfg = ctx.config();
         int display = com.keyring.collect.Collectors.displayTarget(ctx).get();
         return com.keyring.activity.ActivitySettings.screenshotsDisclosure(cfg == null ? 300 : cfg.shotSec(),
-                cfg == null ? 0 : cfg.blurPx(), "display " + display);
+                cfg == null ? 0 : cfg.blurPx(), display < 0 ? "automatic" : "display " + display);
     }
 
     static String domainsDisclosure(com.keyring.auth.SupabaseConfig cfg) {
