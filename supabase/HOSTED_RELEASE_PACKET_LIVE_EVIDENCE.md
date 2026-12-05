@@ -1,4 +1,8 @@
-# Hosted release packet: live evidence + live board (FOR REVIEW; NOTHING HERE HAS BEEN APPLIED)
+# Hosted release packet: live evidence + live board
+
+**2026-12-05: `20261214000000_live_evidence.sql` was APPLIED to the hosted project on the owner's explicit approval (hosted migration name `live_evidence`).** Pre-checks passed (project id, prerequisites 20261205/06/07/11 present, migration absent, SHA-256 matched). The applied text equals the committed file except that its first header line ("PREPARED LOCALLY, NOT APPLIED.") was dropped. Read-only verification afterwards: `evidence_batches` exists with RLS on, 3 policies, authenticated INSERT/SELECT/UPDATE only, no anon privileges; trigger `work_sessions_keep_final` present; `mon_minutes`, `mon_batches_supported`, `mon_telemetry`, `mon_screenshot_ref` executable by authenticated, not by anon; Storage policies unchanged; 0 batch rows. Security advisors: no new finding beyond the existing "authenticated can execute SECURITY DEFINER" class that every `mon_*` function already has (authorization is inside each function). **Still pending and separately gated: `20261213` (live board), the web deploy, the agent rollout, the synthetic pilot (section 4), and every hosted behavioural check.** A class code was enabled at the time (unrelated to this migration; not touched).
+
+(Original text follows.)
 
 Project: `peicgddznzeumuftieok`. Every step below needs separate written approval. This packet is local evidence only: **release candidate tested locally; hosted verification pending**.
 
