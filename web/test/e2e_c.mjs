@@ -18,7 +18,7 @@ try {
   check("S2 the 2 screenshots with a missing or different binding are not shown and the page says so", await p.eval(`${q("shots-excluded")}.textContent.includes('2 screenshots were not shown') && ${q("shots-excluded")}.textContent.includes('not a decision')`));
   check("S3 no storage path, file name or employee identifier appears anywhere on the page", await p.eval(`!/\\.png|d2\\/|00000000-0000-4000-8000-0000000000d2/.test(document.getElementById('app').innerHTML.replace(/data-id="[^"]*"/g, ''))`));
   await p.eval(`${qa("view-shot")}[0].click()`);
-  check("S4 viewing an image fetches it with the user's own sign-in and shows it with a text alternative", await p.waitFor(`!!${q("viewer-image")} && ${q("viewer-image")}.complete && ${q("viewer-image")}.naturalWidth===320`) && await p.eval(`${q("viewer-image")}.alt.includes('Synthetic screenshot captured at') && ${q("viewer-image")}.src.startsWith('data:image/png')`));
+  check("S4 viewing an image fetches it with the user's own sign-in and shows it with a text alternative", await p.waitFor(`!!${q("viewer-image")} && ${q("viewer-image")}.complete && ${q("viewer-image")}.naturalWidth===320`) && await p.eval(`${q("viewer-image")}.alt.includes('Screenshot captured at') && ${q("viewer-image")}.src.startsWith('data:image/png')`));
   await p.eval(`${q("viewer")}.scrollIntoView()`); await p.shot(SHOTS, "c1-screenshot-viewer");
   await p.eval(`${q("viewer-close")}.click()`);
   check("S5 closing the viewer removes the image from the page", await p.eval(`!${q("viewer-image")}`));
