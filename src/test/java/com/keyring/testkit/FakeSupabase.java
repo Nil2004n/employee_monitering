@@ -42,6 +42,9 @@ public final class FakeSupabase implements AutoCloseable {
     public final Map<String, String> activityWindows = new LinkedHashMap<>();
     public final Map<String, String> activityRatings = new LinkedHashMap<>();
     public final Map<String, String> shotMeta = new LinkedHashMap<>();
+    public final Map<String, String> batches = new LinkedHashMap<>();
+    /** Simulates a schema without migration 20261214: the probe function is missing (HTTP 404). */
+    public boolean batchesUnsupported = false;
     public final Map<String, byte[]> objects = new LinkedHashMap<>();
     /** Every request the fake receives (any path), so tests can prove that a feature that is off sends nothing at all. */
     public volatile int requestCount = 0;
@@ -147,6 +150,17 @@ public final class FakeSupabase implements AutoCloseable {
                 } else if (path.equals("/rest/v1/analysis_findings")) {
                     requireAuth(exchange);
                     writeResult(exchange, analysisFindings, false);
+                } else if (path.equals("/rest/v1/evidence_batches")) {
+                    requireAuth(exchange);
+                    writeResult(exchange, batches, false);
+                } else if (path.equals("/rest/v1/rpc/mon_batches_supported")) {
+                    requireAuth(exchange);
+                    exchange.getRequestBody().readAllBytes();
+                    if (batchesUnsupported) {
+                        send(exchange, 404, "{\"code\":\"PGRST202\",\"message\":\"function not found\"}");
+                    } else {
+                        send(exchange, 200, "1");
+                    }
                 } else if (path.equals("/rest/v1/observations")) {
                     requireAuth(exchange);
                     writeResult(exchange, observations, false);

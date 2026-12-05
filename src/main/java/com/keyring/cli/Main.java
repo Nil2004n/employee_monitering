@@ -187,6 +187,12 @@ public final class Main {
                 case "live": {
                     return activity(ctx, client, args, "live", "live-disclosure", "live-set");
                 }
+                case "live-evidence": {
+                    return activity(ctx, client, args, "live-evidence", "live-evidence-disclosure", "live-evidence-set");
+                }
+                case "live-screenshots": {
+                    return activity(ctx, client, args, "live-screenshots", "live-screenshots-disclosure", "live-screenshots-set");
+                }
                 case "domains": {
                     return activity(ctx, client, args, "domains", "domains-disclosure", "domains-set");
                 }
@@ -303,6 +309,10 @@ public final class Main {
         boolean domains = noun.equals("domains");
         boolean shots = noun.equals("screenshots");
         boolean live = noun.equals("live");
+        boolean lev = noun.equals("live-evidence");
+        boolean lsh = noun.equals("live-screenshots");
+        com.keyring.activity.ActivitySettings chosen = lev ? ctx.liveEvidence() : lsh ? ctx.liveScreenshots() : live ? ctx.live() : shots ? ctx.screenshots()
+                : domains ? ctx.domains() : apps ? ctx.apps() : ctx.activity();
         boolean running = client.isRunning();
         switch (sub) {
             case "status": {
@@ -311,6 +321,8 @@ public final class Main {
             }
             case "on": {
                 String text = running ? String.valueOf(client.call(disclosureCmd).data().get("text"))
+                        : lev ? com.keyring.activity.ActivitySettings.liveEvidenceDisclosure()
+                        : lsh ? com.keyring.activity.ActivitySettings.liveScreenshotsDisclosure()
                         : live ? com.keyring.activity.ActivitySettings.liveDisclosure()
                         : shots ? com.keyring.daemon.AgentDaemon.screenshotsDisclosureFor(ctx)
                         : domains ? com.keyring.daemon.AgentDaemon.domainsDisclosureFor(ctx.config())
@@ -324,8 +336,8 @@ public final class Main {
                                 + "run: keyring " + noun + " on --yes");
                         return 2;
                     }
-                    String answer = console.readLine("Type 'yes' to enable " + (live ? "live update" : shots ? "screenshot" : domains ? "browser domain" : apps ? "application" : "activity")
-                            + (live ? "s: " : " monitoring: "));
+                    String answer = console.readLine("Type 'yes' to enable " + (lev ? "live evidence" : lsh ? "live screenshots" : live ? "live update" : shots ? "screenshot" : domains ? "browser domain" : apps ? "application" : "activity")
+                            + (live ? "s: " : (lev || lsh) ? ": " : " monitoring: "));
                     if (answer == null || !answer.trim().equalsIgnoreCase("yes")) {
                         System.out.println("not enabled.");
                         return 0;
@@ -334,12 +346,12 @@ public final class Main {
                 if (running) {
                     Map<String, Object> request = new LinkedHashMap<>();
                     request.put("enabled", true);
-                    request.put("disclosure", live ? ctx.live().version() : shots ? ctx.screenshots().version() : domains ? ctx.domains().version() : apps ? ctx.apps().version()
+                    request.put("disclosure", (lev || lsh || live) ? chosen.version() : shots ? ctx.screenshots().version() : domains ? ctx.domains().version() : apps ? ctx.apps().version()
                             : com.keyring.activity.ActivitySettings.DISCLOSURE_VERSION);
                     return print(client.call(setCmd, request));
                 }
-                (live ? ctx.live() : shots ? ctx.screenshots() : domains ? ctx.domains() : apps ? ctx.apps() : ctx.activity()).enable(System.currentTimeMillis());
-                System.out.println(live ? "live updates are ON. They apply from your next clock-in, once the agent runs (keyring start)."
+                chosen.enable(System.currentTimeMillis());
+                System.out.println(lev || lsh || live ? noun + " is ON. It applies from your next clock-in, once the agent runs (keyring start)."
                         : noun + " monitoring is ON. The agent is not running: it takes effect when the "
                         + "agent runs and a session is running (keyring start).");
                 return 0;
@@ -350,8 +362,8 @@ public final class Main {
                     request.put("enabled", false);
                     return print(client.call(setCmd, request));
                 }
-                (live ? ctx.live() : shots ? ctx.screenshots() : domains ? ctx.domains() : apps ? ctx.apps() : ctx.activity()).disable();
-                System.out.println(live ? "live updates are OFF." : noun + " monitoring is OFF.");
+                chosen.disable();
+                System.out.println(lev || lsh || live ? noun + " is OFF." : noun + " monitoring is OFF.");
                 return 0;
             }
             default:
@@ -845,6 +857,8 @@ public final class Main {
         System.out.println("  screenshots [on|off|status] screen images of one display (off until you enable it)");
         System.out.println("  domains [on|off|status]    browser domains via the Chromium extension (off until you enable it)");
         System.out.println("  live [on|off|status]       send start/break/resume/finish while a session runs, not after (off until you enable it)");
+        System.out.println("  live-evidence [on|off|status]     send the evidence you enabled in one-minute batches while a session runs (off until you enable it)");
+        System.out.println("  live-screenshots [on|off|status]  also send screenshots while a session runs (a further, separate choice)");
         System.out.println("  browser install|uninstall  register the native-messaging host (--extension-id ID [--browser NAME])");
         System.out.println("  rating                     the latest activity-based rating, with its breakdown and coverage");
         System.out.println("  findings                   latest explainable results of log monitoring");

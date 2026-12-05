@@ -193,6 +193,9 @@ public final class Uploader {
                     int analysis = uploadAnalysis(client, who.login(), r.membership(), r.deviceId(), sid);
                     int activity = uploadActivity(client, who.login(), r.membership(), r.deviceId(), sid);
                     uploadRating(client, who.login(), r.membership(), r.deviceId(), sid);
+                    if (liveEvidence != null) {
+                        liveEvidence.finalize(this, client, who.login(), r.membership(), r.pending().session());
+                    }
                     int damaged = evidence.damagedRecords(sid);
                     evidence.deleteSession(sid);
                     outbox.markUploaded(sid);
@@ -215,6 +218,202 @@ public final class Uploader {
             recordOutcome(results);
             return results;
         }
+    }
+
+
+    // ------------------------------------------------------------------------------------------------ minute batches (live evidence)
+
+    /** Result of the schema probe is remembered for ten minutes. */
+    private volatile long batchesProbedAt;
+    private volatile boolean batchesOk;
+
+    private boolean batchesSupported(SupabaseClient client, AuthState login) throws AuthException, IOException {
+        long now = System.currentTimeMillis();
+        if (batchesProbedAt != 0 && now - batchesProbedAt < 600_000L) {
+            return batchesOk;
+        }
+        batchesOk = client.batchesSupported(login.accessToken());
+        batchesProbedAt = now;
+        return batchesOk;
+    }
+
+    /** Records held locally whose OBSERVED time is in [lo, hi), by kind (what a batch for that minute would carry). Reads only; sends nothing. */
+    public java.util.Map<String, Integer> minuteCounts(String sessionId, long lo, long hi) throws IOException {
+        java.util.Map<String, Integer> c = new java.util.LinkedHashMap<>();
+        int n = 0;
+        for (TelemetrySample x : evidence.pendingSamples(sessionId)) {
+            n += x.atEpochMilli() >= lo && x.atEpochMilli() < hi ? 1 : 0;
+        }
+        put(c, "telemetry", n);
+        n = 0;
+        for (Observation x : evidence.pendingObservations(sessionId)) {
+            n += x.atEpochMilli() >= lo && x.atEpochMilli() < hi ? 1 : 0;
+        }
+        put(c, "probes", n);
+        n = 0;
+        for (String json : evidence.activityWindows(sessionId)) {
+            try {
+                long st = com.keyring.activity.ActivityWindow.fromJson(json).startMs();
+                n += st >= lo && st < hi ? 1 : 0;
+            } catch (IOException damaged) {
+                // never uploaded
+            }
+        }
+        put(c, "activity", n);
+        n = 0;
+        int f = 0;
+        for (String json : evidence.analysisWindows(sessionId)) {
+            try {
+                com.keyring.analysis.WindowRecord w = com.keyring.analysis.WindowRecord.fromJson(json);
+                if (w.start() >= lo && w.start() < hi) {
+                    n++;
+                    f += w.findings().size();
+                }
+            } catch (IOException damaged) {
+                // never uploaded
+            }
+        }
+        put(c, "logs", n);
+        put(c, "findings", f);
+        n = 0;
+        for (EvidenceStore.Shot x : evidence.allShots(sessionId)) {
+            n += x.atEpochMilli() >= lo && x.atEpochMilli() < hi ? 1 : 0;
+        }
+        put(c, "screenshots", n);
+        return c;
+    }
+
+    private static void put(java.util.Map<String, Integer> m, String k, int v) {
+        if (v > 0) {
+            m.put(k, v);
+        }
+    }
+
+    /** The stable id of a minute batch: the same session and minute always give the same id, so retries and the final upload write the same row. */
+    static String batchId(String sessionId, long minuteStartMs) {
+        return java.util.UUID.nameUUIDFromBytes(("keyring-batch/1:" + sessionId + ":" + minuteStartMs).getBytes(StandardCharsets.UTF_8)).toString();
+    }
+
+    private void upsertBatchRow(SupabaseClient client, AuthState login, Membership m, String sessionId, long minuteStart,
+                                java.util.Map<String, Integer> counts, java.util.Map<String, Object> meta) throws AuthException, IOException {
+        java.util.Map<String, Object> row = new java.util.LinkedHashMap<>();
+        row.put("id", batchId(sessionId, minuteStart));
+        row.put("session_id", sessionId);
+        row.put("tenant_id", m.tenantId());
+        row.put("workspace_id", m.workspaceId());
+        row.put("employee_id", m.employeeId());
+        row.put("minute_start", iso(minuteStart));
+        row.put("minute_end", iso(minuteStart + 60_000L));
+        row.put("counts", counts);
+        row.put("meta", meta);
+        client.upsertAnalysis(login.accessToken(), "evidence_batches", List.of(row));
+    }
+
+    /**
+     * Sends the evidence OBSERVED in one UTC minute [minuteStart, +60 s) of a session (telemetry, probes, activity, log windows with findings, and screenshots only if
+     * {@code withShots}) and then ONE batch row that records the minute and its counts. Records first, batch row last: a batch row means its records arrived. Same lock,
+     * authorization and idempotent upserts as the final upload. Nothing is deleted locally; the final upload still sends the session (merging by id) and removes local evidence.
+     * Returns the counts, or null if the session was already uploaded in full (nothing to do). A minute with no records sends nothing and returns an empty map.
+     *
+     * @throws UnsupportedSchemaException when the server schema has no batch table (the after-clock-out path carries everything instead)
+     */
+    public java.util.Map<String, Integer> uploadEvidenceMinute(Session s, Outbox.Binding binding, long minuteStart, boolean withShots,
+                                                               java.util.Map<String, Object> meta)
+            throws ConfigException, IOException {
+        SupabaseConfig config = SupabaseConfig.load();
+        signedIn();
+        try (UploadLock ignored = UploadLock.acquire(store)) {
+            String sid = s.sessionId();
+            if (outbox.isUploaded(sid)) {
+                return null;
+            }
+            long lo = minuteStart, hi = minuteStart + 60_000L;
+            java.util.Map<String, Integer> counts = minuteCounts(sid, lo, hi);
+            if (!withShots) {
+                counts.remove("screenshots");
+            }
+            if (counts.isEmpty()) {
+                return counts;
+            }
+            SupabaseClient client = clients.create(config);
+            Authorized who = authorize(client, config);
+            Membership m = null;
+            for (Membership x : who.memberships()) {
+                if (binding.bound() && x.employeeId().equals(binding.employeeId()) && x.workspaceId().equals(binding.workspaceId())) {
+                    m = x;
+                }
+            }
+            if (m == null) {
+                throw new ConfigException("no workspace membership matches this session; live evidence waits");
+            }
+            try {
+                if (!batchesSupported(client, who.login())) {
+                    throw new UnsupportedSchemaException("the server schema does not support minute batches yet; evidence uploads after clock-out as before");
+                }
+                String deviceId = ensureDeviceId(client, who.login(), m);
+                client.upsertSession(who.login().accessToken(), sid, m.tenantId(), m.workspaceId(), m.employeeId(),
+                        deviceId, iso(s.clockInEpochMilli()), iso(s.clockOutEpochMilli()));
+                java.util.Map<String, Integer> sent = new java.util.LinkedHashMap<>();
+                put(sent, "telemetry", uploadTelemetry(client, who.login(), sid, lo, hi));
+                put(sent, "probes", uploadObservations(client, who.login(), sid, lo, hi));
+                put(sent, "activity", uploadActivity(client, who.login(), m, deviceId, sid, lo, hi));
+                int logs = uploadAnalysis(client, who.login(), m, deviceId, sid, lo, hi);
+                put(sent, "logs", logs);
+                if (counts.containsKey("findings")) {
+                    sent.put("findings", counts.get("findings"));
+                }
+                if (withShots) {
+                    put(sent, "screenshots", uploadShots(client, who.login(), m, deviceId, sid, lo, hi));
+                }
+                upsertBatchRow(client, who.login(), m, sid, minuteStart, sent, meta);
+                return sent;
+            } catch (AuthException e) {
+                if (e.httpStatus() == 401) {
+                    auth.markSignInNeeded();
+                    throw new AuthRequiredException("the server rejected the session: " + e.getMessage());
+                }
+                throw new IOException("the server refused the live evidence: " + e.getMessage(), e);
+            }
+        }
+    }
+
+    /** Thrown when the hosted schema predates minute batches. */
+    public static final class UnsupportedSchemaException extends ConfigException {
+        public UnsupportedSchemaException(String message) {
+            super(message);
+        }
+    }
+
+    /**
+     * Called by the final upload (the lock is held, the records were just sent): writes the batch rows of minutes that were not acknowledged live, so the minute list is complete
+     * for sessions recorded with live evidence enabled. Never fails the final upload: an old schema or a refused row only means the minute list stays shorter.
+     */
+    void finalizeBatches(SupabaseClient client, AuthState login, Membership m, Session s, java.util.Set<Long> acknowledged,
+                         java.util.Map<String, Object> meta) {
+        try {
+            if (!batchesSupported(client, login)) {
+                return;
+            }
+            long first = s.clockInEpochMilli() / 60_000L * 60_000L;
+            long last = s.clockOutEpochMilli() == null ? first : s.clockOutEpochMilli();
+            for (long t = first; t <= last && t < first + 24L * 3_600_000L; t += 60_000L) {
+                if (acknowledged.contains(t)) {
+                    continue;
+                }
+                java.util.Map<String, Integer> c = minuteCounts(s.sessionId(), t, t + 60_000L);
+                if (!c.isEmpty()) {
+                    upsertBatchRow(client, login, m, s.sessionId(), t, c, meta);
+                }
+            }
+        } catch (AuthException | IOException e) {
+            // the minute list is an index; the evidence itself is already uploaded
+        }
+    }
+
+    private LiveEvidence liveEvidence;
+
+    public void setLiveEvidence(LiveEvidence l) {
+        this.liveEvidence = l;
     }
 
     private record Ready(Outbox.Pending pending, Membership membership, String deviceId) {}
@@ -336,7 +535,18 @@ public final class Uploader {
      */
     private int uploadTelemetry(SupabaseClient client, AuthState login, String sessionId)
             throws AuthException, IOException {
-        List<TelemetrySample> samples = evidence.pendingSamples(sessionId);
+        return uploadTelemetry(client, login, sessionId, Long.MIN_VALUE, Long.MAX_VALUE);
+    }
+
+    /** Samples OBSERVED in [lo, hi) (epoch ms); the whole session for the final upload. */
+    private int uploadTelemetry(SupabaseClient client, AuthState login, String sessionId, long lo, long hi)
+            throws AuthException, IOException {
+        List<TelemetrySample> samples = new ArrayList<>();
+        for (TelemetrySample x : evidence.pendingSamples(sessionId)) {
+            if (x.atEpochMilli() >= lo && x.atEpochMilli() < hi) {
+                samples.add(x);
+            }
+        }
         final int chunk = 500;
         for (int i = 0; i < samples.size(); i += chunk) {
             List<SupabaseClient.TelemetryRow> rows = new ArrayList<>();
@@ -364,10 +574,19 @@ public final class Uploader {
     private int uploadAnalysis(SupabaseClient client, AuthState login, Membership m, String deviceId,
                                String sessionId) throws AuthException, IOException {
         com.keyring.analysis.AnalysisSummary.ensure(evidence, sessionId);
+        return uploadAnalysis(client, login, m, deviceId, sessionId, Long.MIN_VALUE, Long.MAX_VALUE);
+    }
+
+    /** Analysis windows (with their findings) that START in [lo, hi). */
+    private int uploadAnalysis(SupabaseClient client, AuthState login, Membership m, String deviceId,
+                               String sessionId, long lo, long hi) throws AuthException, IOException {
         List<com.keyring.analysis.WindowRecord> windows = new ArrayList<>();
         for (String json : evidence.analysisWindows(sessionId)) {
             try {
-                windows.add(com.keyring.analysis.WindowRecord.fromJson(json));
+                com.keyring.analysis.WindowRecord wr = com.keyring.analysis.WindowRecord.fromJson(json);
+                if (wr.start() >= lo && wr.start() < hi) {
+                    windows.add(wr);
+                }
             } catch (IOException damaged) {
                 // Kept in quarantine by the evidence store; never uploaded.
             }
@@ -445,6 +664,12 @@ public final class Uploader {
      */
     private int uploadActivity(SupabaseClient client, AuthState login, Membership m, String deviceId,
                                String sessionId) throws AuthException, IOException {
+        return uploadActivity(client, login, m, deviceId, sessionId, Long.MIN_VALUE, Long.MAX_VALUE);
+    }
+
+    /** Activity windows that START in [lo, hi). */
+    private int uploadActivity(SupabaseClient client, AuthState login, Membership m, String deviceId,
+                               String sessionId, long lo, long hi) throws AuthException, IOException {
         List<java.util.Map<String, Object>> rows = new ArrayList<>();
         String now = Instant.now().toString();
         for (String json : evidence.activityWindows(sessionId)) {
@@ -453,6 +678,9 @@ public final class Uploader {
                 w = com.keyring.activity.ActivityWindow.fromJson(json);
             } catch (IOException damaged) {
                 continue; // kept in quarantine by the evidence store; never uploaded
+            }
+            if (w.startMs() < lo || w.startMs() >= hi) {
+                continue;
             }
             java.util.Map<String, Object> row = new java.util.LinkedHashMap<>();
             row.put("id", w.id());
@@ -541,9 +769,19 @@ public final class Uploader {
     }
 
     /** Sent last: if migration 0004 is missing, everything else is already stored. */
-    private void uploadObservations(SupabaseClient client, AuthState login, String sessionId)
+    private int uploadObservations(SupabaseClient client, AuthState login, String sessionId)
             throws AuthException, IOException {
-        List<Observation> all = evidence.pendingObservations(sessionId);
+        return uploadObservations(client, login, sessionId, Long.MIN_VALUE, Long.MAX_VALUE);
+    }
+
+    private int uploadObservations(SupabaseClient client, AuthState login, String sessionId, long lo, long hi)
+            throws AuthException, IOException {
+        List<Observation> all = new ArrayList<>();
+        for (Observation x : evidence.pendingObservations(sessionId)) {
+            if (x.atEpochMilli() >= lo && x.atEpochMilli() < hi) {
+                all.add(x);
+            }
+        }
         final int chunk = 100;
         for (int i = 0; i < all.size(); i += chunk) {
             List<SupabaseClient.ObservationRow> rows = new ArrayList<>();
@@ -554,6 +792,7 @@ public final class Uploader {
             }
             client.upsertObservations(login.accessToken(), rows);
         }
+        return all.size();
     }
 
     /**
@@ -566,7 +805,19 @@ public final class Uploader {
     private int uploadShots(SupabaseClient client, AuthState login, Membership m,
                             String deviceId, String sessionId)
             throws AuthException, IOException {
-        List<EvidenceStore.Shot> shots = evidence.pendingShots(sessionId);
+        return uploadShots(client, login, m, deviceId, sessionId, Long.MIN_VALUE, Long.MAX_VALUE);
+    }
+
+    /** Screenshots CAPTURED in [lo, hi). */
+    private int uploadShots(SupabaseClient client, AuthState login, Membership m,
+                            String deviceId, String sessionId, long lo, long hi)
+            throws AuthException, IOException {
+        List<EvidenceStore.Shot> shots = new ArrayList<>();
+        for (EvidenceStore.Shot x : evidence.pendingShots(sessionId)) {
+            if (x.atEpochMilli() >= lo && x.atEpochMilli() < hi) {
+                shots.add(x);
+            }
+        }
         int done = 0;
         IOException unreadable = null;
         for (EvidenceStore.Shot shot : shots) {

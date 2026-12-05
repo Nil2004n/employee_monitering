@@ -82,6 +82,7 @@ public final class AgentDaemon implements AutoCloseable {
     private CollectorEngine engine;
     private SyncWorker sync;
     private com.keyring.sync.LiveSync live;
+    private com.keyring.sync.LiveEvidence liveEvidence;
     private com.keyring.analysis.AnalysisWorker analysis;
     private com.keyring.activity.ActivityWorker activity;
     private ServerSocketChannel server;
@@ -168,6 +169,8 @@ public final class AgentDaemon implements AutoCloseable {
         activity.start();
         live = com.keyring.sync.LiveSync.of(ctx);
         live.start();
+        liveEvidence = com.keyring.sync.LiveEvidence.of(ctx);
+        liveEvidence.start();
         sync.start();
         workers.execute(() -> ctx.auth().current()); // load a stored sign-in early
         // After the socket is up: a locked keyring must not delay start-up.
@@ -413,6 +416,31 @@ public final class AgentDaemon implements AutoCloseable {
                 ctx.screenshots().disable();
                 return ok("screenshots are OFF. Nothing more is captured.", Map.of());
             }
+            case "live-evidence-disclosure":
+            case "live-screenshots-disclosure": {
+                boolean ev = cmd.startsWith("live-evidence");
+                Map<String, Object> dd = new LinkedHashMap<>();
+                dd.put("text", ev ? com.keyring.activity.ActivitySettings.liveEvidenceDisclosure() : com.keyring.activity.ActivitySettings.liveScreenshotsDisclosure());
+                dd.put("version", (ev ? ctx.liveEvidence() : ctx.liveScreenshots()).version());
+                return ok("disclosure", dd);
+            }
+            case "live-evidence-set":
+            case "live-screenshots-set": {
+                boolean ev = cmd.startsWith("live-evidence");
+                com.keyring.activity.ActivitySettings st = ev ? ctx.liveEvidence() : ctx.liveScreenshots();
+                if (Boolean.TRUE.equals(req.get("enabled"))) {
+                    if (!st.version().equals(Json.str(req, "disclosure"))) {
+                        return fail(2, (ev ? "live evidence" : "live screenshots") + " is enabled only after its disclosure is shown and accepted (keyring "
+                                + (ev ? "live-evidence" : "live-screenshots") + " on)");
+                    }
+                    st.enable(System.currentTimeMillis());
+                    liveEvidence.wake();
+                    return ok((ev ? "live evidence" : "live screenshots") + " is ON. It applies from your next clock-in.", Map.of());
+                }
+                st.disable();
+                liveEvidence.wake();
+                return ok((ev ? "live evidence" : "live screenshots") + " is OFF. Nothing more is sent live on this path; evidence still uploads after clock-out.", Map.of());
+            }
             case "live-disclosure": {
                 Map<String, Object> dd = new LinkedHashMap<>();
                 dd.put("text", com.keyring.activity.ActivitySettings.liveDisclosure());
@@ -517,8 +545,11 @@ public final class AgentDaemon implements AutoCloseable {
         act.put("screenshotsRenewal", ctx.screenshots().renewalRequired());
         act.put("liveEnabled", ctx.live().allowed());
         act.put("liveRenewal", ctx.live().renewalRequired());
+        act.put("liveEvidenceEnabled", ctx.liveEvidence().allowed());
+        act.put("liveScreenshotsEnabled", ctx.liveScreenshots().allowed());
         data.put("activity", act);
         data.put("live", live == null ? null : live.status().toMap());
+        data.put("liveEvidence", liveEvidence == null ? null : liveEvidence.status().toMap());
         try {
             String lr = ctx.evidence().readLastRating();
             data.put("lastRating", lr == null ? null : com.keyring.activity.RatingEngine.Rating.fromJson(lr).summary());
@@ -707,6 +738,9 @@ public final class AgentDaemon implements AutoCloseable {
         if (sync != null) {
             if (live != null) {
                 live.close();
+            }
+            if (liveEvidence != null) {
+                liveEvidence.close();
             }
             sync.close();
         }

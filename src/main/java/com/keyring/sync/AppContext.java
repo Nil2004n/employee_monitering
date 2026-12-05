@@ -101,6 +101,8 @@ public final class AppContext {
     private com.keyring.activity.ActivitySettings domains;
     private com.keyring.activity.ActivitySettings screenshots;
     private com.keyring.activity.ActivitySettings live;
+    private com.keyring.activity.ActivitySettings liveEvidence;
+    private com.keyring.activity.ActivitySettings liveShots;
     private com.keyring.activity.DomainTracker domainTracker;
 
     /** The employee's choice about idle-time and input-recency monitoring (off until explicitly enabled). */
@@ -129,6 +131,22 @@ public final class AppContext {
                     config == null ? java.util.Set.of() : config.activityDomains());
         }
         return domains;
+    }
+
+    /** Separate choice: send enabled evidence in one-minute batches while the session runs. */
+    public synchronized com.keyring.activity.ActivitySettings liveEvidence() {
+        if (liveEvidence == null) {
+            liveEvidence = com.keyring.activity.ActivitySettings.liveEvidence(store.dir());
+        }
+        return liveEvidence;
+    }
+
+    /** Separate choice: also send screenshots while the session runs. */
+    public synchronized com.keyring.activity.ActivitySettings liveScreenshots() {
+        if (liveShots == null) {
+            liveShots = com.keyring.activity.ActivitySettings.liveScreenshots(store.dir());
+        }
+        return liveShots;
     }
 
     /** The employee's separate choice about live updates of session events (off until explicitly enabled). */

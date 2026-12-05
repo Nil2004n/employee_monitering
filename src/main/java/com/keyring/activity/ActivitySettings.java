@@ -29,6 +29,10 @@ public final class ActivitySettings {
     public static final String FEATURE_SCREENSHOTS = "screenshots";
     public static final String FEATURE_LIVE = "live";
     public static final String LIVE_VERSION = "live-events/1";
+    public static final String FEATURE_LIVE_EVIDENCE = "live-evidence";
+    public static final String LIVE_EVIDENCE_VERSION = "live-evidence/1";
+    public static final String FEATURE_LIVE_SHOTS = "live-screenshots";
+    public static final String LIVE_SHOTS_VERSION = "live-screenshots/1";
 
     public record State(boolean enabled, long enabledAtMs, Set<String> features, String disclosure) {
         public static State off() {
@@ -75,6 +79,44 @@ public final class ActivitySettings {
      */
     public static ActivitySettings live(Path home) {
         return new ActivitySettings(home.resolve("live.json"), FEATURE_LIVE, LIVE_VERSION);
+    }
+
+    /**
+     * Consent for LIVE EVIDENCE: while a session runs, the evidence the person has ALREADY enabled (CPU/RAM, device probes, application/domain summaries, log findings) is sent
+     * in one-minute batches instead of only after clock-out. Separate from live updates of start/break/finish and from every collector; off until enabled; applies from the NEXT clock-in.
+     */
+    public static ActivitySettings liveEvidence(Path home) {
+        return new ActivitySettings(home.resolve("live-evidence.json"), FEATURE_LIVE_EVIDENCE, LIVE_EVIDENCE_VERSION);
+    }
+
+    /** A further, separate consent: screenshots may also be sent during the session (they become visible to permitted readers minutes after capture, not after clock-out). */
+    public static ActivitySettings liveScreenshots(Path home) {
+        return new ActivitySettings(home.resolve("live-screenshots.json"), FEATURE_LIVE_SHOTS, LIVE_SHOTS_VERSION);
+    }
+
+    public static String liveEvidenceDisclosure() {
+        return "Live evidence sends, WHILE your session runs, the monitoring evidence you have ALREADY turned on, in one-minute batches (about every 60 seconds when your\n"
+                + "computer is online), instead of only after you clock out.\n\n"
+                + "SENT live (only what a collector you enabled has actually recorded): CPU and memory readings; device probe summaries (process COUNTS and CPU values, network\n"
+                + "byte counters, GPU status); application and browser-domain time summaries; log-analysis windows and their findings. Each record keeps the time it was\n"
+                + "observed; each minute is stored as one batch with the time the server received it.\n"
+                + "NOT sent live: the free-text reason of a break; screenshots (they have their own separate choice: keyring live-screenshots); anything from a collector you did\n"
+                + "not enable; raw system logs; window titles, web addresses or page content. This does not turn anything on and does not capture more often.\n\n"
+                + "WHO CAN SEE IT (the same people as for the finished session, enforced by the server): you; the Owner and any Admin of the workspace you clock in to, IF they have\n"
+                + "monitoring access (the workspace Owner grants that), while you are a member of it; nobody else.\n\n"
+                + "It starts with your NEXT clock-in. If the connection is lost, batches wait on this computer and are sent when it returns; clocking in, breaking and clocking out\n"
+                + "never wait for the network. Everything is still sent after clock-out too (the same records, merged, never duplicated). A page that shows no newer batch does not\n"
+                + "mean your session stopped. You can turn this off at any time: it stops further sends at once; it does not delete what was already received.\n";
+    }
+
+    public static String liveScreenshotsDisclosure() {
+        return "Live screenshots are an ADDITIONAL choice on top of live evidence and of screenshots (keyring screenshots on).\n\n"
+                + "A screenshot taken while your session runs is uploaded within about a minute, instead of after clock-out, so permitted readers can open it while you are still\n"
+                + "working. Capture itself is unchanged: same interval, same display, same redaction setting. This does not capture more often.\n\n"
+                + "WHO CAN SEE THEM: you; the Owner and any Admin of your workspace, IF they have monitoring access, while you are a member of it; nobody else. Each image is\n"
+                + "fetched on demand with the reader's own sign-in and checked by the server every time. If you turn this off, screenshots go back to uploading after clock-out and\n"
+                + "images already received are not removed.\n\n"
+                + "It starts with your NEXT clock-in, and only for screenshots captured after you accept.\n";
     }
 
     /** What the employee is shown before enabling live updates. */

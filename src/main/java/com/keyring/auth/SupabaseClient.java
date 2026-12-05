@@ -260,10 +260,27 @@ public final class SupabaseClient {
             return;
         }
         if (!table.equals("analysis_windows") && !table.equals("analysis_findings")
-                && !table.equals("activity_windows") && !table.equals("activity_ratings")) {
+                && !table.equals("activity_windows") && !table.equals("activity_ratings")
+                && !table.equals("evidence_batches")) {
             throw new IllegalArgumentException("unexpected table");
         }
         upsert("/rest/v1/" + table + "?on_conflict=id", com.keyring.util.JsonOut.write(rows), accessToken);
+    }
+
+    /**
+     * Asks whether the server schema supports minute batches (migration 20261214). True: yes. False: the function does not exist (HTTP 404), so
+     * the caller must not send batches and the after-clock-out path carries everything. Any other failure is thrown (it is not a statement about the schema).
+     */
+    public boolean batchesSupported(String accessToken) throws AuthException, IOException {
+        try {
+            post("/rest/v1/rpc/mon_batches_supported", "{}", "application/json", accessToken);
+            return true;
+        } catch (IOException e) {
+            if (String.valueOf(e.getMessage()).contains("HTTP 404")) {
+                return false;
+            }
+            throw e;
+        }
     }
 
     /** Screenshot metadata upsert (stable client IDs). */
