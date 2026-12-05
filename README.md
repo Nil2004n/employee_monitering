@@ -269,7 +269,7 @@ For a new project, apply the migrations in numeric order first. Never apply
 | `profile path is too long` | choose a shorter `KEYRING_HOME` |
 
 ## Web portal (Phase 3, local only)
-`web/` holds the manager and employee web app, run **locally on synthetic data** (nothing is deployed, no Phase 3 migration is applied to the project): workspace hub (sign-in, People, announcements), sessions and timesheets, charts and probes, screenshots/findings/activity/ratings, tasks with private reviews, and a private profile with an opt-in portfolio.
+`web/` holds the manager and employee web app, tested **locally on synthetic data**; the Phase 3 migrations are applied to the hosted project (see `status.md`), nothing is deployed: workspace hub (sign-in, People, announcements), sessions and timesheets, charts and probes, screenshots/findings/activity/ratings, tasks with private reviews, and a private profile with an opt-in portfolio.
 Start with `web/README.md` (one-command demo `sh web/dev/up.sh`, click-through for manager, employee and anonymous visitor, tests) and the contracts in `supabase/` (`HUB_`, `MONITORING_`, `TASKS_`, `PORTFOLIO_CONTRACT.md`). Hosted verification is only drafted (`supabase/PHASE3_HOSTED_VERIFICATION_DRAFTS.md`) and **not approved or run**. The agent is unchanged. The web views never start, stop or recover a session and never control the agent; device evidence is context, not employee output.
 
 ## 9. Not included

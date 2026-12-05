@@ -120,6 +120,9 @@ Tables: `tenants`, `workspaces`, `employees`, `workspace_members`, `devices`,
   Never put a service key in a browser. Serve screenshots only by authorized,
   short-lived access.
 
+## Hosted state (2026-12-05)
+All seven Phase 3 migrations (hub through classroom roles) are APPLIED to the hosted project; see `status.md`. Pending: assign the first Owner teacher per workspace (all 9 memberships are students), workspace timezones (default UTC), and a hosted verification run. The hosted-test build config is built with `npm run build:hosted-test` (needs `HUB_PUBLISHABLE_KEY`); the demo still runs on the local database.
+
 ## Phase 3 local state (2026-12-03)
 3a to 3d exist locally in `web/` and `supabase/` (see `status.md` "Phase 3 local completion"); five migrations are prepared and **unapplied**. Launch: `sh web/dev/up.sh`; stop: `web/dev/down.sh`; all checks: `web/dev/run_checks.sh`, `supabase/tests/run_local.sh`, `supabase/tests/run_pg17.sh`.
 Next, in order, each needing approval: Phase 3a packet 2a (A to E), then the drafted 3b, 3c, 3d scopes. Do not start Phase 4. Keep `.mcp.json` untracked and `key.txt` unopened. New web JS files must be added to `dev/render.py`, `dev/serve_static.py` and the gateway allow-list.
