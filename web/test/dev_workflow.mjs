@@ -66,9 +66,18 @@ try {
 finally { await chrome.close(); }
 await sleep(300);
 
+// 3b. the whole workspace-administration journey (sign-up, confirm, create, invite, accept, transfer, tasks) against THIS dev server
+const adm = spawnSync("node", ["web/test/e2e_admin.mjs", ...(SHOTS ? [SHOTS] : [])], { cwd: DIR, env: { ...ENV, HUB_URL: BASE }, encoding: "utf8", timeout: 240000 });
+const admOut = (adm.stdout || "") + (adm.stderr || ""); console.log(admOut.split("\n").filter((l) => /^(FAIL|PASS 7|\d+\/\d+ )|^    (POST|GET)/.test(l)).join("\n"));
+check("the administration acceptance journey passes against `npm run dev` (sign-up, workspace, invitations, roles, transfer, tasks)", adm.status === 0 && /\d+\/\d+ workspace-administration acceptance checks passed/.test(admOut), admOut.slice(-400));
+await sleep(300);
+
 // 4. terminal log: method, path, status, time; nothing sensitive
 const lines = log.split("\n").filter((l) => /^\d\d:\d\d:\d\d\.\d{3}\s+(GET|POST|PATCH|DELETE)/.test(l));
 check("terminal shows request summaries: method, path, status, elapsed ms", lines.some((l) => /POST\s+\/auth\/v1\/token\s+200\s+[\d.]+ ms/.test(l)) && lines.some((l) => /POST\s+\/rest\/v1\/rpc\/hub_my_workspaces\s+200\s+[\d.]+ ms/.test(l)), lines.slice(0, 5).join("\n"));
+const must = ["/auth/v1/signup", "/auth/v1/verify", "/auth/v1/token", "/rest/v1/rpc/ws_create", "/rest/v1/rpc/ws_invite", "/rest/v1/rpc/ws_invite_accept", "/rest/v1/rpc/ws_transfer_ownership", "/rest/v1/rpc/task_create", "/rest/v1/rpc/task_submit", "/rest/v1/rpc/task_review"];
+check("terminal shows summaries for the Auth, workspace, invitation and task requests of the journey", must.every((pth) => lines.some((l) => l.includes(pth + " ") && /\s(200|403)\s/.test(l))), must.filter((pth) => !lines.some((l) => l.includes(pth + " "))).join(","));
+check("terminal log has no invitation or confirmation token, password, or email address", !/correct-horse|\/#\/(invite|confirm)|@example\.test|[0-9a-f]{48}/.test(log));
 check("terminal log has no query strings (grant_type etc.), bodies, bearer token, key value or password", !lines.some((l) => l.includes("?")) && !log.includes(token || "∅") && !log.includes(PW["eli@example.test"]) && !/local-demo-publishable-key|Authorization|Bearer|"password"|"email"/.test(log));
 
 // 5. Ctrl+C
