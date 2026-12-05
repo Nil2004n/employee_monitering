@@ -16,9 +16,10 @@ deployed, and no live monitoring data is read.** The agent (`src/`) is untouched
 
 ## Click-through: sessions and timesheets (Phase 3b slice 1; synthetic data)
 ```sh
-web/dev/up.sh                       # throwaway PostgreSQL + synthetic data + gateway, http://127.0.0.1:8787/
-cat /tmp/hub-demo/passwords.json    # random synthetic passwords (mode 0600)
-web/dev/down.sh                     # stop and delete everything
+npm run db:start && npm run db:setup && npm run db:seed   # once (see the root README)
+npm run dev                                               # http://127.0.0.1:8787/
+cat .local/passwords.json                                 # random synthetic passwords (mode 0600)
+# legacy test demo: web/dev/up.sh ... web/dev/down.sh (passwords in /tmp/hub-demo/passwords.json)
 ```
 **As the manager** (`maya@example.test`, manager of Design Team, employee in Support Team): open **Design Team**, then **Sessions & timesheets**, then **eli@example.test**. Click the dated rows to read the seeded cases:
 a normal 8 h day (24 Mar); a **break** (25 Mar: 7 h 20 min work, 45 min break; the note is hidden from you); a session **across midnight** (26/27 Mar: split 1 h 30 min and 1 h 15 min); the **DST change** (29 Mar: 4 h real time, clock times shown in CET then CEST);
