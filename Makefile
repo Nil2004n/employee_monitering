@@ -1,5 +1,5 @@
-# KeyRing employee agent - Linux development tasks. Run "make" for the list.
-# Everything except "keyring", "install" and "uninstall" runs as your own user.
+# KeyRing employee agent - Linux development tasks. Run "make" for the list.  First time on a machine: "make setup".
+# Everything except "deps" (package installation), "keyring", "install" and "uninstall" runs as your own user.
 
 SHELL := /bin/sh
 .DEFAULT_GOAL := help
@@ -11,6 +11,13 @@ endif
 endif
 JAVA := $(if $(JAVA_HOME),$(JAVA_HOME)/bin/java,java)
 MVN  ?= $(or $(shell command -v mvn),$(HOME)/.m2/wrapper/dists/apache-maven-3.10.0/dae9a06d/bin/mvn)
+export MVN   # scripts/Package.java uses the same Maven this Makefile found
+
+# The project's PUBLIC Supabase settings (URL and PUBLISHABLE key) live in one checked-in file that the web app also uses; "make config" reuses them so the agent needs
+# no manual editing. Only an sb_publishable_ key is ever taken from it, never a placeholder, and anything passed on the command line or in the environment wins.
+PUBLIC_CFG := web/supabase.public.js
+SUPABASE_URL ?= $(shell sed -n 's/^export const SUPABASE_URL = "\(https:[^"]*\)";.*/\1/p' $(PUBLIC_CFG) 2>/dev/null)
+SUPABASE_KEY ?= $(shell sed -n 's/^export const SUPABASE_PUBLISHABLE_KEY = "\(sb_publishable_[A-Za-z0-9_-]*\)";.*/\1/p' $(PUBLIC_CFG) 2>/dev/null | grep -v -E 'REPLACE|PLACEHOLDER')
 
 VERSION := $(shell sed -n '/<artifactId>keyring-agent<\/artifactId>/{n;s/.*<version>\(.*\)<\/version>.*/\1/p;}' pom.xml)
 DIST    := dist/keyring-agent-$(VERSION)-linux-$(shell uname -m)
@@ -29,7 +36,7 @@ APPDIR ?= /opt/keyring-agent
 WS  ?=
 MSG ?=
 
-.PHONY: help build test db-test package keyring keyring-check config start stop restart \
+.PHONY: help setup deps deps-check build test db-test package keyring keyring-check config start stop restart \
         status logs login logout ui clock-in break resume clock-out recover upload \
         link unlink install uninstall autostart autostart-remove clean
 
@@ -56,6 +63,25 @@ $(BIN)/keyring: $(SOURCES)
 		echo "error: an agent is running from dist/. Run 'make stop' first."; exit 1; fi
 	"$(JAVA)" scripts/Package.java
 	@touch $@
+
+# ---- one step: install what is missing, build, add the command, create the settings ----
+
+# Required to build and run: a JDK 21+ with jpackage, Maven, and the desktop keyring tool. Needed by collectors (reported, not required to build):
+# xprop (application usage) and xprintidle (idle time). Chromium and its extension (browser domains) are optional and are NOT installed here.
+deps-check: ## Report which build and runtime tools are present (changes nothing)
+	@bad=0; 	jdk="$(if $(JAVA_HOME),$(JAVA_HOME)/bin/,)"; 	if [ -x "$${jdk}jpackage" ] && [ -x "$${jdk}javac" ] && [ "$$("$${jdk}javac" -version 2>&1 | sed -n 's/^javac \([0-9]*\).*/\1/p')" -ge 21 ] 2>/dev/null; then 		echo "  ok       JDK $$("$${jdk}javac" -version 2>&1) with jpackage ($${jdk:-PATH})"; 	else echo "  MISSING  JDK 21 or newer with jpackage (package: openjdk-21-jdk)"; bad=1; fi; 	if [ -x "$(MVN)" ]; then echo "  ok       Maven ($(MVN))"; else echo "  MISSING  Maven (package: maven)"; bad=1; fi; 	if command -v secret-tool >/dev/null; then echo "  ok       secret-tool (desktop keyring)"; else echo "  MISSING  secret-tool (packages: libsecret-tools gnome-keyring)"; bad=1; fi; 	if command -v xprop >/dev/null; then echo "  ok       xprop (application monitoring)"; else echo "  missing  xprop: application monitoring cannot read the foreground app (package: x11-utils)"; fi; 	if command -v xprintidle >/dev/null; then echo "  ok       xprintidle (idle-time monitoring)"; else echo "  missing  xprintidle: idle time would read 'unknown' (package: xprintidle)"; fi; 	if command -v chromium >/dev/null || command -v chromium-browser >/dev/null || command -v google-chrome >/dev/null; then echo "  ok       a Chromium-family browser (optional, for browser domains)"; else echo "  optional no Chromium-family browser found (only needed for browser-domain monitoring)"; fi; 	exit $$bad
+
+deps: ## Install whatever deps-check reports missing, with your package manager (asks for your sudo password)
+	@set -e; apt=""; dnf=""; pac=""; 	jdk="$(if $(JAVA_HOME),$(JAVA_HOME)/bin/,)"; 	if ! { [ -x "$${jdk}jpackage" ] && [ -x "$${jdk}javac" ] && [ "$$("$${jdk}javac" -version 2>&1 | sed -n 's/^javac \([0-9]*\).*/\1/p')" -ge 21 ] 2>/dev/null; }; then 		apt="$$apt openjdk-21-jdk"; dnf="$$dnf java-21-openjdk-devel"; pac="$$pac jdk21-openjdk"; fi; 	[ -x "$(MVN)" ] || { apt="$$apt maven"; dnf="$$dnf maven"; pac="$$pac maven"; }; 	command -v secret-tool >/dev/null || { apt="$$apt libsecret-tools gnome-keyring"; dnf="$$dnf libsecret gnome-keyring"; pac="$$pac libsecret gnome-keyring"; }; 	command -v xprop >/dev/null || { apt="$$apt x11-utils"; dnf="$$dnf xorg-x11-utils"; pac="$$pac xorg-xprop"; }; 	command -v xprintidle >/dev/null || { apt="$$apt xprintidle"; dnf="$$dnf xprintidle"; }; 	if [ -z "$$apt$$dnf$$pac" ]; then echo "all tools are already installed"; 	elif command -v apt-get >/dev/null; then echo "installing:$$apt"; $(SUDO) apt-get update && $(SUDO) apt-get install -y $$apt; 	elif command -v dnf >/dev/null; then echo "installing:$$dnf"; $(SUDO) dnf install -y $$dnf; 	elif command -v pacman >/dev/null; then echo "installing:$$pac"; $(SUDO) pacman -S --needed --noconfirm $$pac; 		command -v xprintidle >/dev/null || echo "note: xprintidle is in the AUR on Arch; install it with your AUR helper"; 	else echo "error: no supported package manager found. Install: JDK 21 with jpackage, Maven, secret-tool, xprop, xprintidle"; exit 1; fi
+	@$(MAKE) --no-print-directory deps-check
+
+setup: ## ONE STEP: install missing tools, build the package, add the keyring command, create the settings file
+	@echo "== 1/4 tools"; $(MAKE) --no-print-directory deps
+	@echo "== 2/4 build (this replaces dist/; a running agent is stopped first and started again afterwards, nothing is clocked out)"; 	running=0; if pgrep -f '$(CURDIR)/dist/.*[c]om.keyring.cli.Main agent run' >/dev/null; then running=1; $(MAKE) --no-print-directory stop || exit $$?; fi; 	$(MAKE) --no-print-directory package || { rc=$$?; [ $$running = 1 ] && echo "note: the agent was stopped for the build; start it with: make start"; exit $$rc; }; 	echo "== 3/4 the keyring command, and the settings file"; 	$(MAKE) --no-print-directory link config || { rc=$$?; [ $$running = 1 ] && echo "note: the agent was stopped for the build; start it with: make start"; exit $$rc; }; 	if [ $$running = 1 ]; then echo "== restarting the agent"; $(MAKE) --no-print-directory start; fi
+	@echo "== 4/4 check"; $(MAKE) --no-print-directory keyring-check || true
+	@echo
+	@echo "Done. Next:  make start   (if the agent is not running)  ->  make login EMAIL=you@example.com  ->  make clock-in WS=<workspace code>"
+	@echo "Optional:    make test   (runs the application tests);  keyring screenshots|monitor|activity|apps|domains on   (each asks for your consent)"
 
 # ---- setup ----
 

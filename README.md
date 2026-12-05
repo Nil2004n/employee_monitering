@@ -46,6 +46,14 @@ From the source tree on Linux/macOS use `scripts/run-cli.sh` and
 
 ## 3. Daily use
 
+**First time on a machine, and after pulling changes: `make setup`.** One step that (1) installs what is missing with your package manager (JDK 21 with jpackage, Maven,
+`secret-tool` and a desktop keyring, `xprop`, `xprintidle`; it asks for your sudo password and only installs what `make deps-check` reports missing; Chromium and the
+browser extension are optional and are not installed), (2) builds the package with its bundled Java runtime (a running agent is stopped first and started again
+afterwards; nothing is clocked out), (3) adds the `keyring` command for your user (`make link`), and (4) creates `~/.keyring-agent/keyring.properties` if it is missing,
+taking the project's public URL and publishable key from `web/supabase.public.js` (an existing settings file is never changed). It is safe to run again: nothing is
+rebuilt unless the sources changed. Then `make start`, `make login EMAIL=you@example.com`, `make clock-in WS=<workspace code>`. `make deps-check` only reports;
+`make deps` only installs; `make test` runs the application tests. Collectors stay off until you consent to each (`keyring screenshots|monitor|activity|apps|domains on`).
+
 Shortcut: `make help` lists tasks (`make keyring` installs the key-store tool,
 `make start`, `make login EMAIL=...`, `make clock-in WS=...`, `make stop`).
 
