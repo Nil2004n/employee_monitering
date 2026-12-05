@@ -27,7 +27,7 @@ export function signUpView() {
     if (!EMAIL.test(a)) return out.replaceChildren(problem("Enter a valid email address."));
     if (pw.value.length < 8) return out.replaceChildren(problem("The password must be at least 8 characters."));
     if (pw.value !== pw2.value) return out.replaceChildren(problem("The two passwords do not match."));
-    try { await signUp(a, pw.value); pw.value = pw2.value = ""; pending(a); }
+    try { const signedIn = await signUp(a, pw.value); pw.value = pw2.value = ""; if (signedIn) { location.hash = "#/"; return; } pending(a); }
     catch (e) { out.replaceChildren(problem(e.status === 422 ? (e.message || "That password or address is not acceptable.") : e.status === 429 ? "Too many attempts. Try again in a minute." : explain(e))); } } },
     h("h1", { text: "Create an account" }),
     note("An account does not give access to any workspace. After you confirm your email you can create a workspace or accept an invitation."),

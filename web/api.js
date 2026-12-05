@@ -53,7 +53,13 @@ export async function adoptSession(accessToken) {
 }
 
 // Sign-up and email confirmation (the Auth provider owns passwords; this page never stores one). Real requests: see DevTools -> Network.
-export const signUp = (email, password) => request("/auth/v1/signup", { method: "POST", body: { email, password } });
+/** Creates the account. If the project does not require email confirmation, the Auth provider answers with a session: the person is signed in at once (returns true). Otherwise the
+ *  account waits for the emailed link (returns false). Nothing else about the account is assumed. */
+export async function signUp(email, password) {
+  const data = await request("/auth/v1/signup", { method: "POST", body: { email, password } });
+  if (data && data.access_token && data.user) { token = data.access_token; currentUser = data.user; return true; }
+  return false;
+}
 export const resendConfirmation = (email) => request("/auth/v1/resend", { method: "POST", body: { type: "signup", email } });
 export async function confirmSignup(confirmToken) {
   const data = await request("/auth/v1/verify", { method: "POST", body: { type: "signup", token: confirmToken } });

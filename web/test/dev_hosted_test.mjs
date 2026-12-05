@@ -73,7 +73,7 @@ const WS = "00000000-0000-4000-8000-0000000000aa", ME = "00000000-0000-4000-8000
 const ok = (body, status = 200) => ({ status, body: JSON.stringify(body) });
 function answer(m, u) {
   if (u.pathname === "/auth/v1/token") return mode === "unconfirmed" ? ok({ code: 400, error_code: "email_not_confirmed", msg: "Email not confirmed" }, 400) : mode === "badcreds" ? ok({ code: 400, error_code: "invalid_credentials", msg: "Invalid login credentials" }, 400) : ok({ access_token: ACCESS, token_type: "bearer", expires_in: 3600, refresh_token: "r", user: { id: ME, email: "tester@example.test" } });
-  if (u.pathname === "/auth/v1/signup") return ok({ id: ME, email: "new@example.test" });
+  if (u.pathname === "/auth/v1/signup") return mode === "autoconfirm" ? ok({ access_token: ACCESS, token_type: "bearer", expires_in: 3600, refresh_token: "r", user: { id: ME, email: "new@example.test" } }) : ok({ id: ME, email: "new@example.test" });
   if (u.pathname === "/auth/v1/resend") return ok({});
   if (mode === "expired" && u.pathname.startsWith("/rest/v1/rpc/") && !u.pathname.includes("public_")) return ok({ code: "PGRST301", message: "JWT expired", details: null, hint: null }, 401);
   const f = u.pathname.replace("/rest/v1/rpc/", "");
@@ -133,6 +133,11 @@ try {
   await p2.waitFor(`!!${q("su-pending")}`);
   const su = recorded.find((r) => r.path === "/auth/v1/signup");
   check("sign-up: POST /auth/v1/signup to the pinned origin with apikey only; the page promises real email and offers no local inbox", !!su && su.h.apikey === DUMMY && !("authorization" in su.h) && await p2.eval(`!${q("su-local-mail")} && ${q("su-pending")}.innerText.includes('confirmation link has been sent')`));
+  // a project WITHOUT email confirmation answers sign-up with a session: no email step at all
+  mode = "autoconfirm"; recorded.length = 0; const p2b = await page(); await p2b.send("Page.navigate", { url: BASE + "/#/signup" }); await p2b.waitFor(`!!${q("su-form")}`);
+  await p2b.eval(`(()=>{ for (const [t, v] of [['su-email','auto@example.test'],['su-password','long-enough-pass-1'],['su-password2','long-enough-pass-1']]) document.querySelector('[data-testid="' + t + '"]').value = v; ${q("su-submit")}.click(); })()`);
+  check("when the project does not require email confirmation, sign-up signs the person straight in: no 'check your email' step, they land on the signed-in landing page, and the user's identity is shown", await p2b.waitFor(`!!${q("workspace-list")}`) && await p2b.eval(`!${q("su-pending")} && document.getElementById('who').textContent==='new@example.test'`));
+  mode = "ok";
   mode = "unconfirmed"; const p3 = await page(); await signIn(p3); await p3.waitFor(`!!${q("signin-resend")}`);
   check("an unconfirmed account gets the 'confirm your email' message and a resend button (Auth's error_code is read, not its numeric code)", await p3.eval(`${q("problem")}.textContent.includes('Confirm your email')`));
   mode = "badcreds"; const p4 = await page(); await signIn(p4); await p4.waitFor(`!!${q("problem")}`);
