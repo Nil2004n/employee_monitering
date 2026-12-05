@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "node web/dev/server.mjs",
+    "dev:local": "node web/dev/local-server.mjs",
     "db:start": "node web/dev/localdb.mjs start",
     "db:setup": "node web/dev/localdb.mjs setup",
     "db:seed": "node web/dev/localdb.mjs seed",
@@ -16,8 +17,7 @@
     "db:reset": "node web/dev/localdb.mjs reset",
     "db:status": "node web/dev/localdb.mjs status",
     "build:hosted-test": "node web/dev/render.mjs --mode hosted-test --out .local/hosted-test",
-    "test": "sh web/dev/run_checks.sh",
-    "dev:hosted": "node web/dev/serve_hosted.mjs"
+    "test": "sh web/dev/run_checks.sh"
   },
   "dependencies": {
     "pg": "^8.13.0"

@@ -1,4 +1,4 @@
-// Milestone 1 acceptance, from a CLEAN CHECKOUT directory:  node web/test/dev_workflow.mjs <checkout-dir>
+// Acceptance of the EXPLICIT local-database mode (`npm run dev:local`), from a CLEAN CHECKOUT directory:  node web/test/dev_workflow.mjs <checkout-dir>
 // The checkout must already have run `npm ci`. This test then follows the documented path: db:start, db:setup, db:seed (one-time, explicit), `npm run dev`
 // (plain, no shell wrapper), real Chromium: sign in with a synthetic account, load a workspace, and list the real Auth and API requests Network shows.
 // It also checks the terminal log (method, path, status, time; no bodies, secrets or query strings) and that Ctrl+C stops the server. Ports: app 8791, database 54331.
@@ -15,27 +15,27 @@ let total = 0, failed = 0; const check = (n, ok, d = "") => { total++; if (!ok) 
 const npm = (...a) => spawnSync("npm", a, { cwd: DIR, env: ENV, encoding: "utf8" });
 const portOpen = (port) => new Promise((res) => { const s = net.connect(port, "127.0.0.1"); s.on("connect", () => { s.destroy(); res(true); }); s.on("error", () => res(false)); });
 
-check("package.json is at the repository root and `npm run dev` is plain node (no shell wrapper)", (() => { const p = JSON.parse(readFileSync(path.join(DIR, "package.json"), "utf8")); return p.scripts.dev === "node web/dev/server.mjs" && !/\b(sh|bash|zsh)\b|\.sh/.test(p.scripts.dev); })());
+check("package.json is at the repository root and `npm run dev` and `npm run dev:local` are plain node (no shell wrapper)", (() => { const p = JSON.parse(readFileSync(path.join(DIR, "package.json"), "utf8")); return p.scripts["dev:local"] === "node web/dev/local-server.mjs" && p.scripts.dev === "node web/dev/server.mjs" && !/\b(sh|bash|zsh)\b|\.sh/.test(p.scripts.dev + p.scripts["dev:local"]); })());
 check("node_modules is present from `npm ci` and no database state exists yet", existsSync(path.join(DIR, "node_modules", "pg")) && !existsSync(path.join(DIR, ".local")));
 
 // 1. plain `npm run dev` with no database must refuse, with the setup commands, and must not create anything
-let r = npm("run", "dev");
-check("npm run dev with no database exits non-zero and says exactly what to run", r.status !== 0 && /npm run db:start && npm run db:setup && npm run db:seed/.test(r.stderr) && /ECONNREFUSED/.test(r.stderr), r.stderr.slice(-300));
+let r = npm("run", "dev:local");
+check("npm run dev:local with no database exits non-zero and says exactly what to run", r.status !== 0 && /npm run db:start && npm run db:setup && npm run db:seed/.test(r.stderr) && /ECONNREFUSED/.test(r.stderr), r.stderr.slice(-300));
 check("... and it did not start or create a database", !existsSync(path.join(DIR, ".local")));
 
 // 2. explicit one-time setup
 check("db:start", npm("run", "db:start").status === 0);
-r = npm("run", "dev"); check("npm run dev on an empty database refuses and names db:setup / db:seed", r.status !== 0 && /npm run db:setup/.test(r.stderr), r.stderr.slice(-200));
+r = npm("run", "dev:local"); check("npm run dev:local on an empty database refuses and names db:setup / db:seed", r.status !== 0 && /npm run db:setup/.test(r.stderr), r.stderr.slice(-200));
 check("db:setup applies every migration", /applied the local stand-ins and \d+ migrations/.test(npm("run", "db:setup").stdout));
 check("db:seed creates synthetic data", /seeded synthetic data: 7 accounts/.test(npm("run", "db:seed").stdout));
 check("passwords file is mode 0600", (readFileSync(path.join(DIR, ".local/passwords.json")), (spawnSync("stat", ["-c", "%a", path.join(DIR, ".local/passwords.json")], { encoding: "utf8" }).stdout.trim() === "600")));
 const PW = JSON.parse(readFileSync(path.join(DIR, ".local/passwords.json"), "utf8"));
 
 // 3. plain npm run dev, in its own process group so Ctrl+C reaches the whole tree like in a terminal
-const dev = spawn("npm", ["run", "dev"], { cwd: DIR, env: ENV, detached: true, stdio: ["ignore", "pipe", "pipe"] });
+const dev = spawn("npm", ["run", "dev:local"], { cwd: DIR, env: ENV, detached: true, stdio: ["ignore", "pipe", "pipe"] });
 let log = ""; dev.stdout.on("data", (d) => (log += d)); dev.stderr.on("data", (d) => (log += d));
 for (let i = 0; i < 60 && !/Stop:/.test(log); i++) await sleep(250);
-check("startup prints the app URL, the API target and how to stop", log.includes(`App:        ${BASE}/`) && /API target: http:\/\/127\.0\.0\.1:8791\/.*PostgreSQL 127\.0\.0\.1:54331/.test(log) && /Ctrl\+C/.test(log), log);
+check("startup prints the app URL, the API target and how to stop (dev:local)", log.includes(`App:        ${BASE}/`) && /API target: http:\/\/127\.0\.0\.1:8791\/.*PostgreSQL 127\.0\.0\.1:54331/.test(log) && /Ctrl\+C/.test(log), log);
 check("startup says the hosted project is never contacted and does not mention a key or password", /never contacted/.test(log) && !/sb_publishable|password:|apikey/i.test(log));
 
 const chrome = await launchChrome({ port: 9343, profile: "/tmp/hub-chrome-devwf" });
@@ -69,7 +69,7 @@ await sleep(300);
 // 3b. the whole workspace-administration journey (sign-up, confirm, create, invite, accept, transfer, tasks) against THIS dev server
 const adm = spawnSync("node", ["web/test/e2e_admin.mjs", ...(SHOTS ? [SHOTS] : [])], { cwd: DIR, env: { ...ENV, HUB_URL: BASE }, encoding: "utf8", timeout: 240000 });
 const admOut = (adm.stdout || "") + (adm.stderr || ""); console.log(admOut.split("\n").filter((l) => /^(FAIL|PASS 7|\d+\/\d+ )|^    (POST|GET)/.test(l)).join("\n"));
-check("the administration acceptance journey passes against `npm run dev` (sign-up, workspace, invitations, roles, transfer, tasks)", adm.status === 0 && /\d+\/\d+ workspace-administration acceptance checks passed/.test(admOut), admOut.slice(-400));
+check("the administration acceptance journey passes against `npm run dev:local` (sign-up, workspace, invitations, roles, transfer, tasks)", adm.status === 0 && /\d+\/\d+ workspace-administration acceptance checks passed/.test(admOut), admOut.slice(-400));
 await sleep(300);
 
 // 4. terminal log: method, path, status, time; nothing sensitive
@@ -84,7 +84,7 @@ check("terminal log has no query strings (grant_type etc.), bodies, bearer token
 process.kill(-dev.pid, "SIGINT");
 const exited = await Promise.race([new Promise((r) => dev.on("exit", () => r(true))), sleep(5000).then(() => false)]);
 await sleep(300);
-check("Ctrl+C (SIGINT to the process group) stops npm run dev and frees the port", exited && !(await portOpen(APP)), String(exited));
+check("Ctrl+C (SIGINT to the process group) stops npm run dev:local and frees the port", exited && !(await portOpen(APP)), String(exited));
 npm("run", "db:stop");
 check("db:stop stops the database; data is kept", !(await portOpen(54331)) && existsSync(path.join(DIR, ".local/pg/data")));
 console.log(`\n${total - failed}/${total} clean-checkout dev-workflow checks passed`); process.exit(failed ? 1 : 0);

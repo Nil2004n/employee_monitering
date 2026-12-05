@@ -191,7 +191,7 @@ async function route() {
   if (parts[0] === "p") { const box = h("section"); show(h("p", { class: "crumbs" }, session.signedIn ? h("a", { href: "#/", text: "Back to your workspaces" }) : h("a", { href: "#/signin", text: "Sign in" })), box); return publicView(parts, box); }
   if (parts[0] === "signup") return show(signUpView());
   if (parts[0] === "confirm" && parts[1]) return show(confirmView(parts[1], () => route()));
-  if (!session.signedIn) return signInView(parts[0] === "invite" ? "Sign in with the invited account to see this invitation." : undefined);
+  if (!session.signedIn) { const m = pendingNotice; pendingNotice = null; return signInView(m || (parts[0] === "invite" ? "Sign in with the invited account to see this invitation." : undefined)); }
   if (parts[0] === "new") return show(createWorkspaceView());
   if (parts[0] === "invite" && parts[1]) return show(inviteView(parts[1]));
   if (parts[0] === "w" && parts[1]) {
@@ -210,6 +210,8 @@ async function route() {
   return landing();
 }
 
+let pendingNotice = null;   // shown once on the next sign-in page (the route pass that follows a hash change would otherwise wipe it)
+window.addEventListener("keyring:session-expired", () => { pendingNotice = "Your session has expired. Sign in again."; if (location.hash !== "#/") location.hash = "#/"; else route(); });
 signoutBtn.addEventListener("click", () => { signOut(); location.hash = "#/"; route(); });
 window.addEventListener("hashchange", route);
 route();

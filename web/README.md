@@ -17,7 +17,7 @@ deployed, and no live monitoring data is read.** The agent (`src/`) is untouched
 ## Click-through: sessions and timesheets (Phase 3b slice 1; synthetic data)
 ```sh
 npm run db:start && npm run db:setup && npm run db:seed   # once (see the root README)
-npm run dev                                               # http://127.0.0.1:8787/
+npm run dev:local                                         # http://127.0.0.1:8787/ (local database; plain `npm run dev` is the hosted frontend)
 cat .local/passwords.json                                 # random synthetic passwords (mode 0600)
 # legacy test demo: web/dev/up.sh ... web/dev/down.sh (passwords in /tmp/hub-demo/passwords.json)
 ```
@@ -35,7 +35,7 @@ Screenshots: `docs/screenshots/t1`-`t4`. Tests: `web/dev/run_checks.sh` (include
 **Refused on purpose**: a peer, another workspace's manager, another tenant, or anonymous opening profile/task/session links or calling the functions directly. Tests: `web/dev/run_checks.sh` runs all HTTP and browser suites (`test/*_api_test.py`, `test/e2e*.mjs` incl. `e2e_markup.mjs`). Hosted verification: drafts only in `../supabase/PHASE3_HOSTED_VERIFICATION_DRAFTS.md`.
 
 ## Click-through: sign-up and workspace administration
-Start `npm run dev` (root README). **New person:** sign-in page, *Create an account*, submit; the pending page links the local inbox (`/dev/mail`, nothing is sent); open the confirmation link; you are signed in with the empty state *Create a workspace or accept an invitation*. **Create a workspace** (name + identifier): you land in *Settings, Members* as its Owner. **Invite** an Admin and a Collaborator: the page shows each invitation link once; sign those people up the same way and open their own link while signed in (another account sees a refusal). **Admin**: can invite Collaborators only; no role buttons, no transfer. **Owner**: *Make Admin / Make Collaborator*, *Remove*, a *Monitoring access* toggle (separate from administration), and *Transfer ownership* (type the identifier). Then *Tasks*: publish, submit, request changes, resubmit, accept; *Profile* and the local portfolio as before. In DevTools, Network, filter `auth` and `rpc` to see every request. `node web/test/e2e_admin.mjs` runs this whole journey (set `HUB_URL` for a `npm run dev` server).
+Start `npm run dev:local` (root README). **New person:** sign-in page, *Create an account*, submit; the pending page links the local inbox (`/dev/mail`, nothing is sent); open the confirmation link; you are signed in with the empty state *Create a workspace or accept an invitation*. **Create a workspace** (name + identifier): you land in *Settings, Members* as its Owner. **Invite** an Admin and a Collaborator: the page shows each invitation link once; sign those people up the same way and open their own link while signed in (another account sees a refusal). **Admin**: can invite Collaborators only; no role buttons, no transfer. **Owner**: *Make Admin / Make Collaborator*, *Remove*, a *Monitoring access* toggle (separate from administration), and *Transfer ownership* (type the identifier). Then *Tasks*: publish, submit, request changes, resubmit, accept; *Profile* and the local portfolio as before. In DevTools, Network, filter `auth` and `rpc` to see every request. `node web/test/e2e_admin.mjs` runs this whole journey (set `HUB_URL` for a `npm run dev:local` server).
 
 ## Run the local demo
 ```sh

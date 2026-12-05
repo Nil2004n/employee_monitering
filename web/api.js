@@ -4,15 +4,17 @@ import { config } from "./config.js";
 let token = null;
 let currentUser = null;
 
+// SQLSTATEs the app treats as "someone else got there first / not in that state" (HTTP 409), as the local gateway does. PostgREST's own HTTP status for
+// 40001 and 55000 can differ between versions, and the app's messages and retry behaviour must not depend on that.
+const CONFLICT_CODES = new Set(["23505", "40001", "55000"]);
 export class ApiError extends Error {
-  constructor(status, message, code) { super(message); this.status = status; this.code = code; }
+  constructor(status, message, code) { super(message); this.status = CONFLICT_CODES.has(code) && status !== 401 && status !== 403 ? 409 : status; this.code = code; }
 }
 
-async function request(path, { method = "GET", body } = {}) {
-  // The publishable key goes in `apikey`. It is a bearer token only if it is a JWT (the legacy anon key); a user's access token replaces it once signed in.
+async function request(path, { method = "GET", body, keepSession = false } = {}) {
+  // The publishable key identifies the PROJECT and goes in `apikey` only. It is never a user's bearer token: `Authorization` is sent only with a signed-in user's access token.
   const headers = { apikey: config.anonKey, "Content-Type": "application/json" };
-  const bearer = token || (config.anonKey.split(".").length === 3 ? config.anonKey : null);
-  if (bearer) headers.Authorization = "Bearer " + bearer;
+  if (token) headers.Authorization = "Bearer " + token;
   let res;
   try {
     res = await fetch(config.apiUrl + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -22,7 +24,12 @@ async function request(path, { method = "GET", body } = {}) {
   const text = await res.text();
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
-  if (!res.ok) throw new ApiError(res.status, (data && (data.message || data.msg)) || "Request failed.", data && (data.code || data.error_code));
+  if (!res.ok) {
+    // A 401 while signed in means the access token is no longer valid (expired). Keep nothing, and let the app ask for a new sign-in.
+    if (res.status === 401 && token && !keepSession) { token = null; currentUser = null; window.dispatchEvent(new Event("keyring:session-expired")); }
+    // Auth (GoTrue) reports a machine code in `error_code` (its `code` is the HTTP status); PostgREST reports the SQLSTATE in `code`.
+    throw new ApiError(res.status, (data && (data.message || data.msg || data.error_description)) || "Request failed.", data && (data.error_code || data.code));
+  }
   return data;
 }
 
@@ -42,7 +49,7 @@ export function signOut() { token = null; currentUser = null; }
 /** A confirmation link from the Auth provider returns to the page with the session in the URL fragment (#access_token=...). Take it, check it with the provider, keep it in memory only. */
 export async function adoptSession(accessToken) {
   const previous = token; token = accessToken;
-  try { currentUser = await request("/auth/v1/user"); } catch (e) { token = previous; throw e; }
+  try { currentUser = await request("/auth/v1/user", { keepSession: true }); } catch (e) { token = previous; throw e; }
 }
 
 // Sign-up and email confirmation (the Auth provider owns passwords; this page never stores one). Real requests: see DevTools -> Network.
@@ -118,10 +125,10 @@ export const portfolio = {
 };
 export const profile = { history: (workspaceId, employeeId, o = {}) => rpc("profile_history", { p_workspace: workspaceId, p_employee: employeeId, p_limit: o.limit || 25, p_before: o.before || null }) };
 async function anonRpc(name, args) {
-  const headers = { apikey: config.anonKey, "Content-Type": "application/json" }; if (config.anonKey.split(".").length === 3) headers.Authorization = "Bearer " + config.anonKey;
+  const headers = { apikey: config.anonKey, "Content-Type": "application/json" };    // anonymous: the publishable key in apikey only, no Authorization header
   const res = await fetch(config.apiUrl + "/rest/v1/rpc/" + name, { method: "POST", headers, body: JSON.stringify(args || {}) });
   const text = await res.text(); let data = null; try { data = text ? JSON.parse(text) : null; } catch { data = null; }
-  if (!res.ok) throw new ApiError(res.status, (data && data.message) || "Request failed.", data && data.code);
+  if (!res.ok) throw new ApiError(res.status, (data && (data.message || data.msg)) || "Request failed.", data && (data.error_code || data.code));
   return data;
 }
 export const pub = { list: (o = {}) => anonRpc("public_portfolio_list", { p_limit: o.limit || 24, p_before: o.before || null }), entry: (id) => anonRpc("public_portfolio_entry", { p_id: id }) };

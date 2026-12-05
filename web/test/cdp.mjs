@@ -4,8 +4,12 @@ import { rmSync } from "node:fs";
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// EVERY test browser is cut off from the internet: names other than localhost do not resolve, and anything else (an IP literal) is sent to a dead proxy. So no automated test can reach the
+// hosted project, a third party or any external host, whatever the page tries; only 127.0.0.1 and localhost are reachable. There is deliberately no option to switch this off.
+const OFFLINE = ["--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost , EXCLUDE 127.0.0.1", "--proxy-server=http://127.0.0.1:9", "--proxy-bypass-list=127.0.0.1;localhost"];
+
 export async function launchChrome({ port, profile, args = [] }) {
-  const proc = spawn("chromium", ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", `--user-data-dir=${profile}`,
+  const proc = spawn("chromium", ["--headless=new", ...OFFLINE, "--disable-gpu", "--no-first-run", "--no-default-browser-check", `--user-data-dir=${profile}`,
     `--remote-debugging-port=${port}`, "--window-size=1100,900", ...args, "about:blank"], { stdio: "ignore" });
   let wsUrl = null;
   for (let i = 0; i < 60 && !wsUrl; i++) { try { wsUrl = (await (await fetch(`http://127.0.0.1:${port}/json/version`)).json()).webSocketDebuggerUrl; } catch { await sleep(250); } }

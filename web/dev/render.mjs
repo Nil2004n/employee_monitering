@@ -26,15 +26,10 @@ export function checkOrigin(origin) {
   return origin;
 }
 export function checkPublishableKey(key) {
+  // Frontend config takes a PUBLISHABLE key only (sb_publishable_...). Secret, service-role and legacy JWT keys, passwords and connection strings are all refused.
   if (typeof key !== "string" || !key || key !== key.trim()) throw new Error("no publishable key given");
-  if (/^sb_publishable_[A-Za-z0-9_-]{16,}$/.test(key)) return key;
-  if (key.split(".").length === 3) {
-    let claims;
-    try { claims = JSON.parse(Buffer.from(key.split(".")[1], "base64url").toString("utf8")); } catch { throw new Error("not a valid key"); }
-    if (claims.role === "anon") return key;
-    throw new Error(`a JWT with role '${claims.role}' is not a publishable key`);
-  }
-  throw new Error("not a publishable key (expected sb_publishable_..., never a secret or service-role key)");
+  if (/^sb_publishable_[A-Za-z0-9_-]{16,}$/.test(key) && !/REPLACE_WITH|PLACEHOLDER/i.test(key)) return key;
+  throw new Error("not a publishable key (expected sb_publishable_..., never a secret, service-role or legacy JWT key)");
 }
 export function configJs(mode, key) {
   if (mode === "demo") {
@@ -45,7 +40,7 @@ export function configJs(mode, key) {
   key = checkPublishableKey(key);
   return "// Hosted-test configuration (generated). Publishable key only; a service-role key must never appear here.\n"
     + `export const config = {\n  apiUrl: ${JSON.stringify(checkOrigin(REVIEWED_ORIGIN))},\n  anonKey: ${JSON.stringify(key)},\n`
-    + "  demoNotice: \"Hosted-test configuration: synthetic accounts only.\",\n  features: { screenshots: false, localMail: false },   // the private screenshot viewer stays disabled in any hosted configuration until separately approved; there is no local mail outbox\n};\n";
+    + "  demoNotice: \"Connected to the hosted Supabase project: accounts are real and confirmation emails are really sent.\",\n  features: { screenshots: false, localMail: false },   // the private screenshot viewer stays disabled in any hosted configuration until separately approved; there is no local mail outbox\n};\n";
 }
 export function renderIndex(mode) {
   const src = readFileSync(path.join(WEB, "index.html"), "utf8");
@@ -70,7 +65,10 @@ export function build(mode, out, key) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const a = process.argv.slice(2); const get = (f) => { const i = a.indexOf(f); return i >= 0 ? a[i + 1] : undefined; };
   const mode = get("--mode"), out = get("--out");
-  if (!mode || !out) { console.error("usage: node web/dev/render.mjs --mode demo|hosted-test --out DIR   (hosted-test reads HUB_PUBLISHABLE_KEY from the environment)"); process.exit(2); }
-  try { build(mode, out, process.env.HUB_PUBLISHABLE_KEY); } catch (e) { console.error("refused:", e.message); process.exit(2); }
+  if (!mode || !out) { console.error("usage: node web/dev/render.mjs --mode demo|hosted-test --out DIR   (hosted-test takes the key from web/supabase.public.js)"); process.exit(2); }
+  try {
+    const key = mode === "hosted-test" ? (await (await import("./public_config.mjs")).loadPublicConfig()).key : undefined;
+    build(mode, out, key);
+  } catch (e) { console.error("refused:", e.message); process.exit(2); }
   console.log(`built ${mode} into ${out}\nmeta   : ${csp(mode)}\nheader : ${csp(mode, true)}`);
 }

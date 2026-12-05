@@ -1,4 +1,4 @@
-// Local development database for the web portal: EXPLICIT commands only. `npm run dev` never calls any of this.
+// Local development database for the web portal: EXPLICIT commands only. `npm run dev` (the hosted default) never calls any of this; `npm run dev:local` needs it.
 //   npm run db:start   one-time initdb (.local/pg/data) if needed, then start PostgreSQL on 127.0.0.1:54329 (loopback only)
 //   npm run db:setup   apply the local Supabase stand-ins and every migration in supabase/migrations to an EMPTY database
 //   npm run db:seed    load the synthetic demo data and create the synthetic Auth accounts (passwords: .local/passwords.json, mode 0600)
@@ -106,7 +106,7 @@ async function main() {
       }
       const r = run(bin("pg_ctl"), ["-D", DATA, "-w", "-o", `-p ${PORT} -k ${SOCK} -c listen_addresses=127.0.0.1`, "-l", path.join(LOCAL, "pg", "postgres.log"), "start"]);
       if (r.status) throw new Error(`pg_ctl start failed: ${r.stderr || r.stdout}`);
-      console.log(`local PostgreSQL started on 127.0.0.1:${PORT} (loopback only). Next: npm run db:setup (once), npm run db:seed (once), then npm run dev`);
+      console.log(`local PostgreSQL started on 127.0.0.1:${PORT} (loopback only). Next: npm run db:setup (once), npm run db:seed (once), then npm run dev:local`);
     } else if (cmd === "setup") {
       const c = await connect(url); try { console.log(`applied the local stand-ins and ${await setup(c)} migrations`); } finally { await c.end(); }
     } else if (cmd === "seed") {
