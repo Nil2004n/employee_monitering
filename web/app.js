@@ -1,6 +1,6 @@
 import { hub, session, signIn, signOut, resendConfirmation, adoptSession } from "./api.js";
 import { config } from "./config.js";
-import { h, UUID, explain, problem, roleLabel, isAdmin } from "./ui.js";
+import { h, UUID, explain, problem, roleLabel, isAdmin, nav } from "./ui.js";
 import { signUpView, confirmView, confirmFailedView, createWorkspaceView, emptyState, inviteView, settingsPage } from "./admin.js";
 import { timeIndex, employeePage, sessionPage } from "./time.js";
 import { tasksIndex, taskPage } from "./tasks.js";
@@ -28,7 +28,7 @@ function signInView(message) {
   const form = h("form", { class: "card narrow", onsubmit: async (ev) => {
     ev.preventDefault();
     err.replaceChildren();
-    try { await signIn(email.value.trim(), pw.value); pw.value = ""; await route(); }
+    try { await signIn(email.value.trim(), pw.value); pw.value = ""; const back = nav.returnTo; nav.returnTo = null; if (back && location.hash !== back) { location.hash = back; return; } await route(); }
     catch (e) {
       if (e.code === "email_not_confirmed") err.replaceChildren(problem("Confirm your email address first: open the link we sent you."), h("button", { type: "button", "data-testid": "signin-resend", text: "Send the confirmation link again", onclick: async () => { try { await resendConfirmation(email.value.trim()); err.replaceChildren(h("p", { role: "status", "data-testid": "signin-resent", text: "If that address is waiting for confirmation, a new link was sent." })); } catch (er) { err.replaceChildren(problem(er.status === 429 ? "Please wait a minute before asking again." : explain(er))); } } }));
       else err.replaceChildren(problem(e.status === 400 ? "Email or password is not correct." : e.status === 429 ? "Too many attempts. Try again in a minute." : explain(e)));
@@ -62,8 +62,8 @@ function joinForm() {
   return h("form", { class: "card", "data-testid": "join-form", onsubmit: async (ev) => {
     ev.preventDefault(); status.replaceChildren();
     try { const w = await hub.join(input.value); location.hash = "#/w/" + w; }
-    catch (e) { status.replaceChildren(problem(e.status === 401 || e.status === 403 ? "That class code is not valid, or joining is turned off." : explain(e))); } } },
-    h("h2", { text: "Have a class code?" }), h("label", { for: "join-code", text: "Class code (from an Owner or Admin of your organisation). You join as a Collaborator." }), input,
+    catch (e) { status.replaceChildren(problem(/another organisation|confirm your email/.test(e.message || "") ? e.message : e.status === 401 || e.status === 403 ? "That class code is not valid, or joining is turned off." : explain(e))); } } },
+    h("h2", { text: "Have a class code?" }), h("label", { for: "join-code", text: "Class code (from the person who invited you). You join as a Collaborator." }), input,
     h("button", { type: "submit", "data-testid": "join-submit", text: "Join" }), status);
 }
 
@@ -191,6 +191,7 @@ async function route() {
   if (parts[0] === "p") { const box = h("section"); show(h("p", { class: "crumbs" }, session.signedIn ? h("a", { href: "#/", text: "Back to your workspaces" }) : h("a", { href: "#/signin", text: "Sign in" })), box); return publicView(parts, box); }
   if (parts[0] === "signup") return show(signUpView());
   if (parts[0] === "confirm" && parts[1]) return show(confirmView(parts[1], () => route()));
+  if (!session.signedIn && parts[0] === "invite") nav.returnTo = location.hash;   // come back to this invitation after signing in or creating an account
   if (!session.signedIn) { const m = pendingNotice; pendingNotice = null; return signInView(m || (parts[0] === "invite" ? "Sign in with the invited account to see this invitation." : undefined)); }
   if (parts[0] === "new") return show(createWorkspaceView());
   if (parts[0] === "invite" && parts[1]) return show(inviteView(parts[1]));

@@ -34,8 +34,16 @@ try {
   check("J5 the landing page shows the workspace with the Collaborator badge", await n.eval(`${q("role")}.textContent==='Collaborator' && ${q("role")}.dataset.role==='employee'`));
   await go(n, `#/w/${DESIGN}/settings`); await n.waitFor(`!!${q("general-form")}`);
   check("J6 a new Collaborator has no Members section and no class code", await n.eval(`!${q("settings-members")} && !${q("code-panel")}`));
-  await go(m, "#/"); await go(m, `#/w/${DESIGN}/settings/members`); await m.waitFor(`${qa("member")}.length===4`);
-  check("T1 the Owner sees the new Collaborator in Members", await m.eval(`!!${row("newt@example.test")} && ${row("newt@example.test")}.dataset.role==='employee'`));
+  // a brand-new account (no employee record at all) joins with the same code
+  const NEWMAIL = `joiner.${Date.now().toString(36)}@example.test`, NEWPW = "correct-horse-battery-1"; const post = (p, b) => fetch(BASE + p, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }).then((r) => r.json());
+  await post("/auth/v1/signup", { email: NEWMAIL, password: NEWPW }); const jt = (await (await fetch(`${BASE}/dev/mail?to=${encodeURIComponent(NEWMAIL)}`)).json()).map((x) => /#\/confirm\/([0-9a-f]{48})/.exec(x.body)).find(Boolean)[1]; await post("/auth/v1/verify", { type: "signup", token: jt });
+  const jp = await newPage(chrome); await jp.send("Page.navigate", { url: BASE + "/" }); await jp.waitFor(`!!${q("email")}`); await jp.eval(`(()=>{ ${q("email")}.value=${JSON.stringify(NEWMAIL)}; ${q("password")}.value=${JSON.stringify(NEWPW)}; ${q("signin")}.click(); })()`); await jp.waitFor(`!!${q("empty-state")}`);
+  await jp.eval(`${q("join-code")}.value=${JSON.stringify(code)}; ${q("join-submit")}.click()`);
+  check("J7 a brand-new account with no employee record joins with the class code and lands in the workspace", await jp.waitFor(`location.hash.includes('${DESIGN}')`));
+  await go(jp, "#/"); await jp.waitFor(`${qa("workspace")}.length===1`);
+  check("J8 ... as a Collaborator, with no management section", await jp.eval(`${q("role")}.dataset.role==='employee'`));
+  await go(m, "#/"); await go(m, `#/w/${DESIGN}/settings/members`); await m.waitFor(`${qa("member")}.length===5`);
+  check("T1 the Owner sees the new Collaborators in Members", await m.eval(`!!${row("newt@example.test")} && ${row("newt@example.test")}.dataset.role==='employee'`));
   await click(m, `${row("newt@example.test")}.querySelector('[data-testid="make-admin"]')`);
   check("T2 the Owner makes them an Admin (shown as Admin) with NO monitoring access", await m.waitFor(`${row("newt@example.test")}.dataset.role==='manager' && ${row("newt@example.test")}.querySelector('[data-testid="member-role"]').textContent==='Admin'`) && await m.eval(`${row("newt@example.test")}.querySelector('[data-testid="monitoring-toggle"]').getAttribute('aria-pressed')==='false'`));
   await go(n, "#/"); await go(n, `#/w/${DESIGN}/settings/members`); await n.waitFor(`!!${q("members")}`);

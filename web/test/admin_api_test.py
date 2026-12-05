@@ -136,5 +136,26 @@ class Admin(unittest.TestCase):
         self.assertEqual(rpc(maya, "ws_set_monitoring", p_workspace=DESIGN, p_employee=MAYA, p_enabled=True)[0], 200)
         self.assertEqual(rpc(maya, "mon_sessions", p_workspace=DESIGN, p_employee=ELI)[0], 200)
 
+    def test_05_new_account_joins_with_the_class_code(self):
+        own, joiner, creator = new_account(U("codeowner")), new_account(U("joiner")), new_account(U("creator2"))
+        slug = f"code-{os.getpid()}"; ws = rpc(own, "ws_create", p_name="Code Lab", p_slug=slug)[1]
+        self.refused(rpc(joiner, "hub_join", p_code="0" * 12), "no code exists yet")
+        code = rpc(own, "hub_join_set", p_workspace=ws, p_enabled=False, p_rotate=False)[1]
+        self.refused(rpc(joiner, "hub_join", p_code=code), "code switched off")
+        self.assertEqual(rpc(own, "hub_join_set", p_workspace=ws, p_enabled=True, p_rotate=False)[1], code)
+        self.assertEqual(sql(f"select count(*) from employees where email = '{U('joiner')}'"), "0")            # signing up attached nothing
+        self.assertEqual(rpc(joiner, "hub_join", p_code=code.upper())[0], 200)
+        s, w = rpc(joiner, "hub_my_workspaces"); self.assertEqual([(x["role"], x["name"]) for x in w], [("employee", "Code Lab")])
+        self.assertEqual(sql(f"select count(*) from employees e join workspaces w on w.tenant_id = e.tenant_id where e.email = '{U('joiner')}' and w.id = '{ws}'"), "1")   # employee record in the workspace's organisation
+        self.assertEqual(rpc(joiner, "hub_join", p_code=code)[0], 200); self.assertEqual(sql(f"select count(*) from workspace_members where workspace_id = '{ws}'"), "2")
+        for what, res in (("manage members", rpc(joiner, "ws_members", p_workspace=ws)), ("invite", rpc(joiner, "ws_invite", p_workspace=ws, p_email=U("q"), p_role="employee")), ("read the code", rpc(joiner, "hub_join_info", p_workspace=ws)),
+                          ("monitoring of the Owner", rpc(joiner, "mon_sessions", p_workspace=ws, p_employee=rpc(own, "ws_my_permissions", p_workspace=ws)[1]["employee_id"]))): self.refused(res, "joiner: " + what)
+        # an account that already has an organisation of its own cannot join another one with a code
+        rpc(creator, "ws_create", p_name="Own Org", p_slug=f"own-{os.getpid()}")
+        s, r = rpc(creator, "hub_join", p_code=code); self.assertIn(s, (401, 403)); self.assertIn("another organisation", r["message"])
+        # a reset kills the old code at once
+        new = rpc(own, "hub_join_set", p_workspace=ws, p_enabled=True, p_rotate=True)[1]; self.assertNotEqual(new, code)
+        late = new_account(U("late2")); self.refused(rpc(late, "hub_join", p_code=code), "old code after a reset"); self.assertEqual(rpc(late, "hub_join", p_code=new)[0], 200)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

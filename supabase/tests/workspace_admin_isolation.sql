@@ -69,7 +69,20 @@ select t.rows('PASS (setup) the Owner of A turns the class code on', format('sel
 create temp table cc as select code from hub_join_info(:WA); grant select on cc to authenticated;
 reset role;
 set role authenticated; select t.as_user('ac000000-0000-0000-0000-00000000000f');
-select t.denied('PASS a new account cannot join A with its valid class code (no employee record in A''s organisation)', $q$select hub_join((select code from cc))$q$);
+select t.denied('PASS a wrong class code still gets the plain refusal', $q$select hub_join('000000000000')$q$);
+reset role;
+set role authenticated; select t.as_user('ac000000-0000-0000-0000-000000000012');
+select t.rows('PASS a NEW account (no employee record) joins A with the valid class code', $q$select hub_join((select code from cc))$q$, 1);
+select t.val('PASS ... as a Collaborator, with an employee record created in A''s organisation and no monitoring access', format($q$select (select role from hub_my_workspaces() where workspace_id=%L)||'/'||(select count(*) from employees where auth_user_id='ac000000-0000-0000-0000-000000000012' and tenant_id='1c000000-0000-0000-0000-000000000001' and email='m@wa.test')$q$, :WA), 'employee/1');
+select t.rows('PASS joining again changes nothing', $q$select hub_join((select code from cc))$q$, 1);
+select t.denied('PASS ... it grants no Admin powers', format('select * from ws_members(%L)', :WA));
+reset role;
+select t.val('PASS ... exactly one membership', format($q$select count(*)::text from workspace_members m join employees e on e.id=m.employee_id where m.workspace_id=%L and e.auth_user_id='ac000000-0000-0000-0000-000000000012'$q$, :WA), '1');
+delete from workspace_members where employee_id = (select id from employees where auth_user_id='ac000000-0000-0000-0000-000000000012'); delete from employees where auth_user_id='ac000000-0000-0000-0000-000000000012';
+set role authenticated; select t.as_user('ac000000-0000-0000-0000-000000000010');
+select t.denied('PASS an UNCONFIRMED account cannot join with a class code', $q$select hub_join((select code from cc))$q$);
+reset role;
+set role authenticated; select t.as_user('ac000000-0000-0000-0000-000000000011');
 reset role;
 \echo '== creating a workspace: one transaction, creator from the session'
 set role authenticated; select t.as_user('ac000000-0000-0000-0000-000000000010');
@@ -96,6 +109,7 @@ select t.val('PASS ... no tenant, employee or workspace remained (all-or-nothing
 set role authenticated; select t.as_user('ac000000-0000-0000-0000-00000000000f');
 select t.val('PASS U cannot see A or any other workspace of another organisation', format($q$select count(*)::text from hub_my_workspaces() where workspace_id in (%L,%L,%L)$q$, :WA, :WB, :WC), '0');
 select t.denied('PASS U cannot read A''s People', format('select * from hub_people(%L)', :WA));
+select t.denied('PASS U, who now has an organisation of their own, cannot join A with its class code: one account, one organisation', $q$select hub_join((select code from cc))$q$);
 select t.denied('PASS direct inserts into workspaces, tenants, employees and memberships are refused', $q$insert into workspaces(tenant_id,code,name) values ((select tenant_id from employees where auth_user_id=auth.uid()),'DIRECT','x')$q$);
 select t.denied('PASS ... memberships', format($q$insert into workspace_members(workspace_id,employee_id,role) values (%L,(select id from employees where auth_user_id=auth.uid()),'owner')$q$, :WA));
 select t.rows('PASS creating up to 10 owned workspaces works', $q$select ws_create('W'||g, 'limit-ws-'||g) from generate_series(1,8) g$q$, 8);

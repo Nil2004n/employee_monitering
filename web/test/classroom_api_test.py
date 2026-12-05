@@ -19,7 +19,11 @@ class Classroom(unittest.TestCase):
         s, code = rpc(m, "hub_join_set", p_workspace=DESIGN, p_enabled=False, p_rotate=False); self.assertEqual(s, 200); self.assertRegex(code, r"^[0-9a-f]{12}$")
         self.refused(rpc(n, "hub_join", p_code=code), "disabled code"); self.refused(rpc(n, "hub_join", p_code="000000000000"), "wrong code")
         self.assertEqual(rpc(m, "hub_join_set", p_workspace=DESIGN, p_enabled=True, p_rotate=False)[1], code)
-        for who in ("olive", "nina"): self.refused(rpc(self.t[who], "hub_join", p_code=code), who + " cannot join")           # another tenant; no employee record
+        self.refused(rpc(self.t["olive"], "hub_join", p_code=code), "olive cannot join: another organisation")
+        NINA = "00000000-0000-4000-8000-0000000000c8"
+        self.assertEqual(rpc(self.t["nina"], "hub_join", p_code=code)[0], 200)                                                      # nina: an account with no employee record yet: joins as a Collaborator
+        nina_emp = [p["employee_id"] for p in rpc(m, "hub_people", p_workspace=DESIGN)[1] if p["email"] == "nina@example.test"]; self.assertEqual(len(nina_emp), 1)
+        self.assertEqual(rpc(m, "hub_remove_member", p_workspace=DESIGN, p_employee=nina_emp[0])[0], 200)                         # put the demo back as it was
         self.assertEqual(rpc(n, "hub_join", p_code=code)[0], 200); self.assertEqual(rpc(n, "hub_join", p_code=code)[0], 200)   # twice: no change
         self.assertEqual(self.roles()[NEWT], "employee")
         s, ws = rpc(n, "hub_my_workspaces"); self.assertEqual([(w["name"], w["role"]) for w in ws], [("Design Team", "employee")])

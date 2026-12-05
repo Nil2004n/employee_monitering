@@ -2,7 +2,7 @@
 // what the database returned (ws_my_permissions, ws_members, ws_invitations). Text is always inserted as text.
 import { signUp, resendConfirmation, confirmSignup, hub, wsapi, session } from "./api.js";
 import { config } from "./config.js";
-import { h, UUID, explain, problem, note, loading, roleLabel, fmtDateTimeFull } from "./ui.js";
+import { h, UUID, explain, problem, note, loading, roleLabel, fmtDateTimeFull, nav } from "./ui.js";
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const link = (href, text, testid) => h("a", { href, "data-testid": testid, text });
@@ -27,7 +27,7 @@ export function signUpView() {
     if (!EMAIL.test(a)) return out.replaceChildren(problem("Enter a valid email address."));
     if (pw.value.length < 8) return out.replaceChildren(problem("The password must be at least 8 characters."));
     if (pw.value !== pw2.value) return out.replaceChildren(problem("The two passwords do not match."));
-    try { const signedIn = await signUp(a, pw.value); pw.value = pw2.value = ""; if (signedIn) { location.hash = "#/"; return; } pending(a); }
+    try { const signedIn = await signUp(a, pw.value); pw.value = pw2.value = ""; if (signedIn) { const back = nav.returnTo; nav.returnTo = null; location.hash = back || "#/"; return; } pending(a); }
     catch (e) { out.replaceChildren(problem(e.status === 422 ? (e.message || "That password or address is not acceptable.") : e.status === 429 ? "Too many attempts. Try again in a minute." : explain(e))); } } },
     h("h1", { text: "Create an account" }),
     note("An account does not give access to any workspace. After you confirm your email you can create a workspace or accept an invitation."),
@@ -48,7 +48,7 @@ export function confirmFailedView() { return h("div", { class: "card narrow", "d
 export function confirmView(confirmToken, done) {
   const box = h("div", { class: "card narrow", "data-testid": "confirm" }, loading("confirmation"));
   (async () => {
-    try { await confirmSignup(confirmToken); location.replace("#/"); box.replaceChildren(h("h1", { text: "Email confirmed" }), msg("You are signed in.", "confirm-ok")); done(); }
+    try { await confirmSignup(confirmToken); const back = nav.returnTo; nav.returnTo = null; location.replace(back || "#/"); box.replaceChildren(h("h1", { text: "Email confirmed" }), msg("You are signed in.", "confirm-ok")); done(); }
     catch (e) { box.replaceChildren(...failedNodes()); }
   })();
   return box;
@@ -73,7 +73,7 @@ export function createWorkspaceView() {
 
 export function emptyState(joinBox) {
   return h("div", {}, h("div", { class: "card", "data-testid": "empty-state" }, h("h1", { text: "You are not in a workspace yet" }),
-    h("p", { text: "You can create your own workspace, or accept an invitation from someone who already has one." }),
+    h("p", { text: "You can create your own workspace, join one with a class code, or accept an invitation from someone who already has a workspace." }),
     h("p", {}, h("a", { href: "#/new", class: "button", "data-testid": "to-create", text: "Create a workspace" })),
     h("p", { class: "hint", "data-testid": "invite-hint", text: "To accept an invitation, open the invitation link you were sent while signed in with the address it was sent to. Signing up never adds you to an existing workspace." })), joinBox);
 }
@@ -131,7 +131,7 @@ async function codePanelInto(id, box) {
   const info = (await hub.joinInfo(id))[0]; const status = h("div");
   const act = (fn) => async () => { status.replaceChildren(); try { await fn(); await codePanelInto(id, box); } catch (e) { status.replaceChildren(problem(explain(e))); } };
   box.replaceChildren(h("h2", { text: "Class code" }),
-    h("p", { class: "hint", text: "Anyone in your organisation who has the code can join as a Collaborator. A code never gives Admin or Owner rights. People outside your organisation cannot use it. Turn it off or reset it at any time; resetting stops the old code at once." }),
+    h("p", { class: "hint", text: "Anyone with the code who has an account can join as a Collaborator (a new account gets an employee record in this workspace's organisation). A code never gives Admin, Owner or monitoring rights. A person who already belongs to another organisation cannot use it. Turn it off or reset it at any time; resetting stops the old code at once." }),
     info ? h("p", {}, "Code: ", h("code", { "data-testid": "class-code", text: info.code }), " ", h("span", { class: "badge " + (info.enabled ? "ok" : ""), "data-testid": "code-state", text: info.enabled ? "On" : "Off" })) : h("p", { "data-testid": "no-code", text: "No class code yet." }),
     h("p", { class: "actions" }, info && info.enabled ? h("button", { type: "button", "data-testid": "code-off", text: "Turn off", onclick: act(() => hub.joinSet(id, false)) }) : h("button", { type: "button", "data-testid": "code-on", text: "Turn on", onclick: act(() => hub.joinSet(id, true)) }),
       info ? h("button", { type: "button", "data-testid": "code-reset", text: "Reset code", onclick: act(() => hub.joinSet(id, info.enabled, true)) }) : null), status);
@@ -141,7 +141,7 @@ let lastNotice = null;   // a one-time confirmation shown on the next render
 let lastLink = null;   // the link just created or re-issued: shown once, on the next render, and never stored anywhere
 async function membersSection(ws, perms, body, reload) {
   const status = h("div"); const linkBox = h("div", { "data-testid": "invite-link-box" });
-  const rerender = () => membersSection(ws, perms, body);
+  const rerender = () => membersSection(ws, perms, body, reload);   // keep the page-reload callback across re-renders (the ownership transfer needs it)
   const act = (fn, after) => async () => { status.replaceChildren(); try { await fn(); await rerender(); } catch (e) { status.replaceChildren(problem(explain(e))); } };
   const [members, invitations, settings] = await Promise.all([wsapi.members(ws), wsapi.invitations(ws), wsapi.settings(ws)]);
   const showLink = (r, what) => linkBox.replaceChildren(h("div", { class: "card", "data-testid": "invite-created" }, h("h3", { text: what }),

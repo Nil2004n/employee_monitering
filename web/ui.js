@@ -21,6 +21,7 @@ export function explain(e) {
     if (e.status === 401 || e.status === 403) return "You do not have access to this. If you followed a link, check that it is for a workspace you belong to.";
     return e.message;
   }
+  console.error("unexpected error:", e);   // visible in DevTools -> Console only
   return "Something went wrong.";
 }
 export const problem = (msg) => h("p", { class: "problem", role: "alert", "data-testid": "problem", text: msg });
@@ -63,3 +64,6 @@ export function safeLink(url) {
 export const ROLE_LABEL = { owner: "Owner", manager: "Admin", employee: "Collaborator" };
 export const roleLabel = (r) => ROLE_LABEL[r] || "Member";
 export const isAdmin = (r) => r === "owner" || r === "manager";
+
+// Where to go after signing in or signing up: an invitation link opened while signed out must survive creating an account (kept in memory only).
+export const nav = { returnTo: null };

@@ -5,7 +5,7 @@ set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
 "$HERE/down.sh" >/dev/null 2>&1 || true
 trap '"$HERE/down.sh" >/dev/null 2>&1' EXIT
-"$HERE/up.sh" 8787 | tail -1
+"$HERE/up.sh" "${TEST_PORT:-8795}" | tail -1
 echo "== CSP generator unit checks"
 python3 "$HERE/../test/csp_unit_test.py" 2>&1 | grep -E "^(Ran|OK|FAILED)"
 echo "== HTTP-level access tests (ordinary identities through the gateway)"
@@ -19,7 +19,7 @@ python3 "$HERE/../test/monitoring_c_api_test.py" 2>&1 | grep -E "^(Ran|OK|FAILED
 echo "== tasks, submissions, private reviews: ordinary identities, state machine"
 python3 "$HERE/../test/tasks_api_test.py" 2>&1 | grep -E "^(Ran|OK|FAILED|FAIL|ERROR)" || { python3 "$HERE/../test/tasks_api_test.py"; exit 1; }
 echo "== private profile and portfolio: ordinary identities and anonymous, allowlisted projection"
-"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" 8787 >/dev/null
+"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
 python3 "$HERE/../test/portfolio_api_test.py" 2>&1 | grep -E "^(Ran|OK|FAILED|FAIL|ERROR)" || { python3 "$HERE/../test/portfolio_api_test.py"; exit 1; }
 echo "== browser end-to-end (headless Chromium, demo configuration)"
 node "$HERE/../test/e2e.mjs" ${1:+"$1"} | tail -2
@@ -30,22 +30,22 @@ node "$HERE/../test/e2e_b.mjs" ${1:+"$1"} | tail -2
 echo "== screenshots, findings, activity, rating in real Chromium"
 node "$HERE/../test/e2e_c.mjs" ${1:+"$1"} | tail -2
 echo "== task workflow (publish, submit, changes, resubmit, accept) in real Chromium (fresh demo data: the earlier API tests changed the shared database)"
-"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" 8787 >/dev/null
+"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
 node "$HERE/../test/e2e_tasks.mjs" ${1:+"$1"} | tail -2
 echo "== portfolio draft, preview, publish, anonymous view, unpublish in real Chromium (fresh demo data)"
-"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" 8787 >/dev/null
+"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
 node "$HERE/../test/e2e_portfolio.mjs" ${1:+"$1"} | tail -2
 echo "== workspace administration: sign-up, workspace creation, invitations, Owner/Admin/Collaborator, transfer (HTTP and real Chromium; new accounts, fresh demo data)"
-"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" 8787 >/dev/null
+"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
 python3 "$HERE/../test/admin_api_test.py" 2>&1 | grep -E "^(Ran|OK|FAILED|FAIL|ERROR)" || { python3 "$HERE/../test/admin_api_test.py"; exit 1; }
 node "$HERE/../test/e2e_admin.mjs" ${1:+"$1"} | grep -E "FAIL|passed"
 node "$HERE/../test/concurrency_test.mjs" | grep -E "FAIL|passed"
 echo "== Classroom roles, class code and membership: HTTP and real Chromium (fresh demo data)"
-"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" 8787 >/dev/null
+"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
 python3 "$HERE/../test/classroom_api_test.py" 2>&1 | grep -E "^(Ran|OK|FAILED|FAIL|ERROR)" || { python3 "$HERE/../test/classroom_api_test.py"; exit 1; }
-"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" 8787 >/dev/null
+"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
 node "$HERE/../test/e2e_classroom.mjs" ${1:+"$1"} | tail -2
-"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" 8787 >/dev/null
+"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
 echo "== markup-like input across the whole app in real Chromium"
 node "$HERE/../test/e2e_markup.mjs" | tail -2
 echo "== npm run dev (frontend only, direct to the hosted origin): setup errors, CSP, intercepted test doubles, NO live call"
