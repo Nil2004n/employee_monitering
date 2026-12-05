@@ -35,3 +35,6 @@ Approvals needed: applying one migration; fixtures; (optional) switching publica
 
 ## Not covered here
 Phase 4 (endpoint work), Phase 5 (Git/PR verification), file attachments, payroll, billing, admin, `workspace_type`.
+
+## Addendum (2026-12-05): workspace administration migration (`20261211000000_workspace_admin.sql`)
+Not applied hosted; needs its own approval and a hosted-verification step. Scope: apply one migration; read-only check that existing memberships keep their behaviour (all 9 are `employee`); a per-workspace first-Owner backfill decision (see `WORKSPACE_ADMIN.md`, never by row order or sign-in order); with synthetic hosted accounts and **real Auth (email confirmation, rate limits, password policy are unverified)**: sign-up and confirmation, workspace creation, invitations accepted by the intended confirmed account only, role denials, transfer, monitoring non-grant. Stop conditions as above; cleanup and rollback need separate approval (workspace and tenant rows created by sign-up would need removal by the project owner).

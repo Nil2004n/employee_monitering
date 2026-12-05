@@ -279,6 +279,23 @@ After a reboot only `npm run db:start` is needed. `npm run dev` never starts, re
 Synthetic accounts (`maya`, `eli`, `ana`, `sam`, `olive`, `nina`, `newt` @example.test) have random passwords in `.local/passwords.json` (mode 0600, gitignored).
 **Inspecting the traffic:** open DevTools, **Network**, and filter by `auth` or `rest`. Sign-in is a real `POST /auth/v1/token`; every screen is a real `POST /rest/v1/rpc/<function>` (or a `/rest/v1/<table>` request); screenshots are `GET /storage/v1/object/authenticated/evidence/...`. Requests carry the user's bearer token and the local key (visible in the headers: this is for local debugging only; do not commit HAR files or captures). The terminal logs only method, path, status and elapsed time (no bodies, query strings, tokens, passwords, keys or cookies). The Auth endpoints are a **local stand-in for Supabase Auth (GoTrue) over the local database, not GoTrue itself**; the data path is a transparent pass-through that holds no authorization logic.
 `npm run build:hosted-test` (needs `HUB_PUBLISHABLE_KEY`) renders the separate hosted-test configuration (pinned origin, publishable key only); `npm run dev` never uses it. Details, click-through and tests: `web/README.md`; contracts: `supabase/`. Hosted verification is drafted only (`supabase/PHASE3_HOSTED_VERIFICATION_DRAFTS.md`). The agent is unchanged; the web views never start, stop or recover a session.
+
+**Workspace roles** (per workspace; enforced by the database, not the page): [details and the separately approved backfill: `supabase/WORKSPACE_ADMIN.md`]
+
+| | Owner (one) | Admin | Collaborator |
+|---|---|---|---|
+| Workspace name, timezone, class code | yes | yes | read only |
+| Invite Collaborators / remove Collaborators | yes | yes | no |
+| Invite, appoint, demote or remove Admins | yes | no | no |
+| Change roles, transfer ownership (typed confirmation) | yes | no | no |
+| Remove or alter the Owner | no (transfer first) | no | no |
+| Tasks, reviews, announcements | yes | yes | own tasks only; submit revisions |
+| Read a member's task history | yes | yes | own only |
+| Monitoring records of others (sessions, timesheets, telemetry, screenshots, ratings) | **only if the Owner granted it** (explicit, separate) | **only if the Owner granted it** | never |
+| Leave the workspace | no (transfer first) | yes | yes |
+
+**Sign-up:** `Create an account` on the sign-in page; confirm the address with the emailed link (locally nothing is sent: open `http://127.0.0.1:8787/dev/mail`). A new account has no workspace: create one (you become its Owner) or open an invitation link while signed in with the invited address. Invitations are single-use, expire after 7 days, can be revoked or resent, and work only for the confirmed address they were sent to.
+
 The older shell demo (`web/dev/up.sh`, `down.sh`, `run_checks.sh`) is optional and legacy: it starts a throwaway database and the same Node server for the test suites.
 
 ## 9. Not included

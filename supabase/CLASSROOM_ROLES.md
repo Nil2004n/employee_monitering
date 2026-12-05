@@ -1,3 +1,5 @@
+> **Superseded locally by `WORKSPACE_ADMIN.md` (migration 20261211, not applied hosted).** The role words are now Owner / Admin / Collaborator; Admins can no longer promote or demote; ownership moves only through a confirmed transfer. This file describes what is applied on the hosted project today.
+
 # Classroom-style roles (migration `20261210000000_classroom_roles.sql`)
 
 | Classroom | Stored role | Can |

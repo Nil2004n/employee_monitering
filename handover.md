@@ -120,6 +120,9 @@ Tables: `tenants`, `workspaces`, `employees`, `workspace_members`, `devices`,
   Never put a service key in a browser. Serve screenshots only by authorized,
   short-lived access.
 
+## Local development (2026-12-05)
+`npm ci`, then once `npm run db:start && npm run db:setup && npm run db:seed`, then `npm run dev` (root README). Local-only migration `20261211_workspace_admin` (Owner/Admin/Collaborator, invitations, sign-up, monitoring separation) is NOT applied hosted; hosted still has the Classroom rules and no Owner. New web JS files must be added to both renderers (`render.py`, `render.mjs`; parity-tested), `serve_static.py` and `gateway.py` (legacy rehearsal only).
+
 ## Hosted state (2026-12-05)
 All seven Phase 3 migrations (hub through classroom roles) are APPLIED to the hosted project; see `status.md`. Pending: assign the first Owner teacher per workspace (all 9 memberships are students), workspace timezones (default UTC), and a hosted verification run. The hosted-test build config is built with `npm run build:hosted-test` (needs `HUB_PUBLISHABLE_KEY`); the demo still runs on the local database.
 
