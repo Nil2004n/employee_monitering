@@ -14,7 +14,13 @@ tab (for example `example.com`). Off until you enable it; it does nothing outsid
 - The `tabs` permission is needed to read the active tab's address; Chromium describes it as "Read your browsing
   history". The extension reduces it as above and keeps nothing.
 
-## Install (Linux, Chromium or Google Chrome; other browsers are unsupported)
+## Firefox (new, NOT yet verified in a real Firefox)
+`make browser` builds `dist/firefox-extension` from these files plus `extension/firefox/manifest.json` (gecko id `keyring-domain@keyring.local`, event-page background) and registers the host
+in `~/.mozilla/native-messaging-hosts` (`allowed_extensions` names only that id). Firefox only accepts an unsigned add-on temporarily: about:debugging -> This Firefox -> Load Temporary Add-on ->
+`dist/firefox-extension/manifest.json` (repeat after each restart), or use Firefox ESR / Developer Edition with `xpinstall.signatures.required=false`. Snap/Flatpak Firefox uses other paths and is not handled.
+Google Chrome uses the same extension as Chromium (`keyring browser install --browser google-chrome`); Chrome 137+ ignores the `--load-extension` flag, so Load unpacked is the way.
+
+## Install (Linux, Chromium or Google Chrome)
 1. `chrome://extensions` → Developer mode → **Load unpacked** → select this folder. Copy the extension id shown
    (the development build in this repository has the stable id in `DEV_EXTENSION_ID.txt`; a store build has its own).
 2. `keyring browser install --extension-id <ID> [--browser chromium|google-chrome]` registers the native-messaging
@@ -26,8 +32,8 @@ tab (for example `example.com`). Off until you enable it; it does nothing outsid
 - Remove the registration: `keyring browser uninstall [--browser ...]`, then remove the extension in `chrome://extensions`.
 
 ## Limits
-- Verified only with Chromium 149 on Linux/X11 against synthetic browsing. Firefox, Edge, Brave, macOS and Windows
-  are **not** implemented or tested.
+- Verified only with Chromium 149 on Linux/X11 against synthetic browsing. Edge, Brave, macOS and Windows are **not** implemented or tested; Firefox and Chrome are
+  implemented but not verified in the real browsers.
 - The extension id of an unpacked build depends on its key; always register the id you actually loaded.
 - Domains are named only if listed in `activity.approved-domains` (default); otherwise recorded as `OTHER`.
 

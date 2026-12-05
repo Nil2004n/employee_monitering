@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * Registers or removes the native-messaging host for a Chromium-family browser, for exactly one explicitly
+ * Registers or removes the native-messaging host for Chromium, Google Chrome or Firefox, for exactly one explicitly
  * named extension id. Everything stays in the user's own profile (no administrator rights). Linux only so far:
  * other systems are reported as not implemented.
  */
@@ -32,7 +32,12 @@ public final class BrowserInstaller {
     static {
         BROWSERS.put("chromium", ".config/chromium/NativeMessagingHosts");
         BROWSERS.put("google-chrome", ".config/google-chrome/NativeMessagingHosts");
+        BROWSERS.put("firefox", ".mozilla/native-messaging-hosts");
     }
+
+    /** The id the bundled Firefox build declares (extension/firefox/manifest.json). */
+    public static final String FIREFOX_ID = "keyring-domain@keyring.local";
+    private static final Pattern GECKO_ID = Pattern.compile("[A-Za-z0-9._-]{1,64}@[A-Za-z0-9._-]{1,64}");
 
     public static int run(String[] args, PrintStream out, PrintStream err) throws IOException {
         String sub = args.length >= 2 ? args[1] : "";
@@ -61,15 +66,21 @@ public final class BrowserInstaller {
         Path manifest = dir.resolve(HOST + ".json");
         switch (sub) {
             case "install": {
-                if (id == null || !EXTENSION_ID.matcher(id).matches()) {
-                    err.println("error: --extension-id must be the 32-letter id shown on chrome://extensions after "
+                boolean firefox = browser.equals("firefox");
+                if (firefox && id == null) {
+                    id = FIREFOX_ID;   // Firefox ids are chosen by the extension, not generated from a key
+                }
+                if (id == null || !(firefox ? GECKO_ID : EXTENSION_ID).matcher(id).matches()) {
+                    err.println(firefox ? "error: --extension-id must be the extension's Firefox id (name@domain), "
+                            + "by default " + FIREFOX_ID + ". Only that extension may connect."
+                            : "error: --extension-id must be the 32-letter id shown on chrome://extensions after "
                             + "loading the KeyRing extension. Only that extension may connect.");
                     return 2;
                 }
                 Path script = writeLauncher(Paths.get(System.getProperty("keyring.home", defaultHome())));
                 Files.createDirectories(dir);
-                Durable.write(manifest, manifestJson(script, id));
-                out.println("registered " + manifest + " for chrome-extension://" + id + "/");
+                Durable.write(manifest, firefox ? firefoxManifestJson(script, id) : manifestJson(script, id));
+                out.println("registered " + manifest + " for " + (firefox ? id : "chrome-extension://" + id + "/"));
                 out.println("It does nothing until you also run: keyring domains on (and keyring apps on).");
                 return 0;
             }
@@ -80,7 +91,7 @@ public final class BrowserInstaller {
                 return 0;
             }
             default:
-                err.println("usage: keyring browser install|uninstall --extension-id ID [--browser chromium|google-chrome]");
+                err.println("usage: keyring browser install|uninstall [--extension-id ID] [--browser chromium|google-chrome|firefox]");
                 return 2;
         }
     }
@@ -99,6 +110,17 @@ public final class BrowserInstaller {
         m.put("path", script.toString());
         m.put("type", "stdio");
         m.put("allowed_origins", List.of("chrome-extension://" + extensionId + "/"));
+        return com.keyring.util.JsonOut.write(m);
+    }
+
+    /** Firefox names the extension by its id in {@code allowed_extensions} (it has no origin list). */
+    static String firefoxManifestJson(Path script, String geckoId) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("name", HOST);
+        m.put("description", "KeyRing: reports only the registrable domain of the active tab to the local agent");
+        m.put("path", script.toString());
+        m.put("type", "stdio");
+        m.put("allowed_extensions", List.of(geckoId));
         return com.keyring.util.JsonOut.write(m);
     }
 

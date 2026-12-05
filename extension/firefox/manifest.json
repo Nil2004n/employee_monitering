@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "KeyRing browser domain reporter",
+  "version": "0.1.0",
+  "description": "Reports only the registrable domain of the active tab to the local KeyRing agent while you are clocked in and have enabled it. No URLs, titles, page content or history.",
+  "browser_specific_settings": { "gecko": { "id": "keyring-domain@keyring.local", "strict_min_version": "128.0" } },
+  "permissions": ["tabs", "nativeMessaging"],
+  "background": { "scripts": ["background.js"], "type": "module" },
+  "incognito": "not_allowed"
+}

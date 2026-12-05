@@ -59,4 +59,32 @@ class BrowserInstallerTest {
             }
         }
     }
+
+    @Test
+    void firefoxNamesExactlyOneExtensionAndRefusesWildcards() throws Exception {
+        String saved = System.getProperty("keyring.home");
+        System.setProperty("keyring.home", dir.resolve("profile").toString());
+        try {
+            ByteArrayOutputStream err = new ByteArrayOutputStream();
+            Path manifests = dir.resolve("ff");
+            for (String bad : new String[] {"*", "../../x", "noatsign", "a@b c", "@x", ID}) {
+                assertEquals(2, run(err, "install", "--browser", "firefox", "--extension-id", bad, "--manifest-dir", manifests.toString()), bad);
+            }
+            assertFalse(Files.exists(manifests.resolve("com.keyring.domain.json")));
+            assertEquals(0, run(err, "install", "--browser", "firefox", "--manifest-dir", manifests.toString()), "the bundled id is the default");
+            Map<String, Object> m = Json.obj(Json.parse(Files.readString(manifests.resolve("com.keyring.domain.json"))), "m");
+            assertEquals(List.of("keyring-domain@keyring.local"), m.get("allowed_extensions"));
+            assertFalse(m.containsKey("allowed_origins"), "Firefox uses allowed_extensions only");
+            assertEquals("stdio", m.get("type"));
+            assertTrue(Files.isExecutable(Path.of(String.valueOf(m.get("path")))));
+            assertEquals(0, run(err, "uninstall", "--browser", "firefox", "--manifest-dir", manifests.toString()));
+            assertFalse(Files.exists(manifests.resolve("com.keyring.domain.json")));
+        } finally {
+            if (saved == null) {
+                System.clearProperty("keyring.home");
+            } else {
+                System.setProperty("keyring.home", saved);
+            }
+        }
+    }
 }

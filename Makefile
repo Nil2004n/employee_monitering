@@ -92,15 +92,23 @@ EXT_DIR  := $(CURDIR)/extension/chromium
 EXT_ID   := $(shell cat extension/chromium/DEV_EXTENSION_ID.txt 2>/dev/null)
 BROWSER_BIN := $(firstword $(shell command -v chromium chromium-browser google-chrome 2>/dev/null))
 
-browser: ## Register the browser-domain native host for the extension (no admin rights); prints the one step a browser requires you to do yourself
+FF_DIR := $(CURDIR)/dist/firefox-extension
+
+browser: ## Register the browser-domain native host for every installed browser (Chromium, Google Chrome, Firefox; no admin rights) and print the one step each browser requires you to do yourself
 	@[ -n "$(EXT_ID)" ] || { echo "error: extension/chromium/DEV_EXTENSION_ID.txt is missing"; exit 1; }
 	@[ -x "$(BIN)/keyring" ] || { echo "error: build first (make setup)"; exit 1; }
-	@if [ -z "$(BROWSER_BIN)" ]; then echo "note: no Chromium or Google Chrome found. Install one (sudo apt-get install chromium), then run: make browser"; exit 0; fi
-	"$(KEYRING)" browser install --extension-id $(EXT_ID) --browser $(if $(findstring chrome,$(BROWSER_BIN)),google-chrome,chromium)
-	@echo
-	@echo "The host is registered for extension id $(EXT_ID). A browser only loads an extension you add yourself, once:"
-	@echo "  1. open chrome://extensions   2. turn on Developer mode   3. Load unpacked -> $(EXT_DIR)"
-	@echo "  4. check that the id shown is $(EXT_ID), then:  keyring apps on && keyring domains on   (each shows its own consent text)"
+	@found=0; \
+	if command -v chromium >/dev/null || command -v chromium-browser >/dev/null; then found=1; "$(KEYRING)" browser install --extension-id $(EXT_ID) --browser chromium; \
+		echo "  Chromium: chrome://extensions -> Developer mode -> Load unpacked -> $(EXT_DIR)"; fi; \
+	if command -v google-chrome >/dev/null; then found=1; "$(KEYRING)" browser install --extension-id $(EXT_ID) --browser google-chrome; \
+		echo "  Google Chrome: chrome://extensions -> Developer mode -> Load unpacked -> $(EXT_DIR)"; fi; \
+	if command -v firefox >/dev/null || command -v firefox-esr >/dev/null; then found=1; \
+		rm -rf "$(FF_DIR)" && mkdir -p "$(FF_DIR)" && cp $(EXT_DIR)/background.js $(EXT_DIR)/domain.js $(EXT_DIR)/psl-data.js "$(FF_DIR)/" && cp extension/firefox/manifest.json "$(FF_DIR)/manifest.json" && \
+		"$(KEYRING)" browser install --browser firefox; \
+		echo "  Firefox: about:debugging#/runtime/this-firefox -> Load Temporary Add-on -> $(FF_DIR)/manifest.json   (temporary: repeat after each Firefox restart;"; \
+		echo "           permanent use needs a signed build, or Firefox ESR / Developer Edition with xpinstall.signatures.required=false)"; fi; \
+	if [ $$found = 0 ]; then echo "note: no Chromium, Google Chrome or Firefox found. Install one, then run: make browser"; fi
+	@echo "Then: keyring apps on && keyring domains on   (each shows its own consent text). Private windows are never reported."
 
 # A STARTER category policy (a local file in your profile, never uploaded) and the application and domain names it refers to. Existing files and settings are left alone.
 rating-policy: ## Create a starter rating policy and approved app/domain names if you have none (edit them: they are only a starting point)
