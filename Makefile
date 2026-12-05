@@ -38,7 +38,7 @@ MSG ?=
 
 .PHONY: help setup deps deps-check build test db-test package keyring keyring-check config start stop restart \
         status logs login logout ui clock-in break resume clock-out recover upload \
-        link unlink install uninstall autostart autostart-remove clean
+        link unlink install uninstall autostart autostart-remove clean browser rating-policy screenshots-on consents
 
 help: ## Show this list
 	@echo "KeyRing agent $(VERSION)"
@@ -107,15 +107,22 @@ rating-policy: ## Create a starter rating policy and approved app/domain names i
 	@mkdir -p -m 700 "$(PROFILE)"; \
 	if [ -f "$(PROFILE)/policy.json" ]; then echo "rating policy exists, left unchanged: $(PROFILE)/policy.json"; else \
 		( umask 077; printf '%s\n' '{"policyVersion":"starter-1","source":"synthetic-local","workspace":"*","defaults":{' \
-		'"apps":{"code":"productive","jetbrains-idea":"productive","gnome-terminal-server":"productive","xfce4-terminal":"productive","konsole":"productive","libreoffice":"productive","evince":"neutral","nautilus":"neutral","thunderbird":"neutral","chromium":"neutral","firefox":"neutral","spotify":"unproductive","steam":"unproductive"},' \
+		'"apps":{"code":"productive","jetbrains-idea":"productive","qterminal":"productive","gnome-terminal-server":"productive","xfce4-terminal":"productive","konsole":"productive","terminator":"productive","tilix":"productive","kitty":"productive","alacritty":"productive","x-terminal-emulator":"productive","mousepad":"productive","gedit":"productive","libreoffice":"productive","evince":"neutral","nautilus":"neutral","thunar":"neutral","thunderbird":"neutral","chromium":"neutral","firefox":"neutral","spotify":"unproductive","steam":"unproductive"},' \
 		'"domains":{"github.com":"productive","gitlab.com":"productive","stackoverflow.com":"productive","developer.mozilla.org":"productive","supabase.com":"productive","google.com":"neutral","youtube.com":"unproductive","facebook.com":"unproductive","instagram.com":"unproductive","reddit.com":"unproductive"}}}' > "$(PROFILE)/policy.json" ) && echo "created a starter rating policy: $(PROFILE)/policy.json (edit it; anything not listed stays uncategorized)"; fi; \
 	if [ -f "$(CONFIG)" ]; then \
-		grep -q '^activity.approved-apps=' "$(CONFIG)" || { echo 'activity.approved-apps=code,jetbrains-idea,gnome-terminal-server,xfce4-terminal,konsole,libreoffice,evince,nautilus,thunderbird,chromium,firefox,spotify,steam' >> "$(CONFIG)"; echo "added activity.approved-apps to $(CONFIG)"; }; \
+		grep -q '^activity.approved-apps=' "$(CONFIG)" || { echo 'activity.approved-apps=code,jetbrains-idea,qterminal,gnome-terminal-server,xfce4-terminal,konsole,terminator,tilix,kitty,alacritty,x-terminal-emulator,mousepad,gedit,libreoffice,evince,nautilus,thunar,thunderbird,chromium,firefox,spotify,steam' >> "$(CONFIG)"; echo "added activity.approved-apps to $(CONFIG)"; }; \
+		grep -q '^screenshot.interval-sec=' "$(CONFIG)" || { echo 'screenshot.interval-sec=60' >> "$(CONFIG)"; echo "added screenshot.interval-sec=60 (the first screenshot is taken one interval after clock-in; the default of 300 s misses short sessions)"; }; \
 		grep -q '^activity.approved-domains=' "$(CONFIG)" || { echo 'activity.approved-domains=github.com,gitlab.com,stackoverflow.com,developer.mozilla.org,supabase.com,google.com,youtube.com,facebook.com,instagram.com,reddit.com' >> "$(CONFIG)"; echo "added activity.approved-domains to $(CONFIG)"; }; fi
 	@echo "A rating is computed at clock-out only from windows whose application or domain is named by both lists. It is device-reported and not proof; the page shows it with its policy version."
 
 screenshots-on: ## Turn screenshots on (shows the disclosure and asks you to type yes)
 	"$(KEYRING)" screenshots on
+
+consents: ## Review and accept (or decline) application, domain and screenshot monitoring after the lists or interval changed; each shows its own text
+	@echo "Changing the approved lists or the screenshot interval changes what you consent to, so each is asked again. Answer yes only to what you accept."
+	-"$(KEYRING)" apps on
+	-"$(KEYRING)" domains on
+	-"$(KEYRING)" screenshots on
 
 # ---- setup ----
 
