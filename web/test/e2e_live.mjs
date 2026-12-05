@@ -30,6 +30,8 @@ try {
   check("the break reason is nowhere on the page", !text.includes("SECRET-BREAK-REASON"));
   check("the page says silence is not a stop, and shows when it was updated", /does not mean a session stopped/.test(text) && /Updated \d\d:\d\d/.test(text));
   check("each reported row shows the device time and when it was received", /device time/.test(text) && /received (just now|\d+ min ago)/.test(text));
+  check("a Logs column is shown for every row (nothing uploaded yet for these sessions)", await p.eval(`${qa("live-row")}.every(r=>!!r.querySelector('[data-testid=live-logs]'))`));
+  check("the page has no footer", await p.eval(`!document.querySelector('footer')`));
   // a new update appears on Refresh
   await ev(2, "RESUME", 0, 0);
   await p.eval(`${q("live-refresh")}.click()`); await sleep(700);

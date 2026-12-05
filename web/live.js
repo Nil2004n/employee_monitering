@@ -27,6 +27,9 @@ export function boardRow(ws, r, now = Date.now()) {
     h("td", { text: since }),
     h("td", { "data-testid": "live-last" }, r.last_event_at ? `${fmtClock(r.last_event_at)} device time` : "", r.last_received_at ? h("div", { class: "muted", text: "received " + ago(r.last_received_at, now) }) : null),
     h("td", { "data-testid": "live-source", text: source }),
+    h("td", { "data-testid": "live-logs" }, !r.session_id ? "" : r.analysed_windows > 0 || r.finding_count > 0
+      ? h("a", { href: `#/w/${ws}/s/${r.session_id}`, text: `${r.finding_count} finding${r.finding_count === 1 ? "" : "s"}, ${r.analysed_windows} window${r.analysed_windows === 1 ? "" : "s"}` })
+      : h("span", { class: "muted", text: open ? "after clock-out" : "none uploaded" })),
     h("td", { class: "actions" }, r.session_id ? h("a", { href: `#/w/${ws}/s/${r.session_id}`, "data-testid": "live-session", text: "Session" }) : null));
 }
 
@@ -43,7 +46,7 @@ export async function livePage(ws, into) {
       const rows = await api.live(ws);
       const now = Date.now();
       body.replaceChildren(h("div", { class: "scroll" }, h("table", { "data-testid": "live" },
-        h("thead", {}, h("tr", {}, ["Person", "Role", "Status", "Since", "Last update", "Source", ""].map((x) => h("th", { scope: "col", text: x })))),
+        h("thead", {}, h("tr", {}, ["Person", "Role", "Status", "Since", "Last update", "Source", "Logs", ""].map((x) => h("th", { scope: "col", text: x })))),
         h("tbody", {}, rows.map((r) => boardRow(ws, r, now))))));
       stamp.textContent = "Updated " + fmtClock(new Date(now).toISOString());
     } catch (e) {
@@ -55,7 +58,7 @@ export async function livePage(ws, into) {
   }
   refresh.addEventListener("click", load);
   into.replaceChildren(h("h1", { text: "Live" }),
-    note("What each person's agent has reported for their latest session, if they turned on live updates (only start, break, resume and finish are sent live, never a break reason). Everyone else's session appears after they clock out. No newer update does not mean a session stopped: it may be a lost connection or a closed laptop, and open time is not counted as work until the person clocks out."),
+    note("What each person's agent has reported for their latest session, if they turned on live updates (only start, break, resume and finish are sent live, never a break reason). Everyone else's session appears after they clock out. Log analysis is uploaded after clock-out too, so the Logs column shows what the latest uploaded session found (open it for the details); it is about the device, not about the person's work. No newer update does not mean a session stopped: it may be a lost connection or a closed laptop, and open time is not counted as work until the person clocks out."),
     h("p", {}, refresh, " ", stamp), body);
   await load();
   // Poll only while this page is on screen and the browser tab is visible; leaving the page stops it.

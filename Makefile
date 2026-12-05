@@ -76,12 +76,46 @@ deps: ## Install whatever deps-check reports missing, with your package manager 
 	@$(MAKE) --no-print-directory deps-check
 
 setup: ## ONE STEP: install missing tools, build the package, add the keyring command, create the settings file
-	@echo "== 1/4 tools"; $(MAKE) --no-print-directory deps
-	@echo "== 2/4 build (this replaces dist/; a running agent is stopped first and started again afterwards, nothing is clocked out)"; 	running=0; if pgrep -f '$(CURDIR)/dist/.*[c]om.keyring.cli.Main agent run' >/dev/null; then running=1; $(MAKE) --no-print-directory stop || exit $$?; fi; 	$(MAKE) --no-print-directory package || { rc=$$?; [ $$running = 1 ] && echo "note: the agent was stopped for the build; start it with: make start"; exit $$rc; }; 	echo "== 3/4 the keyring command, and the settings file"; 	$(MAKE) --no-print-directory link config || { rc=$$?; [ $$running = 1 ] && echo "note: the agent was stopped for the build; start it with: make start"; exit $$rc; }; 	if [ $$running = 1 ]; then echo "== restarting the agent"; $(MAKE) --no-print-directory start; fi
-	@echo "== 4/4 check"; $(MAKE) --no-print-directory keyring-check || true
+	@echo "== 1/5 tools"; $(MAKE) --no-print-directory deps
+	@echo "== 2/5 build (this replaces dist/; a running agent is stopped first and started again afterwards, nothing is clocked out)"; 	running=0; if pgrep -f '$(CURDIR)/dist/.*[c]om.keyring.cli.Main agent run' >/dev/null; then running=1; $(MAKE) --no-print-directory stop || exit $$?; fi; 	$(MAKE) --no-print-directory package || { rc=$$?; [ $$running = 1 ] && echo "note: the agent was stopped for the build; start it with: make start"; exit $$rc; }; 	echo "== 3/5 the keyring command, and the settings file"; 	$(MAKE) --no-print-directory link config || { rc=$$?; [ $$running = 1 ] && echo "note: the agent was stopped for the build; start it with: make start"; exit $$rc; }; 	if [ $$running = 1 ]; then echo "== restarting the agent"; $(MAKE) --no-print-directory start; fi
+	@echo "== 4/5 browser extension host and the starter rating policy"; $(MAKE) --no-print-directory browser rating-policy || true
+	@echo "== 5/5 check"; $(MAKE) --no-print-directory keyring-check || true
 	@echo
 	@echo "Done. Next:  make start   (if the agent is not running)  ->  make login EMAIL=you@example.com  ->  make clock-in WS=<workspace code>"
+	@echo "Then load the browser extension once (a browser rule, not ours): see the steps printed by step 4, or run: make browser"
 	@echo "Optional:    make test   (runs the application tests);  keyring screenshots|monitor|activity|apps|domains on   (each asks for your consent)"
+
+
+# ---- browser extension and rating policy (part of make setup; safe to run again) ----
+
+EXT_DIR  := $(CURDIR)/extension/chromium
+EXT_ID   := $(shell cat extension/chromium/DEV_EXTENSION_ID.txt 2>/dev/null)
+BROWSER_BIN := $(firstword $(shell command -v chromium chromium-browser google-chrome 2>/dev/null))
+
+browser: ## Register the browser-domain native host for the extension (no admin rights); prints the one step a browser requires you to do yourself
+	@[ -n "$(EXT_ID)" ] || { echo "error: extension/chromium/DEV_EXTENSION_ID.txt is missing"; exit 1; }
+	@[ -x "$(BIN)/keyring" ] || { echo "error: build first (make setup)"; exit 1; }
+	@if [ -z "$(BROWSER_BIN)" ]; then echo "note: no Chromium or Google Chrome found. Install one (sudo apt-get install chromium), then run: make browser"; exit 0; fi
+	"$(KEYRING)" browser install --extension-id $(EXT_ID) --browser $(if $(findstring chrome,$(BROWSER_BIN)),google-chrome,chromium)
+	@echo
+	@echo "The host is registered for extension id $(EXT_ID). A browser only loads an extension you add yourself, once:"
+	@echo "  1. open chrome://extensions   2. turn on Developer mode   3. Load unpacked -> $(EXT_DIR)"
+	@echo "  4. check that the id shown is $(EXT_ID), then:  keyring apps on && keyring domains on   (each shows its own consent text)"
+
+# A STARTER category policy (a local file in your profile, never uploaded) and the application and domain names it refers to. Existing files and settings are left alone.
+rating-policy: ## Create a starter rating policy and approved app/domain names if you have none (edit them: they are only a starting point)
+	@mkdir -p -m 700 "$(PROFILE)"; \
+	if [ -f "$(PROFILE)/policy.json" ]; then echo "rating policy exists, left unchanged: $(PROFILE)/policy.json"; else \
+		( umask 077; printf '%s\n' '{"policyVersion":"starter-1","source":"synthetic-local","workspace":"*","defaults":{' \
+		'"apps":{"code":"productive","jetbrains-idea":"productive","gnome-terminal-server":"productive","xfce4-terminal":"productive","konsole":"productive","libreoffice":"productive","evince":"neutral","nautilus":"neutral","thunderbird":"neutral","chromium":"neutral","firefox":"neutral","spotify":"unproductive","steam":"unproductive"},' \
+		'"domains":{"github.com":"productive","gitlab.com":"productive","stackoverflow.com":"productive","developer.mozilla.org":"productive","supabase.com":"productive","google.com":"neutral","youtube.com":"unproductive","facebook.com":"unproductive","instagram.com":"unproductive","reddit.com":"unproductive"}}}' > "$(PROFILE)/policy.json" ) && echo "created a starter rating policy: $(PROFILE)/policy.json (edit it; anything not listed stays uncategorized)"; fi; \
+	if [ -f "$(CONFIG)" ]; then \
+		grep -q '^activity.approved-apps=' "$(CONFIG)" || { echo 'activity.approved-apps=code,jetbrains-idea,gnome-terminal-server,xfce4-terminal,konsole,libreoffice,evince,nautilus,thunderbird,chromium,firefox,spotify,steam' >> "$(CONFIG)"; echo "added activity.approved-apps to $(CONFIG)"; }; \
+		grep -q '^activity.approved-domains=' "$(CONFIG)" || { echo 'activity.approved-domains=github.com,gitlab.com,stackoverflow.com,developer.mozilla.org,supabase.com,google.com,youtube.com,facebook.com,instagram.com,reddit.com' >> "$(CONFIG)"; echo "added activity.approved-domains to $(CONFIG)"; }; fi
+	@echo "A rating is computed at clock-out only from windows whose application or domain is named by both lists. It is device-reported and not proof; the page shows it with its policy version."
+
+screenshots-on: ## Turn screenshots on (shows the disclosure and asks you to type yes)
+	"$(KEYRING)" screenshots on
 
 # ---- setup ----
 

@@ -9,7 +9,7 @@
 -- Silence is never read as a stop: a session with no CLOCK_OUT stays "working" or "on_break" however old its last event; the page words that honestly. Open time is not computed here.
 create or replace function public.mon_live_board(p_workspace uuid)
 returns table (employee_id uuid, email text, role text, session_id uuid, state text, state_since timestamptz, clock_in_at timestamptz,
-               last_event_at timestamptz, last_received_at timestamptz, session_received_at timestamptz, received_live boolean, event_count int, is_open boolean)
+               last_event_at timestamptz, last_received_at timestamptz, session_received_at timestamptz, received_live boolean, event_count int, is_open boolean, analysed_windows int, finding_count int)
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if not public.is_workspace_monitor(p_workspace) then raise exception 'no access to these records' using errcode = '42501'; end if;
@@ -22,7 +22,8 @@ begin
            l.eat, s.clock_in_at, l.eat, l.received, s.created_at,
            case when s.id is null then null else (s.clock_out_at is null and l.etype is distinct from 'CLOCK_OUT') or s.created_at < coalesce(s.clock_out_at, l.out_at) - interval '30 seconds' end,
            coalesce(l.n, 0)::int,
-           s.id is not null and s.clock_out_at is null and l.etype is distinct from 'CLOCK_OUT'
+           s.id is not null and s.clock_out_at is null and l.etype is distinct from 'CLOCK_OUT',
+           coalesce(a.windows, 0)::int, coalesce(a.findings, 0)::int
     from public.workspace_members m
     join public.employees e on e.id = m.employee_id
     join public.workspaces w on w.id = m.workspace_id and w.tenant_id = e.tenant_id
@@ -34,6 +35,9 @@ begin
       select (array_agg(x.type order by x.at desc, x.created_at desc, x.id desc))[1] as etype, max(x.at) as eat, max(x.created_at) as received, count(*) as n,
              max(x.at) filter (where x.type = 'CLOCK_OUT') as out_at
       from public.session_events x where x.session_id = s.id and x.type in ('CLOCK_IN', 'BREAK_START', 'RESUME', 'CLOCK_OUT')) l on s.id is not null
+    left join lateral (
+      select (select count(*) from public.analysis_windows w where w.session_id = s.id and w.employee_id = e.id and w.workspace_id = p_workspace and w.tenant_id = e.tenant_id) as windows,
+             (select count(*) from public.analysis_findings f where f.session_id = s.id and f.employee_id = e.id and f.workspace_id = p_workspace) as findings) a on s.id is not null
     where m.workspace_id = p_workspace and public.mon_can_read(p_workspace, e.id)
     order by (m.role = 'owner') desc, (m.role = 'manager') desc, e.email
     limit 200;
