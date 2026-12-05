@@ -1,5 +1,5 @@
 # Workspace administration: sign-up, workspaces, invitations, Owner / Admin / Collaborator
-Migration `migrations/20261211000000_workspace_admin.sql` (**local only: not applied to any hosted project**). It supersedes the role rules of `CLASSROOM_ROLES.md` (see "Changes from the Classroom rules"). Web: `web/admin.js`, `web/app.js`. Synthetic data and local verification only.
+Migration `migrations/20261211000000_workspace_admin.sql` (applied to the hosted project on 2026-12-05; hosted behaviour is **not** browser- or API-verified). It supersedes the role rules of `CLASSROOM_ROLES.md` (see "Changes from the Classroom rules"). Web: `web/admin.js`, `web/app.js`. Synthetic data and local verification only.
 
 ## Roles (per workspace; stored values unchanged)
 | Role | Stored as | Can | Cannot |
@@ -25,7 +25,7 @@ Sign-up creates only an Auth account (the Auth provider owns the password; local
 Stored `manager` = Admin and `employee` = Collaborator, so **existing behaviour is preserved**. Existing workspaces have no Owner unless one was set by the project owner. The first Owner of an existing workspace must be chosen by a **separately approved, per-workspace decision** (never by row order, seniority or who signs in first): 1) list members and roles of the workspace read-only; 2) the project owner names the person; 3) one reviewed statement sets that membership to `owner` (and an explicit `monitoring_access` decision for the Owner and each Admin; NULL keeps the legacy read access); 4) verify one Owner exists. Observed on the hosted project on 2026-12-05 (read-only): all 9 memberships are `employee`, so no hosted workspace has an Owner or Admin yet. Local demos seed explicit Owners (`web/dev/seed.sql`).
 
 ## Changes from the Classroom rules (`CLASSROOM_ROLES.md`, applied hosted on 2026-12-05)
-Admins can no longer promote a student to teacher or demote anyone: only the Owner changes roles. Ownership moves only through the confirmed transfer (to any member, not only a teacher). Everything else (class code, removals, leaving) is as before. Applying this migration hosted needs its own approval; until then the hosted project keeps the Classroom rules.
+Admins can no longer promote a student to teacher or demote anyone: only the Owner changes roles. Ownership moves only through the confirmed transfer (to any member, not only a teacher). Everything else (class code, removals, leaving) is as before. This migration is now applied hosted (2026-12-05), so the hosted project follows the new rules.
 
 ## Verification (local only; not hosted-verified)
 `supabase/tests/workspace_admin_isolation.sql` 163 checks (16 deliberate weakenings caught) on PostgreSQL 18.4 and 17.11; `web/test/admin_api_test.py` (4), `concurrency_test.mjs` (9 real parallel sessions), `e2e_admin.mjs` (38 browser checks), `e2e_classroom.mjs` (22).
