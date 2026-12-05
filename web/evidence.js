@@ -23,7 +23,7 @@ export function screenshotSection(sid, tz) {
       try {
         const ref = await mon.screenshotRef(it.id);
         const url = await fetchEvidenceImage(ref.object_path);
-        viewer.replaceChildren(h("figure", { class: "card", "data-testid": "viewer-figure" }, h("img", { src: url, alt: `Synthetic screenshot captured at ${fmtClock(ref.at, tz)} (${ref.width_px} by ${ref.height_px} pixels)`, "data-testid": "viewer-image", width: ref.width_px, height: ref.height_px }),
+        viewer.replaceChildren(h("figure", { class: "card", "data-testid": "viewer-figure" }, h("img", { src: url, alt: `Screenshot captured at ${fmtClock(ref.at, tz)} (${ref.width_px} by ${ref.height_px} pixels)`, "data-testid": "viewer-image", width: ref.width_px, height: ref.height_px }),
           h("figcaption", { class: "hint", text: `Captured ${fmtTime(ref.at, tz)}. Private evidence: fetched with your own sign-in for this view; closing removes it from the page.` }),
           h("button", { type: "button", "data-testid": "viewer-close", text: "Close image", onclick: () => viewer.replaceChildren() })));
         viewer.querySelector("img").focus?.();

@@ -49,8 +49,7 @@ Enforced in the database (`evidence owner read` and `evidence_workspace_read` on
   setting keep access for their existing Owners and Admins), and **only while you are a current member of that workspace**.
 - **Nobody else**: not other members (Collaborators), not other workspaces, organisations or tenants, not anonymous visitors. Peers cannot read your image rows either.
 - **Infrastructure:** people with administrator access to the project's database or Storage console (or its service credentials) can read everything; no policy limits them.
-**Switching the web viewer off does not remove this access.** The hosted web app's screenshot viewer is disabled by configuration (`features.screenshots = false`). That is a
-display setting. The policy still allows the readers above to fetch images through the project's API with their own sign-in, and the viewer can be enabled later. Turning
+**Switching the web viewer off does not remove this access.** The hosted web app's screenshot viewer is ENABLED (`features.screenshots = true`, owner decision 2026-12-05). The viewer shows an image only if the database already allows that reader (same policy as the API); it adds no access. Turning
 screenshots off on the device stops new captures; it does not delete images that were already uploaded.
 
 ## Retention: what is actually enforced

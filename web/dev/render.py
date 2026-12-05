@@ -63,7 +63,7 @@ def config_js(mode, key=None):
     key = check_publishable_key(key)
     return ("// Hosted-test configuration (generated). Publishable key only; a service-role key must never appear here.\n"
             f"export const config = {{\n  apiUrl: {json.dumps(check_origin(REVIEWED_ORIGIN))},\n  anonKey: {json.dumps(key)},\n"
-            "  demoNotice: \"Connected to the hosted Supabase project: accounts are real and confirmation emails are really sent.\",\n  features: { screenshots: false, localMail: false },   // the private screenshot viewer stays disabled in any hosted configuration until separately approved; there is no local mail outbox\n};\n")
+            "  demoNotice: \"Connected to the hosted Supabase project: accounts are real and confirmation emails are really sent.\",\n  features: { screenshots: true, localMail: false },   // the screenshot viewer is ON (approved by the owner 2026-12-05): images are fetched with the viewer's own sign-in and shown only if the database allows it; there is no local mail outbox\n};\n")
 
 def render_index(mode):
     src = open(os.path.join(WEB, "index.html"), encoding="utf-8").read()

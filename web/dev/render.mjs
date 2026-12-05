@@ -40,7 +40,7 @@ export function configJs(mode, key) {
   key = checkPublishableKey(key);
   return "// Hosted-test configuration (generated). Publishable key only; a service-role key must never appear here.\n"
     + `export const config = {\n  apiUrl: ${JSON.stringify(checkOrigin(REVIEWED_ORIGIN))},\n  anonKey: ${JSON.stringify(key)},\n`
-    + "  demoNotice: \"Connected to the hosted Supabase project: accounts are real and confirmation emails are really sent.\",\n  features: { screenshots: false, localMail: false },   // the private screenshot viewer stays disabled in any hosted configuration until separately approved; there is no local mail outbox\n};\n";
+    + "  demoNotice: \"Connected to the hosted Supabase project: accounts are real and confirmation emails are really sent.\",\n  features: { screenshots: true, localMail: false },   // the screenshot viewer is ON (approved by the owner 2026-12-05): images are fetched with the viewer's own sign-in and shown only if the database allows it; there is no local mail outbox\n};\n";
 }
 export function renderIndex(mode) {
   const src = readFileSync(path.join(WEB, "index.html"), "utf8");
