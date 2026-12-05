@@ -163,7 +163,7 @@ async function main() {
 
     p = await pageFor("M"); await uiSignIn(p, "M");
     const cards = await p.eval(`${qa("workspace")}.map(c => ({ href: c.querySelector('a').getAttribute('href'), role: c.querySelector('[data-testid="role"]').textContent }))`);
-    check("B1.1", "M's landing page shows A as Teacher and B as Student (Classroom words)", cards.some((c) => c.href.endsWith(WA) && c.role === "Teacher") && cards.some((c) => c.href.endsWith(WB) && c.role === "Student"), JSON.stringify(cards));
+    check("B1.1", "M's landing page shows A as Admin and B as Collaborator", cards.some((c) => c.href.endsWith(WA) && c.role === "Admin") && cards.some((c) => c.href.endsWith(WB) && c.role === "Collaborator"), JSON.stringify(cards));
     await p.eval(`location.hash = '#/w/${WA}'`);
     check("B1.2", "in A, M sees the composer and edit/delete controls", await p.waitFor(`!!${q("composer")} && ${qa("edit")}.length===2 && ${qa("delete")}.length===2`));
     await p.eval(`(()=>{ ${q("new-title")}.value=${JSON.stringify(T.A3)}; ${q("new-body")}.value='posted through the UI'; ${q("post")}.click(); })()`);

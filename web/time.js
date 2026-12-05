@@ -1,6 +1,6 @@
 // Phase 3b slice 1: sessions and daily timesheets. Read-only: nothing here starts, stops, resumes or recovers a session.
 // All numbers come from the database functions (mon_*), which also decide who may read what. A "day" is a day in the WORKSPACE timezone.
-import { hub, mon } from "./api.js";
+import { hub, mon, wsapi } from "./api.js";
 import { h, UUID, explain, problem, note, loading, fmtTime, fmtClock, fmtDateTimeFull, localDay, fmtDay, addDays, fmtDur } from "./ui.js";
 import { telemetrySection, probeSection } from "./telemetry.js";
 import { screenshotSection, findingsSection, activitySection } from "./evidence.js";
@@ -33,6 +33,14 @@ export async function timeIndex(ws, into) {
   const ctx = await mon.context(ws);
   if (!ctx.is_manager) { location.replace(`#/w/${ws}/e/${ctx.my_employee_id}`); return; }
   const people = await hub.people(ws);
+  const perms = await wsapi.permissions(ws);
+  if (!perms.can_monitor) {   // administering a workspace is not monitoring: the Owner grants monitoring access explicitly
+    into.replaceChildren(h("h1", { text: "Sessions & timesheets" }),
+      h("p", { class: "msg", "data-testid": "no-monitoring", text: "You administer this workspace, but you have not been granted monitoring access. Sessions, timesheets, telemetry, screenshots and ratings of other people stay unavailable to you until the Owner grants it (Settings, Members). Your own sessions are always yours." }),
+      h("p", {}, h("a", { href: `#/w/${ws}/e/${ctx.my_employee_id}`, "data-testid": "own-sessions", text: "Your own sessions" })),
+      h("p", {}, h("a", { href: `#/w/${ws}/settings/members`, text: "Members and work profiles" })));
+    return;
+  }
   into.replaceChildren(
     h("h1", { text: "Sessions & timesheets" }),
     note(`Days are ${ctx.timezone} days. You see sessions recorded in this workspace for people who are currently its members. Break notes are visible to the employee only.`),

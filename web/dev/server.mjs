@@ -31,10 +31,11 @@ pg.types.setTypeParser(1184, (v) => new Date(v).toISOString());   // timestamptz
 export const RPCS = new Set(["hub_my_workspaces", "hub_people", "hub_join", "hub_join_set", "hub_join_info", "hub_set_role", "hub_remove_member", "hub_list_announcements", "hub_post_announcement",
   "hub_update_announcement", "hub_delete_announcement", "mon_workspace_context", "mon_sessions", "mon_session_detail", "mon_timesheet", "mon_telemetry", "mon_observations", "mon_probe_summary", "mon_devices",
   "mon_screenshots", "mon_screenshot_ref", "mon_findings", "mon_activity", "mon_rating", "task_create", "task_submit", "task_review", "task_list", "task_detail",
+  "ws_create", "ws_my_permissions", "ws_members", "ws_invite", "ws_invitations", "ws_invite_revoke", "ws_invite_resend", "ws_invite_lookup", "ws_invite_accept", "ws_settings", "ws_settings_update", "ws_transfer_ownership", "ws_set_monitoring",
   "portfolio_status", "portfolio_save", "portfolio_mine", "portfolio_publish", "portfolio_unpublish", "public_portfolio_list", "public_portfolio_entry", "profile_history",
   ...(process.env.EXTRA_RPCS ? process.env.EXTRA_RPCS.split(",") : [])]);
 export const TABLES = new Set(["announcements", "workspaces", "workspace_members", "employees", "work_sessions", "session_events", "telemetry_samples", "devices", "observations", "screenshots", "analysis_windows",
-  "analysis_findings", "activity_windows", "activity_ratings", "tasks", "task_submissions", "task_reviews", "portfolio_entries", "portfolio_settings", "workspace_join_codes"]);
+  "analysis_findings", "activity_windows", "activity_ratings", "tasks", "task_submissions", "task_reviews", "portfolio_entries", "portfolio_settings", "workspace_join_codes", "workspace_invitations"]);
 const STORAGE = "/storage/v1/object/authenticated/evidence/";
 const OBJ = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.png$/;
 const EMBED = /^workspace:workspaces\(id,code,name,tenant_id\)$/;
@@ -143,7 +144,7 @@ async function object(res, req, name) {
   try { const real = realpathSync(file); if (!real.startsWith(realpathSync(OBJECTS) + path.sep) || !statSync(real).isFile()) return notFound(); send(res, 200, readFileSync(real), "image/png"); } catch { notFound(); }
 }
 
-const auth = authRoutes({ withDb, makeJwt, readBody, send, identity });
+const auth = authRoutes({ withDb, makeJwt, readBody, send, identity, origin: () => `http://${HOST}:${PORT}` });
 
 async function handle(req, res) {
   const u = new URL(req.url, `http://${HOST}:${PORT}`); const method = req.method;

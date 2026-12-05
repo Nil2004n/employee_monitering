@@ -37,6 +37,14 @@ export async function signIn(email, password) {
 
 export function signOut() { token = null; currentUser = null; }
 
+// Sign-up and email confirmation (the Auth provider owns passwords; this page never stores one). Real requests: see DevTools -> Network.
+export const signUp = (email, password) => request("/auth/v1/signup", { method: "POST", body: { email, password } });
+export const resendConfirmation = (email) => request("/auth/v1/resend", { method: "POST", body: { type: "signup", email } });
+export async function confirmSignup(confirmToken) {
+  const data = await request("/auth/v1/verify", { method: "POST", body: { type: "signup", token: confirmToken } });
+  token = data.access_token; currentUser = data.user;
+}
+
 const rpc = (name, args) => request("/rest/v1/rpc/" + name, { method: "POST", body: args || {} });
 
 // Every call below is authorized by the database. The UI only decides what to draw.
@@ -108,3 +116,20 @@ async function anonRpc(name, args) {
   return data;
 }
 export const pub = { list: (o = {}) => anonRpc("public_portfolio_list", { p_limit: o.limit || 24, p_before: o.before || null }), entry: (id) => anonRpc("public_portfolio_entry", { p_id: id }) };
+
+// Workspace administration (Owner / Admin / Collaborator). Every call is authorized by the database; the page only draws what these return.
+export const wsapi = {
+  create: (name, slug) => rpc("ws_create", { p_name: name, p_slug: slug }),
+  permissions: (workspaceId) => rpc("ws_my_permissions", { p_workspace: workspaceId }),
+  members: (workspaceId) => rpc("ws_members", { p_workspace: workspaceId }),
+  invitations: (workspaceId) => rpc("ws_invitations", { p_workspace: workspaceId }),
+  invite: (workspaceId, email, role) => rpc("ws_invite", { p_workspace: workspaceId, p_email: email, p_role: role }),
+  revoke: (id) => rpc("ws_invite_revoke", { p_invitation: id }),
+  resend: (id) => rpc("ws_invite_resend", { p_invitation: id }),
+  lookup: (inviteToken) => rpc("ws_invite_lookup", { p_token: inviteToken }),
+  accept: (inviteToken) => rpc("ws_invite_accept", { p_token: inviteToken }),
+  settings: (workspaceId) => rpc("ws_settings", { p_workspace: workspaceId }),
+  settingsUpdate: (workspaceId, name, timezone) => rpc("ws_settings_update", { p_workspace: workspaceId, p_name: name, p_timezone: timezone }),
+  transfer: (workspaceId, toEmployee, confirmation) => rpc("ws_transfer_ownership", { p_workspace: workspaceId, p_to: toEmployee, p_confirm: confirmation }),
+  setMonitoring: (workspaceId, employeeId, enabled) => rpc("ws_set_monitoring", { p_workspace: workspaceId, p_employee: employeeId, p_enabled: enabled }),
+};

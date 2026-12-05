@@ -165,3 +165,6 @@ insert into portfolio_entries(id,employee_id,workspace_id,task_id,display_name,t
  ('00000000-0000-4000-8000-00000000a001','00000000-0000-4000-8000-0000000000c2','00000000-0000-4000-8000-0000000000b1','00000000-0000-4000-8000-000000000701','Eli (demo)','Design review checklist',
   'I reviewed the design checklist and added the accessibility notes.','A synthetic portfolio entry: the checklist review, revised once after feedback.','https://example.org/portfolio/design-checklist','published','2026-03-27 10:00+00'),
  ('00000000-0000-4000-8000-00000000a002','00000000-0000-4000-8000-0000000000c2','00000000-0000-4000-8000-0000000000b1',null,null,'Sprint demo idea (draft)','Planned the demo structure.','A draft that stays private until Eli publishes it.',null,'draft',null);
+
+-- ================= Workspace administration (local demo): explicit Owners of the synthetic workspaces, and an explicit monitoring grant (monitoring is not an administration right) =================
+update workspace_members set monitoring_access = true where role = 'owner';

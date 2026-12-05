@@ -1,6 +1,7 @@
-import { hub, session, signIn, signOut } from "./api.js";
+import { hub, session, signIn, signOut, resendConfirmation } from "./api.js";
 import { config } from "./config.js";
-import { h, UUID, explain, problem, roleLabel, isTeacher } from "./ui.js";
+import { h, UUID, explain, problem, roleLabel, isAdmin } from "./ui.js";
+import { signUpView, confirmView, createWorkspaceView, emptyState, inviteView, settingsPage } from "./admin.js";
 import { timeIndex, employeePage, sessionPage } from "./time.js";
 import { tasksIndex, taskPage } from "./tasks.js";
 import { profilePage, publicView } from "./profile.js";
@@ -28,13 +29,16 @@ function signInView(message) {
     ev.preventDefault();
     err.replaceChildren();
     try { await signIn(email.value.trim(), pw.value); pw.value = ""; await route(); }
-    catch (e) { err.replaceChildren(problem(e.status === 400 ? "Email or password is not correct." : explain(e))); }
+    catch (e) {
+      if (e.code === "email_not_confirmed") err.replaceChildren(problem("Confirm your email address first: open the link we sent you."), h("button", { type: "button", "data-testid": "signin-resend", text: "Send the confirmation link again", onclick: async () => { try { await resendConfirmation(email.value.trim()); err.replaceChildren(h("p", { role: "status", "data-testid": "signin-resent", text: "If that address is waiting for confirmation, a new link was sent." })); } catch (er) { err.replaceChildren(problem(er.status === 429 ? "Please wait a minute before asking again." : explain(er))); } } }));
+      else err.replaceChildren(problem(e.status === 400 ? "Email or password is not correct." : e.status === 429 ? "Too many attempts. Try again in a minute." : explain(e)));
+    }
   } },
     h("h1", { text: "Sign in" }),
     h("label", { for: "email", text: "Email" }), email,
     h("label", { for: "password", text: "Password" }), pw,
     h("button", { type: "submit", "data-testid": "signin", text: "Sign in" }), err,
-    h("p", { class: "hint", text: "Use the same account as the KeyRing agent. There is no sign-up here; accounts are created by your administrator." }));
+    h("p", { class: "hint", text: "Use the same account as the KeyRing agent." }), h("p", { class: "hint" }, "New here? ", h("a", { href: "#/signup", "data-testid": "to-signup", text: "Create an account" }), "."));
   show(form);
 }
 
@@ -43,9 +47,8 @@ async function landing() {
   let list;
   try { list = await hub.workspaces(); } catch (e) { return show(problem(explain(e))); }
   const joinBox = joinForm();
-  if (!list.length) return show(h("div", { class: "card" }, h("h1", { text: "Workspaces" }),
-    h("p", { "data-testid": "no-workspaces", text: "You are not a member of any workspace yet. Ask a teacher for the class code and join below." })), joinBox);
-  show(h("h1", { text: "Your workspaces" }), joinBox, h("ul", { class: "cards", "data-testid": "workspace-list" }, list.map((w) =>
+  if (!list.length) return show(h("p", { class: "visually-hidden", "data-testid": "no-workspaces", text: "You are not a member of any workspace yet." }), emptyState(joinBox));
+  show(h("h1", { text: "Your workspaces" }), h("p", {}, h("a", { href: "#/new", class: "button", "data-testid": "to-create", text: "Create a workspace" })), joinBox, h("ul", { class: "cards", "data-testid": "workspace-list" }, list.map((w) =>
     h("li", { class: "card", "data-testid": "workspace" },
       h("h2", {}, h("a", { href: "#/w/" + w.workspace_id, text: w.name })),
       h("span", { class: "badge " + w.role, "data-testid": "role", "data-role": w.role, text: roleLabel(w.role) }),
@@ -60,7 +63,7 @@ function joinForm() {
     ev.preventDefault(); status.replaceChildren();
     try { const w = await hub.join(input.value); location.hash = "#/w/" + w; }
     catch (e) { status.replaceChildren(problem(e.status === 401 || e.status === 403 ? "That class code is not valid, or joining is turned off." : explain(e))); } } },
-    h("h2", { text: "Join a class" }), h("label", { for: "join-code", text: "Class code (from a teacher). You join as a student." }), input,
+    h("h2", { text: "Have a class code?" }), h("label", { for: "join-code", text: "Class code (from an Owner or Admin of your organisation). You join as a Collaborator." }), input,
     h("button", { type: "submit", "data-testid": "join-submit", text: "Join" }), status);
 }
 
@@ -71,6 +74,7 @@ async function workspace(id, tab, extra) {
     h("a", { href: "#/w/" + id + "/people", class: tab === "people" ? "on" : "", "aria-current": tab === "people" ? "page" : null, "data-testid": "tab-people", text: "People" }),
     h("a", { href: "#/w/" + id + "/tasks", class: tab === "tasks" || tab === "task" ? "on" : "", "aria-current": tab === "tasks" ? "page" : null, "data-testid": "tab-tasks", text: "Tasks" }),
     h("a", { href: "#/w/" + id + "/profile", class: tab === "profile" || tab === "profilepage" ? "on" : "", "data-testid": "tab-profile", text: "Profile" }),
+    h("a", { href: "#/w/" + id + "/settings", class: tab === "settings" ? "on" : "", "data-testid": "tab-settings", text: "Settings" }),
     h("a", { href: "#/w/" + id + "/time", class: tab === "time" ? "on" : "", "aria-current": tab === "time" ? "page" : null, "data-testid": "tab-time", text: "Sessions & timesheets" }),
     h("a", { href: "#/", text: "All workspaces" }));
   const body = h("section");
@@ -81,6 +85,7 @@ async function workspace(id, tab, extra) {
     else if (tab === "employee") await employeePage(id, extra, body);
     else if (tab === "session") await sessionPage(id, extra, body);
     else if (tab === "tasks") await tasksIndex(id, body);
+    else if (tab === "settings") await settingsPage(id, extra || "general", body);
     else if (tab === "profile") { const ctx = await (await import("./api.js")).mon.context(id); location.replace(`#/w/${id}/p/${ctx.my_employee_id}`); }
     else if (tab === "profilepage") await profilePage(id, extra, body);
     else if (tab === "task") await taskPage(id, extra, body);
@@ -90,44 +95,24 @@ async function workspace(id, tab, extra) {
 
 async function peopleView(id, into) {
   const rows = await hub.people(id);
-  const me = rows.find((r) => r.is_me); const mine = me && me.role; const teacher = isTeacher(mine); const owner = mine === "owner";
-  const status = h("div"); const redraw = () => peopleView(id, into);
-  const act = (fn) => async () => { status.replaceChildren(); try { await fn(); await redraw(); } catch (e) { status.replaceChildren(problem(explain(e))); } };
-  const controls = (r) => {
-    const out = [];
-    if (r.role === "employee" && teacher) out.push(h("button", { type: "button", "data-testid": "make-teacher", text: "Make teacher", onclick: act(() => hub.setRole(id, r.employee_id, "manager")) }));
-    if (r.role === "manager" && owner) out.push(h("button", { type: "button", "data-testid": "make-student", text: "Make student", onclick: act(() => hub.setRole(id, r.employee_id, "employee")) }),
-      h("button", { type: "button", "data-testid": "make-owner", text: "Make owner", onclick: act(() => { if (confirm("Hand ownership of this class to this teacher? You become a teacher.")) return hub.setRole(id, r.employee_id, "owner"); }) }));
-    if (r.role !== "owner" && (r.is_me || (r.role === "employee" && teacher) || (r.role === "manager" && owner)))
-      out.push(h("button", { type: "button", "data-testid": r.is_me ? "leave" : "remove", text: r.is_me ? "Leave class" : "Remove", onclick: act(() => { if (confirm(r.is_me ? "Leave this class?" : "Remove this person from the class?")) return hub.removeMember(id, r.employee_id).then(() => { if (r.is_me) location.hash = "#/"; }); }) }));
-    return out;
-  };
+  const me = rows.find((r) => r.is_me); const mine = me && me.role; const admin = isAdmin(mine);
+  const status = h("div");
   const parts = [h("h1", { text: "People" }),
-    h("p", { class: "hint", text: teacher ? "As a teacher you see everyone in this class." : "You see the teachers of this class and yourself." }), status,
+    h("p", { class: "hint", text: admin ? "As an Owner or Admin you see everyone in this workspace." : "You see the Owner and Admins of this workspace, and yourself." }),
+    admin ? h("p", {}, h("a", { href: `#/w/${id}/settings/members`, "data-testid": "manage-members", text: "Manage members, roles and invitations" })) : null, status,
     h("table", { "data-testid": "people" },
-      h("thead", {}, h("tr", {}, h("th", { text: "Email" }), h("th", { text: "Role" }), h("th", { text: "Joined" }), h("th", { text: "Actions" }))),
+      h("thead", {}, h("tr", {}, h("th", { text: "Email" }), h("th", { text: "Role" }), h("th", { text: "Joined" }), h("th", { text: "" }))),
       h("tbody", {}, rows.map((r) => h("tr", { "data-testid": "person", "data-role": r.role },
         h("td", { text: r.email + (r.is_me ? " (you)" : "") }),
         h("td", {}, h("span", { class: "badge " + r.role, "data-testid": "person-role", text: roleLabel(r.role) })),
-        h("td", { text: fmt(r.joined_at) }), h("td", {}, controls(r))))))];
-  if (teacher) parts.push(await codePanel(id));
-  into.replaceChildren(...parts);
-}
-
-async function codePanel(id) { const box = h("section", { class: "card", "data-testid": "code-panel" }); await codePanelInto(id, box); return box; }
-async function codePanelInto(id, box, known) {
-  const info = known || (await hub.joinInfo(id))[0]; const status = h("div");
-  const act = (fn) => async () => { status.replaceChildren(); try { await fn(); await codePanelInto(id, box); } catch (e) { status.replaceChildren(problem(explain(e))); } };
-  box.replaceChildren(h("h2", { text: "Class code" }),
-    h("p", { class: "hint", text: "Anyone in your organisation who has the code can join as a student. A code never gives a teacher role. Turn it off or reset it at any time; resetting stops the old code at once." }),
-    info ? h("p", {}, "Code: ", h("code", { "data-testid": "class-code", text: info.code }), " ", h("span", { class: "badge " + (info.enabled ? "ok" : ""), "data-testid": "code-state", text: info.enabled ? "On" : "Off" })) : h("p", { "data-testid": "no-code", text: "No class code yet." }),
-    h("p", { class: "actions" }, info && info.enabled ? h("button", { type: "button", "data-testid": "code-off", text: "Turn off", onclick: act(() => hub.joinSet(id, false)) }) : h("button", { type: "button", "data-testid": "code-on", text: "Turn on", onclick: act(() => hub.joinSet(id, true)) }),
-      info ? h("button", { type: "button", "data-testid": "code-reset", text: "Reset code", onclick: act(() => hub.joinSet(id, info.enabled, true)) }) : null), status);
+        h("td", { text: fmt(r.joined_at) }),
+        h("td", {}, r.is_me && r.role !== "owner" ? h("button", { type: "button", "data-testid": "leave", text: "Leave workspace", onclick: async () => { status.replaceChildren(); if (!confirm("Leave this workspace?")) return; try { await hub.removeMember(id, r.employee_id); location.hash = "#/"; } catch (e) { status.replaceChildren(problem(explain(e))); } } }) : null)))))];
+  into.replaceChildren(...parts.filter(Boolean));
 }
 
 async function announcementsView(id, into) {
   const [items, people] = await Promise.all([hub.announcements(id), hub.people(id)]);
-  const canManage = people.some((p) => p.is_me && isTeacher(p.role));   // display only; the database decides
+  const canManage = people.some((p) => p.is_me && isAdmin(p.role));   // display only; the database decides
   const feed = h("div", { "data-testid": "feed" });
   const status = h("div");
   const render = (list) => {
@@ -195,9 +180,14 @@ async function route() {
   chrome();
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   if (parts[0] === "p") { const box = h("section"); show(h("p", { class: "crumbs" }, session.signedIn ? h("a", { href: "#/", text: "Back to your workspaces" }) : h("a", { href: "#/signin", text: "Sign in" })), box); return publicView(parts, box); }
-  if (!session.signedIn) return signInView();
+  if (parts[0] === "signup") return show(signUpView());
+  if (parts[0] === "confirm" && parts[1]) return show(confirmView(parts[1], () => route()));
+  if (!session.signedIn) return signInView(parts[0] === "invite" ? "Sign in with the invited account to see this invitation." : undefined);
+  if (parts[0] === "new") return show(createWorkspaceView());
+  if (parts[0] === "invite" && parts[1]) return show(inviteView(parts[1]));
   if (parts[0] === "w" && parts[1]) {
     const sec = parts[2];
+    if (sec === "settings") return workspace(parts[1], "settings", parts[3] === "members" ? "members" : "general");
     if (sec === "people") return workspace(parts[1], "people");
     if (sec === "time") return workspace(parts[1], "time");
     if (sec === "tasks") return workspace(parts[1], "tasks");

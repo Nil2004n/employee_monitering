@@ -35,6 +35,11 @@ node "$HERE/../test/e2e_tasks.mjs" ${1:+"$1"} | tail -2
 echo "== portfolio draft, preview, publish, anonymous view, unpublish in real Chromium (fresh demo data)"
 "$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" 8787 >/dev/null
 node "$HERE/../test/e2e_portfolio.mjs" ${1:+"$1"} | tail -2
+echo "== workspace administration: sign-up, workspace creation, invitations, Owner/Admin/Collaborator, transfer (HTTP and real Chromium; new accounts, fresh demo data)"
+"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" 8787 >/dev/null
+python3 "$HERE/../test/admin_api_test.py" 2>&1 | grep -E "^(Ran|OK|FAILED|FAIL|ERROR)" || { python3 "$HERE/../test/admin_api_test.py"; exit 1; }
+node "$HERE/../test/e2e_admin.mjs" ${1:+"$1"} | grep -E "FAIL|passed"
+node "$HERE/../test/concurrency_test.mjs" | grep -E "FAIL|passed"
 echo "== Classroom roles, class code and membership: HTTP and real Chromium (fresh demo data)"
 "$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" 8787 >/dev/null
 python3 "$HERE/../test/classroom_api_test.py" 2>&1 | grep -E "^(Ran|OK|FAILED|FAIL|ERROR)" || { python3 "$HERE/../test/classroom_api_test.py"; exit 1; }
@@ -43,6 +48,8 @@ node "$HERE/../test/e2e_classroom.mjs" ${1:+"$1"} | tail -2
 "$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" 8787 >/dev/null
 echo "== markup-like input across the whole app in real Chromium"
 node "$HERE/../test/e2e_markup.mjs" | tail -2
+echo "== the Node renderer matches the reviewed Python renderer"
+node "$HERE/../test/render_parity_test.mjs" | tail -1
 echo "== CSP header and meta in real Chromium (hosted-test configuration, no live API call)"
 node "$HERE/../test/csp_browser.mjs" | tail -2
 echo "== hosted-mode harness: fail-closed unit and CLI tests (no network, placeholder credentials)"
