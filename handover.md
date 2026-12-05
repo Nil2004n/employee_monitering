@@ -121,7 +121,7 @@ Tables: `tenants`, `workspaces`, `employees`, `workspace_members`, `devices`,
   short-lived access.
 
 ## Hosted connection (2026-12-05)
-`npm run dev` = frontend only, browser direct to the hosted project; config in `web/supabase.public.js` (**replace the placeholder `SUPABASE_PUBLISHABLE_KEY` with the real publishable key: the one remaining setup step**). Open items for the owner: hosted Auth has open sign-up (any confirmed account can create an organisation and workspace), the Auth Site URL / redirect list should include the origin you use (http://127.0.0.1:8787), and no hosted workspace has an Owner yet.
+`npm run dev` = frontend only, browser direct to the hosted project; config in `web/supabase.public.js` (holds the real publishable key, supplied by the owner). Open items for the owner: hosted Auth has open sign-up (any confirmed account can create an organisation and workspace), the Auth Site URL / redirect list should include the origin you use (http://127.0.0.1:8787), and no hosted workspace has an Owner yet.
 
 ## Local development (2026-12-05)
 Local-database demo: `npm ci`, then once `npm run db:start && npm run db:setup && npm run db:seed`, then `npm run dev:local` (root README; plain `npm run dev` is the hosted frontend). Migration `20261211_workspace_admin` (Owner/Admin/Collaborator, invitations, sign-up, monitoring separation) IS applied hosted (2026-12-05, see `status.md`); no hosted workspace has an Owner yet (backfill needs a per-workspace decision, `supabase/WORKSPACE_ADMIN.md`). New web JS files must be added to both renderers (`render.py`, `render.mjs`; parity-tested), `serve_static.py` and `gateway.py` (legacy rehearsal only).

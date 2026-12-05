@@ -6,6 +6,6 @@
 //   SUPABASE_PUBLISHABLE_KEY  the project's PUBLISHABLE key (starts with "sb_publishable_"):
 //                             Supabase dashboard -> Project Settings -> API Keys -> "Publishable key".
 //
-// >>> SETUP STEP: replace the placeholder value of SUPABASE_PUBLISHABLE_KEY below with the real publishable key, then run `npm run dev`. <<<
+// The publishable key below is the project's public key (safe to commit). Rotate it here if the project rotates it.
 export const SUPABASE_URL = "https://peicgddznzeumuftieok.supabase.co";
-export const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_REPLACE_WITH_PROJECT_PUBLISHABLE_KEY";
+export const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_uP4n1gxvEILTaTaVF5UaPg_DT_S4VYw";
