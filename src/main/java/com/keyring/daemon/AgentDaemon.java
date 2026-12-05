@@ -81,6 +81,7 @@ public final class AgentDaemon implements AutoCloseable {
     private ProcessLock instanceLock;
     private CollectorEngine engine;
     private SyncWorker sync;
+    private com.keyring.sync.LiveSync live;
     private com.keyring.analysis.AnalysisWorker analysis;
     private com.keyring.activity.ActivityWorker activity;
     private ServerSocketChannel server;
@@ -165,6 +166,8 @@ public final class AgentDaemon implements AutoCloseable {
         engine.onSample(analysis::onSample);
         analysis.start();
         activity.start();
+        live = com.keyring.sync.LiveSync.of(ctx);
+        live.start();
         sync.start();
         workers.execute(() -> ctx.auth().current()); // load a stored sign-in early
         // After the socket is up: a locked keyring must not delay start-up.
@@ -410,6 +413,26 @@ public final class AgentDaemon implements AutoCloseable {
                 ctx.screenshots().disable();
                 return ok("screenshots are OFF. Nothing more is captured.", Map.of());
             }
+            case "live-disclosure": {
+                Map<String, Object> dd = new LinkedHashMap<>();
+                dd.put("text", com.keyring.activity.ActivitySettings.liveDisclosure());
+                dd.put("version", ctx.live().version());
+                return ok("disclosure", dd);
+            }
+            case "live-set": {
+                if (Boolean.TRUE.equals(req.get("enabled"))) {
+                    if (!ctx.live().version().equals(Json.str(req, "disclosure"))) {
+                        return fail(2, "live updates are enabled only after their disclosure is shown "
+                                + "and accepted (keyring live on)");
+                    }
+                    ctx.live().enable(System.currentTimeMillis());
+                    live.wake();
+                    return ok("live updates are ON. They apply from your next clock-in, and send only start, break, resume and finish.", Map.of());
+                }
+                ctx.live().disable();
+                live.wake();
+                return ok("live updates are OFF. Nothing more is sent while a session runs.", Map.of());
+            }
             case "domains-disclosure": {
                 Map<String, Object> d = new LinkedHashMap<>();
                 d.put("text", domainsDisclosure(ctx.config()));
@@ -492,7 +515,10 @@ public final class AgentDaemon implements AutoCloseable {
         Map<String, Object> act = new LinkedHashMap<>(activity.status());
         act.put("screenshotsEnabled", ctx.screenshots().allowed());
         act.put("screenshotsRenewal", ctx.screenshots().renewalRequired());
+        act.put("liveEnabled", ctx.live().allowed());
+        act.put("liveRenewal", ctx.live().renewalRequired());
         data.put("activity", act);
+        data.put("live", live == null ? null : live.status().toMap());
         try {
             String lr = ctx.evidence().readLastRating();
             data.put("lastRating", lr == null ? null : com.keyring.activity.RatingEngine.Rating.fromJson(lr).summary());
@@ -679,6 +705,9 @@ public final class AgentDaemon implements AutoCloseable {
             activity.close();
         }
         if (sync != null) {
+            if (live != null) {
+                live.close();
+            }
             sync.close();
         }
         workers.shutdown();

@@ -219,6 +219,61 @@ public final class Uploader {
 
     private record Ready(Outbox.Pending pending, Membership membership, String deviceId) {}
 
+    /** The only event types sent while a session runs (live updates, slice 1). */
+    static final java.util.Set<String> LIVE_TYPES = java.util.Set.of("CLOCK_IN", "BREAK_START", "RESUME", "CLOCK_OUT");
+
+    /**
+     * Sends the session row and the not-yet-acknowledged LIVE events (start, break, resume, finish) of one session, WITHOUT free-text reasons.
+     * Same lock, authorization, device row and idempotent upserts as the normal upload, so it can neither interleave with it nor regress what it wrote:
+     * a session whose normal upload already completed is left alone, and the normal upload later re-sends these same event ids (merging, adding the reasons).
+     * Returns the ids the server confirmed.
+     */
+    public java.util.Set<String> uploadLive(Session s, Outbox.Binding binding, java.util.Set<String> acknowledged)
+            throws ConfigException, IOException {
+        SupabaseConfig config = SupabaseConfig.load();
+        signedIn();
+        try (UploadLock ignored = UploadLock.acquire(store)) {
+            if (outbox.isUploaded(s.sessionId())) {
+                return java.util.Set.of();
+            }
+            List<SupabaseClient.EventRow> rows = new ArrayList<>();
+            java.util.Set<String> ids = new java.util.LinkedHashSet<>();
+            for (SessionEvent e : s.events()) {
+                if (LIVE_TYPES.contains(e.type()) && !acknowledged.contains(e.id())) {
+                    rows.add(new SupabaseClient.EventRow(e.id(), s.sessionId(), e.type(), null, iso(e.atEpochMilli())));
+                    ids.add(e.id());
+                }
+            }
+            if (rows.isEmpty()) {
+                return java.util.Set.of();
+            }
+            SupabaseClient client = clients.create(config);
+            Authorized who = authorize(client, config);
+            Membership m = null;
+            for (Membership x : who.memberships()) {
+                if (binding.bound() && x.employeeId().equals(binding.employeeId()) && x.workspaceId().equals(binding.workspaceId())) {
+                    m = x;
+                }
+            }
+            if (m == null) {
+                throw new ConfigException("no workspace membership matches this session; live updates wait");
+            }
+            try {
+                String deviceId = ensureDeviceId(client, who.login(), m);
+                client.upsertSession(who.login().accessToken(), s.sessionId(), m.tenantId(), m.workspaceId(), m.employeeId(),
+                        deviceId, iso(s.clockInEpochMilli()), iso(s.clockOutEpochMilli()));
+                client.upsertEvents(who.login().accessToken(), rows);
+            } catch (AuthException e) {
+                if (e.httpStatus() == 401) {
+                    auth.markSignInNeeded();
+                    throw new AuthRequiredException("the server rejected the session: " + e.getMessage());
+                }
+                throw new IOException("the server refused the live update: " + e.getMessage(), e);
+            }
+            return ids;
+        }
+    }
+
     private Result failed(String sid, Exception e) {
         if (e instanceof AuthException auth401) {
             boolean expired = auth401.httpStatus() == 401;

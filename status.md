@@ -7,6 +7,9 @@ Everything above the "Historical records" line is current. It supersedes every
 older statement below that the project is empty, that migrations are unapplied,
 or that no remote writes were made.
 
+## Live work monitoring, slice 1 (2026-12-05, local only; nothing hosted, nothing deployed)
+Manager panel "Live" tab (Owner and Admins with monitoring access) shows who is working, on a break or finished, with device time, receipt time and whether it arrived live. Each collaborator must opt in themselves (`keyring live on`; separate consent, applies from the next clock-in); only the four lifecycle events are sent while a session runs, never break reasons, screenshots, app/domain data or logs. Not live-verified: the migration `20261213000000_live_board.sql` is NOT applied to the hosted project, and the user's running agent is the old build (rebuild with `make setup`, then `keyring live on`). Local tests: Java 297 pass; SQL (PG18 and PG17) pass incl. 25 live-board checks; 11 browser checks; full `run_checks.sh` passes. Known limits: the browser check that polling stops on leaving the page is weak (20 s interval); removing the `mon_can_read` filter in the function is not caught by tests because the membership join already restricts the same rows (kept as defence in depth).
+
 ## Milestone closed: local system-log monitoring and on-device analysis (2026-12-02)
 **IMPLEMENTATION COMPLETE — LINUX LOCAL/MOCK TESTS AND EXECUTED LIVE UPLOAD, ISOLATION,
 AND REPLAY CHECKS PASSED; REMAINING VERIFICATION GAPS DOCUMENTED.**

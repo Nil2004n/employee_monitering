@@ -2,6 +2,7 @@ import { hub, session, signIn, signOut, resendConfirmation, adoptSession, restor
 import { config } from "./config.js";
 import { h, UUID, explain, problem, roleLabel, isAdmin, nav } from "./ui.js";
 import { teamPage } from "./team.js";
+import { livePage } from "./live.js";
 import { signUpView, confirmView, confirmFailedView, createWorkspaceView, emptyState, inviteView, settingsPage } from "./admin.js";
 import { timeIndex, employeePage, sessionPage } from "./time.js";
 import { tasksIndex, taskPage } from "./tasks.js";
@@ -72,10 +73,12 @@ async function workspace(id, tab, extra) {
   if (!UUID.test(id)) return show(problem("That workspace link is not valid."));
   const head = h("div", { class: "wshead", "data-testid": "ws-header" });
   const teamTab = h("a", { href: "#/w/" + id + "/team", class: tab === "team" ? "on" : "", "aria-current": tab === "team" ? "page" : null, "data-testid": "tab-team", hidden: true, text: "Team" });
+  const liveTab = h("a", { href: "#/w/" + id + "/live", class: tab === "live" ? "on" : "", "aria-current": tab === "live" ? "page" : null, "data-testid": "tab-live", hidden: true, text: "Live" });
   const tabs = h("nav", { class: "tabs", "aria-label": "Workspace sections" },
     h("a", { href: "#/w/" + id, class: tab === "announcements" ? "on" : "", "aria-current": tab === "announcements" ? "page" : null, "data-testid": "tab-announcements", text: "Announcements" }),
     h("a", { href: "#/w/" + id + "/people", class: tab === "people" ? "on" : "", "aria-current": tab === "people" ? "page" : null, "data-testid": "tab-people", text: "People" }),
     teamTab,
+    liveTab,
     h("a", { href: "#/w/" + id + "/tasks", class: tab === "tasks" || tab === "task" ? "on" : "", "aria-current": tab === "tasks" ? "page" : null, "data-testid": "tab-tasks", text: "Tasks" }),
     h("a", { href: "#/w/" + id + "/profile", class: tab === "profile" || tab === "profilepage" ? "on" : "", "data-testid": "tab-profile", text: "Profile" }),
     h("a", { href: "#/w/" + id + "/settings", class: tab === "settings" ? "on" : "", "data-testid": "tab-settings", text: "Settings" }),
@@ -88,10 +91,11 @@ async function workspace(id, tab, extra) {
   hub.workspaces().then((list) => {
     const w = list.find((x) => x.workspace_id === id); if (!w) return;
     head.replaceChildren(h("span", { class: "wsname", "data-testid": "ws-name", text: w.name }), " ", h("span", { class: "badge " + w.role, "data-testid": "ws-role", "data-role": w.role, text: roleLabel(w.role) }));
-    if (isAdmin(w.role)) teamTab.hidden = false;
+    if (isAdmin(w.role)) { teamTab.hidden = false; liveTab.hidden = false; }
   }).catch(() => {});
   try {
     if (tab === "team") await teamPage(id, body);
+    else if (tab === "live") await livePage(id, body);
     else if (tab === "people") await peopleView(id, body);
     else if (tab === "time") await timeIndex(id, body);
     else if (tab === "employee") await employeePage(id, extra, body);
@@ -211,6 +215,7 @@ async function route() {
     const sec = parts[2];
     if (sec === "settings") return workspace(parts[1], "settings", parts[3] === "members" ? "members" : "general");
     if (sec === "team") return workspace(parts[1], "team");
+    if (sec === "live") return workspace(parts[1], "live");
     if (sec === "people") return workspace(parts[1], "people");
     if (sec === "time") return workspace(parts[1], "time");
     if (sec === "tasks") return workspace(parts[1], "tasks");

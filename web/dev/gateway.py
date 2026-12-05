@@ -20,7 +20,7 @@ import render
 
 RPCS = {"hub_my_workspaces", "hub_people", "hub_join", "hub_join_set", "hub_join_info", "hub_set_role", "hub_remove_member", "hub_list_announcements", "hub_post_announcement",
         "hub_update_announcement", "hub_delete_announcement",
-        "mon_workspace_context", "mon_sessions", "mon_session_detail", "mon_timesheet",
+        "mon_workspace_context", "mon_live_board", "mon_sessions", "mon_session_detail", "mon_timesheet",
         "mon_telemetry", "mon_observations", "mon_probe_summary", "mon_devices",
         "mon_screenshots", "mon_screenshot_ref", "mon_findings", "mon_activity", "mon_rating",
         "task_create", "task_submit", "task_review", "task_list", "task_detail",
@@ -31,7 +31,7 @@ OBJ = re.compile(r"[0-9a-f-]{36}/[0-9a-f-]{36}/[0-9a-f-]{36}\.png")
 EMBED = re.compile(r"^workspace:workspaces\(id,code,name,tenant_id\)$")   # the agent's one embedded read (PostgREST resource embedding)
 IDENT = re.compile(r"^[a-z_][a-z0-9_]{0,40}$")
 WEB = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-STATIC = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/api.js": "api.js", "/ui.js": "ui.js", "/time.js": "time.js", "/charts.js": "charts.js", "/telemetry.js": "telemetry.js", "/evidence.js": "evidence.js", "/tasks.js": "tasks.js", "/profile.js": "profile.js", "/admin.js": "admin.js", "/team.js": "team.js",
+STATIC = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/api.js": "api.js", "/ui.js": "ui.js", "/time.js": "time.js", "/charts.js": "charts.js", "/telemetry.js": "telemetry.js", "/evidence.js": "evidence.js", "/tasks.js": "tasks.js", "/profile.js": "profile.js", "/admin.js": "admin.js", "/team.js": "team.js", "/live.js": "live.js",
           "/config.js": "config.js", "/style.css": "style.css"}
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8"}
 CSP = render.csp("demo", header=True)

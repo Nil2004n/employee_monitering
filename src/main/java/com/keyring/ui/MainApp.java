@@ -74,6 +74,7 @@ public final class MainApp extends Application {
     private Button appsBtn;
     private Button domainsBtn;
     private Button shotsBtn;
+    private Button liveBtn;
     private Label connectionLabel;
     private Label pendingLabel;
     private Label lastUploadLabel;
@@ -113,6 +114,8 @@ public final class MainApp extends Application {
         shotsBtn = new Button("Screenshots…");
         shotsBtn.setOnAction(e -> toggleConsent("screenshotsEnabled", "screenshots-disclosure", "screenshots-set",
                 "Turn on screenshots?"));
+        liveBtn = new Button("Live updates…");
+        liveBtn.setOnAction(e -> toggleConsent("liveEnabled", "live-disclosure", "live-set", "Turn on live updates?"));
         domainsBtn = new Button("Browser domain monitoring…");
         domainsBtn.setOnAction(e -> toggleConsent("domainsEnabled", "domains-disclosure", "domains-set",
                 "Turn on browser domain monitoring?"));
@@ -205,6 +208,7 @@ public final class MainApp extends Application {
         grid.add(appsBtn, 0, r++, 2, 1);
         grid.add(domainsBtn, 0, r++, 2, 1);
         grid.add(shotsBtn, 0, r++, 2, 1);
+        grid.add(liveBtn, 0, r++, 2, 1);
         grid.add(connectionLabel, 0, r++, 2, 1);
         grid.add(pendingLabel, 0, r++, 2, 1);
         grid.add(lastUploadLabel, 0, r++, 2, 1);
@@ -466,6 +470,10 @@ public final class MainApp extends Application {
         boolean shotsRenew = !shotsOn && Boolean.TRUE.equals(act.get("screenshotsRenewal"));
         shotsBtn.setText(shotsOn ? "Turn off screenshots" : shotsRenew ? "Review and re-acknowledge screenshots…" : "Turn on screenshots…");
         shotsBtn.setDisable(!up);
+        boolean liveOn = Boolean.TRUE.equals(act.get("liveEnabled"));
+        boolean liveRenew = !liveOn && Boolean.TRUE.equals(act.get("liveRenewal"));
+        liveBtn.setText(liveOn ? "Turn off live updates" : liveRenew ? "Review and re-acknowledge live updates…" : "Turn on live updates…");
+        liveBtn.setDisable(!up);
         activityLabel.setText(up ? "Activity: " + (idleOn ? "ON" : "OFF") + " · Applications: " + (appsOn ? "ON" : "OFF")
                 + " · Browser domains: " + (domainsOn ? "ON" : "OFF") + " · Screenshots: " + (shotsOn ? "ON" : shotsRenew ? "OFF (needs your renewed acknowledgment; the old opt-in is not honoured)" : "OFF")
                 + (act.get("reason") == null ? "" : " · " + act.get("reason"))

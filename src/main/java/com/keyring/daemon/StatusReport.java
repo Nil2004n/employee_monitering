@@ -101,6 +101,8 @@ public final class StatusReport {
         m.put("domainsEnabled", ctx.domains().allowed());
         m.put("screenshotsEnabled", ctx.screenshots().allowed());
         m.put("screenshotsRenewal", ctx.screenshots().renewalRequired());
+        m.put("liveEnabled", ctx.live().allowed());
+        m.put("liveRenewal", ctx.live().renewalRequired());
         evidence(ctx, s, m);
         uploads(ctx, s, m);
         return m;
@@ -303,6 +305,14 @@ public final class StatusReport {
     static final String RENEWAL_TEXT = "OFF - renewed acknowledgment required: your earlier opt-in was given for older wording and is NOT honoured; "
             + "nothing is captured (read the current text and acknowledge it: keyring screenshots on)";
 
+    private static String liveDetail(Map<String, Object> m) {
+        if (!(m.get("live") instanceof Map<?, ?> l)) {
+            return "";
+        }
+        return " - " + l.get("state") + (l.get("detail") == null ? "" : ": " + l.get("detail"))
+                + " (" + l.get("sent") + " sent, " + l.get("waiting") + " waiting)";
+    }
+
     public static String renderActivity(Map<String, Object> m) {
         StringBuilder out = new StringBuilder();
         boolean idleOn = Boolean.TRUE.equals(m.get("activityEnabled"));
@@ -313,6 +323,8 @@ public final class StatusReport {
             line(out, "browser domain monitoring", Boolean.TRUE.equals(m.get("domainsEnabled")) ? "ON, but the agent is not running" : "OFF (enable: keyring domains on)");
             line(out, "screenshots", Boolean.TRUE.equals(m.get("screenshotsEnabled")) ? "ON, but the agent is not running"
                     : Boolean.TRUE.equals(m.get("screenshotsRenewal")) ? RENEWAL_TEXT : "OFF (enable: keyring screenshots on)");
+            line(out, "live updates", Boolean.TRUE.equals(m.get("liveEnabled")) ? "ON, but the agent is not running"
+                    : Boolean.TRUE.equals(m.get("liveRenewal")) ? "OFF - renewed acknowledgment required (keyring live on)" : "OFF (enable: keyring live on)");
             return out.toString();
         }
         Map<String, Object> a = (Map<String, Object>) raw;
@@ -342,6 +354,8 @@ public final class StatusReport {
                 : Boolean.TRUE.equals(m.get("screenshotsRenewal")) ? RENEWAL_TEXT : "OFF (enable: keyring screenshots on)")
                 + (m.get("screenshotState") == null ? "" : " - capture " + m.get("screenshotState")
                 + (m.get("screenshotDetail") == null ? "" : ": " + m.get("screenshotDetail"))));
+        line(out, "live updates", Boolean.TRUE.equals(a.get("liveEnabled")) ? "ON" + liveDetail(m)
+                : Boolean.TRUE.equals(a.get("liveRenewal")) ? "OFF - renewed acknowledgment required (keyring live on)" : "OFF (enable: keyring live on)");
         line(out, "windows", a.get("windowsFinalized") + " stored, " + a.get("droppedWindows") + " dropped"
                 + (m.get("activityWindowsPending") == null ? "" : ", " + m.get("activityWindowsPending") + " waiting for upload"));
         line(out, "note", "unknown time is never counted as idle; input recency is not a count of inputs or a measure"

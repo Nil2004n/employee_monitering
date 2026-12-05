@@ -43,6 +43,8 @@ public final class FakeSupabase implements AutoCloseable {
     public final Map<String, String> activityRatings = new LinkedHashMap<>();
     public final Map<String, String> shotMeta = new LinkedHashMap<>();
     public final Map<String, byte[]> objects = new LinkedHashMap<>();
+    /** Every request the fake receives (any path), so tests can prove that a feature that is off sends nothing at all. */
+    public volatile int requestCount = 0;
     public int sessionWrites = 0;
     public int eventWrites = 0;
     public int telemetryWrites = 0;
@@ -54,6 +56,7 @@ public final class FakeSupabase implements AutoCloseable {
     public FakeSupabase() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 10);
         server.createContext("/", exchange -> {
+            requestCount++;
             String path = exchange.getRequestURI().getPath();
             String query = exchange.getRequestURI().getRawQuery();
             try {

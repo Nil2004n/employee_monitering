@@ -29,7 +29,7 @@ pg.types.setTypeParser(1114, (v) => v);                // timestamp without time
 pg.types.setTypeParser(1184, (v) => new Date(v).toISOString());   // timestamptz -> ISO instant
 
 export const RPCS = new Set(["hub_my_workspaces", "hub_people", "hub_join", "hub_join_set", "hub_join_info", "hub_set_role", "hub_remove_member", "hub_list_announcements", "hub_post_announcement",
-  "hub_update_announcement", "hub_delete_announcement", "mon_workspace_context", "mon_sessions", "mon_session_detail", "mon_timesheet", "mon_telemetry", "mon_observations", "mon_probe_summary", "mon_devices",
+  "hub_update_announcement", "hub_delete_announcement", "mon_workspace_context", "mon_live_board", "mon_sessions", "mon_session_detail", "mon_timesheet", "mon_telemetry", "mon_observations", "mon_probe_summary", "mon_devices",
   "mon_screenshots", "mon_screenshot_ref", "mon_findings", "mon_activity", "mon_rating", "task_create", "task_submit", "task_review", "task_list", "task_detail",
   "ws_create", "ws_my_permissions", "ws_members", "ws_invite", "ws_invitations", "ws_invite_revoke", "ws_invite_resend", "ws_invite_lookup", "ws_invite_accept", "ws_settings", "ws_settings_update", "ws_transfer_ownership", "ws_set_monitoring",
   "portfolio_status", "portfolio_save", "portfolio_mine", "portfolio_publish", "portfolio_unpublish", "public_portfolio_list", "public_portfolio_entry", "profile_history",

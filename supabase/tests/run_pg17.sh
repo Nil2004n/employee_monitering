@@ -38,6 +38,7 @@ for db in current latest; do
   q -d $db -f tests/portfolio_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
   q -d $db -f tests/classroom_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
   q -d $db -f tests/workspace_admin_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
+  q -d $db -f tests/live_board_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
   echo "$db: $(grep -c 'NOTICE:  PASS' "$OUT") PASS, $(grep -c 'NOTICE:  EDIT' "$OUT") EDIT, $(grep -c 'NOTICE:  LIMIT' "$OUT") LIMIT  (hub checks: $(grep -c 'hub_isolation.sql.*PASS' "$OUT"); monitoring checks: $(grep -c 'monitoring_isolation.sql.*PASS' "$OUT"))"
   rm -f "$OUT"
 done

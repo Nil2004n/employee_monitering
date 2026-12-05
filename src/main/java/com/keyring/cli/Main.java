@@ -184,6 +184,9 @@ public final class Main {
                 case "screenshots": {
                     return activity(ctx, client, args, "screenshots", "screenshots-disclosure", "screenshots-set");
                 }
+                case "live": {
+                    return activity(ctx, client, args, "live", "live-disclosure", "live-set");
+                }
                 case "domains": {
                     return activity(ctx, client, args, "domains", "domains-disclosure", "domains-set");
                 }
@@ -299,6 +302,7 @@ public final class Main {
         boolean apps = noun.equals("apps");
         boolean domains = noun.equals("domains");
         boolean shots = noun.equals("screenshots");
+        boolean live = noun.equals("live");
         boolean running = client.isRunning();
         switch (sub) {
             case "status": {
@@ -307,6 +311,7 @@ public final class Main {
             }
             case "on": {
                 String text = running ? String.valueOf(client.call(disclosureCmd).data().get("text"))
+                        : live ? com.keyring.activity.ActivitySettings.liveDisclosure()
                         : shots ? com.keyring.daemon.AgentDaemon.screenshotsDisclosureFor(ctx)
                         : domains ? com.keyring.daemon.AgentDaemon.domainsDisclosureFor(ctx.config())
                         : apps ? com.keyring.daemon.AgentDaemon.appsDisclosureFor(ctx.config())
@@ -319,8 +324,8 @@ public final class Main {
                                 + "run: keyring " + noun + " on --yes");
                         return 2;
                     }
-                    String answer = console.readLine("Type 'yes' to enable " + (shots ? "screenshot" : domains ? "browser domain" : apps ? "application" : "activity")
-                            + " monitoring: ");
+                    String answer = console.readLine("Type 'yes' to enable " + (live ? "live update" : shots ? "screenshot" : domains ? "browser domain" : apps ? "application" : "activity")
+                            + (live ? "s: " : " monitoring: "));
                     if (answer == null || !answer.trim().equalsIgnoreCase("yes")) {
                         System.out.println("not enabled.");
                         return 0;
@@ -329,12 +334,13 @@ public final class Main {
                 if (running) {
                     Map<String, Object> request = new LinkedHashMap<>();
                     request.put("enabled", true);
-                    request.put("disclosure", shots ? ctx.screenshots().version() : domains ? ctx.domains().version() : apps ? ctx.apps().version()
+                    request.put("disclosure", live ? ctx.live().version() : shots ? ctx.screenshots().version() : domains ? ctx.domains().version() : apps ? ctx.apps().version()
                             : com.keyring.activity.ActivitySettings.DISCLOSURE_VERSION);
                     return print(client.call(setCmd, request));
                 }
-                (shots ? ctx.screenshots() : domains ? ctx.domains() : apps ? ctx.apps() : ctx.activity()).enable(System.currentTimeMillis());
-                System.out.println(noun + " monitoring is ON. The agent is not running: it takes effect when the "
+                (live ? ctx.live() : shots ? ctx.screenshots() : domains ? ctx.domains() : apps ? ctx.apps() : ctx.activity()).enable(System.currentTimeMillis());
+                System.out.println(live ? "live updates are ON. They apply from your next clock-in, once the agent runs (keyring start)."
+                        : noun + " monitoring is ON. The agent is not running: it takes effect when the "
                         + "agent runs and a session is running (keyring start).");
                 return 0;
             }
@@ -344,8 +350,8 @@ public final class Main {
                     request.put("enabled", false);
                     return print(client.call(setCmd, request));
                 }
-                (shots ? ctx.screenshots() : domains ? ctx.domains() : apps ? ctx.apps() : ctx.activity()).disable();
-                System.out.println(noun + " monitoring is OFF.");
+                (live ? ctx.live() : shots ? ctx.screenshots() : domains ? ctx.domains() : apps ? ctx.apps() : ctx.activity()).disable();
+                System.out.println(live ? "live updates are OFF." : noun + " monitoring is OFF.");
                 return 0;
             }
             default:
@@ -838,6 +844,7 @@ public final class Main {
         System.out.println("  apps [on|off|status]       foreground application usage (off until you enable it)");
         System.out.println("  screenshots [on|off|status] screen images of one display (off until you enable it)");
         System.out.println("  domains [on|off|status]    browser domains via the Chromium extension (off until you enable it)");
+        System.out.println("  live [on|off|status]       send start/break/resume/finish while a session runs, not after (off until you enable it)");
         System.out.println("  browser install|uninstall  register the native-messaging host (--extension-id ID [--browser NAME])");
         System.out.println("  rating                     the latest activity-based rating, with its breakdown and coverage");
         System.out.println("  findings                   latest explainable results of log monitoring");

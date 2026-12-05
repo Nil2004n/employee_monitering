@@ -46,6 +46,10 @@ python3 "$HERE/../test/classroom_api_test.py" 2>&1 | grep -E "^(Ran|OK|FAILED|FA
 "$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
 node "$HERE/../test/e2e_classroom.mjs" ${1:+"$1"} | tail -2
 "$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
+echo "== live board in real Chromium (fresh demo data)"
+"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
+node "$HERE/../test/e2e_live.mjs" | grep -E "FAIL|passed"
+"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
 echo "== session persistence and renewal (access tokens shortened to 8 s so renewal really happens)"
 "$HERE/down.sh" >/dev/null 2>&1; AUTH_ACCESS_TTL_SECONDS=8 "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
 node "$HERE/../test/e2e_session.mjs" | grep -E "FAIL|passed"

@@ -100,6 +100,7 @@ public final class AppContext {
     private com.keyring.activity.ActivitySettings apps;
     private com.keyring.activity.ActivitySettings domains;
     private com.keyring.activity.ActivitySettings screenshots;
+    private com.keyring.activity.ActivitySettings live;
     private com.keyring.activity.DomainTracker domainTracker;
 
     /** The employee's choice about idle-time and input-recency monitoring (off until explicitly enabled). */
@@ -128,6 +129,14 @@ public final class AppContext {
                     config == null ? java.util.Set.of() : config.activityDomains());
         }
         return domains;
+    }
+
+    /** The employee's separate choice about live updates of session events (off until explicitly enabled). */
+    public synchronized com.keyring.activity.ActivitySettings live() {
+        if (live == null) {
+            live = com.keyring.activity.ActivitySettings.live(store.dir());
+        }
+        return live;
     }
 
     /** The employee's separate choice about screenshots (off until explicitly enabled). */

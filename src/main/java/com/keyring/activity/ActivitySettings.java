@@ -27,6 +27,8 @@ public final class ActivitySettings {
     public static final String FEATURE_APPS = "apps";
     public static final String FEATURE_DOMAINS = "domains";
     public static final String FEATURE_SCREENSHOTS = "screenshots";
+    public static final String FEATURE_LIVE = "live";
+    public static final String LIVE_VERSION = "live-events/1";
 
     public record State(boolean enabled, long enabledAtMs, Set<String> features, String disclosure) {
         public static State off() {
@@ -65,6 +67,32 @@ public final class ActivitySettings {
     public static ActivitySettings screenshots(Path home, int intervalSec, int blurPx) {
         return new ActivitySettings(home.resolve("screenshots.json"), FEATURE_SCREENSHOTS,
                 "screenshots/3:interval=" + intervalSec + ":blur=" + blurPx);
+    }
+
+    /**
+     * Consent for LIVE UPDATES: sending the start, break, resume and finish of a session while it runs (not after clock-out). Separate from every other
+     * feature, off until the person enables it, and it applies from the NEXT clock-in. A changed text asks again (version {@value #LIVE_VERSION}).
+     */
+    public static ActivitySettings live(Path home) {
+        return new ActivitySettings(home.resolve("live.json"), FEATURE_LIVE, LIVE_VERSION);
+    }
+
+    /** What the employee is shown before enabling live updates. */
+    public static String liveDisclosure() {
+        return "Live updates send the START, BREAK, RESUME and FINISH of your work session to your KeyRing project within about a\n"
+                + "minute, WHILE the session runs, instead of after clock-out.\n\n"
+                + "SENT live: the time and type of each of those four events, and the session itself (its workspace, when it began and,\n"
+                + "once you clock out, when it ended). The free-text reason of a break is NOT sent live: it uploads after clock-out, as before.\n"
+                + "NOT sent live: screenshots, application or website usage, idle time, log findings, CPU, memory or process readings. All of\n"
+                + "that still uploads only after clock-out, and only if you enabled it.\n\n"
+                + "WHO CAN SEE IT (the same people as for the finished session, enforced by the server): you; the Owner and any Admin of the\n"
+                + "workspace you clock in to, IF they have monitoring access (the workspace Owner grants that), while you are a member of it;\n"
+                + "nobody else. What changes is WHEN: they can see that you are working, on a break or finished within about a minute,\n"
+                + "for example on a live status board, instead of after you clock out.\n\n"
+                + "It starts with your NEXT clock-in. If the connection is lost, updates wait on this computer and are sent when it returns;\n"
+                + "clocking in, breaking and clocking out never wait for the network. The board shows only what was reported: no newer\n"
+                + "update does not mean your session stopped, and open time is never counted as work until you clock out.\n"
+                + "You can turn this off at any time (it stops further live updates; it does not delete what was already sent).\n";
     }
 
     /** What the employee is shown before enabling screenshots. */
