@@ -106,7 +106,10 @@ class ActivityWorkerTest {
 
     @BeforeEach
     void rig() throws Exception {
-        wall.set(System.currentTimeMillis() / 60_000 * 60_000 + 60_000 - 1); // just before a minute boundary
+        // The fake worker clock must stay AHEAD of the real clock the session uses for clock-in/out, whatever the second of the minute: a few real
+        // milliseconds crossing a minute boundary mid-test (this once failed CI at 06:59:59.7-07:00:00.2) must never overtake it. Ten minutes ahead,
+        // aligned to just before a minute boundary.
+        wall.set((System.currentTimeMillis() / 60_000 + 10) * 60_000 - 1);
         store = new SessionStore(dir);
         agent = new AgentService(store);
         settings = ActivitySettings.idle(dir);

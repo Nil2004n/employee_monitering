@@ -211,7 +211,7 @@ jobs:
           $r = Invoke-Capture { & $env:KEYRING_EXE apps on }
           Assert-Result $r 'keyring apps on (default)' -1 'not available on Windows in this release'
           Assert-That (-not (Test-Path (Join-Path $env:KEYRING_HOME 'apps.json'))) 'a consent file was written'
-      - name: The experimental switch lifts the refusal, still needs consent, and is restored afterwards
+      - name: The experimental switch lifts the refusal, still needs a terminal consent, and is restored afterwards
         if: ${{ !cancelled() && steps.discover.outcome == 'success' }}
         run: |
           . scripts/windows/ci-helpers.ps1
@@ -222,8 +222,10 @@ jobs:
           $r = Invoke-Capture { 'no' | & $env:KEYRING_EXE apps on }
           Write-Host $r.Output
           Assert-That ($r.Output -notmatch 'not available on Windows') 'the refusal was not lifted by the switch'
-          Assert-That ($r.Output -match 'not enabled') 'declining the consent did not say so'
-          Assert-That (-not (Test-Path (Join-Path $env:KEYRING_HOME 'apps.json'))) 'declining recorded a consent'
+          # A consent is only ever accepted at a real terminal: piped input must be refused with that reason, and nothing recorded.
+          Assert-That ($r.Output -match 'Application usage records') 'the consent text was not shown'
+          Assert-That ($r.Output -match 'no terminal to confirm in') 'a piped answer was not refused for lack of a terminal'
+          Assert-That (-not (Test-Path (Join-Path $env:KEYRING_HOME 'apps.json'))) 'a consent was recorded without a terminal'
           Remove-Item Env:KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS
           Assert-Success (Invoke-Capture { make windows-collectors-off }) 'make windows-collectors-off'
           Assert-That ([string]::IsNullOrEmpty([Environment]::GetEnvironmentVariable('KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS', 'User'))) 'the user-level switch was not cleared'
