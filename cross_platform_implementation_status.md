@@ -2,6 +2,8 @@
 
 Companion to `cross_platform_agent_plan.md`. **No Windows or macOS is supported. Nothing here is installed-platform verification on Windows or macOS.** The Linux/X11 pilot scope, `installation.md` and the README are unchanged. Nothing was committed, pushed, deployed or sent to a hosted project; no migration was touched.
 
+**Update 2026-12-08:** sections 1-9 record the first slice and are partly historical. Where they say "never run on Windows", section 10 supersedes them for **GitHub Actions `windows-latest` runner** evidence only. That is not a Windows 11 desktop, not an installed MSI and not a release check; Windows and macOS remain **unsupported**.
+
 Status words: **implemented-locally-tested** (code + unit tests with fakes, run on Linux), **installed-verified** (run from an installed package on that OS), **not verified on target**, **blocked / not implemented**.
 
 ## 1. Environment actually available
@@ -88,3 +90,58 @@ Not re-run (unaffected by these changes: no web, SQL or extension file was touch
 
 ## 9. Windows flow: install-win, setup-win (written on Linux, never run on Windows)
 `make install-win` (JDK 21 Temurin via winget, Maven via winget or a SHA-512-checked Apache archive, Firefox if missing), `make setup-win` (= `make setup`: build, user PATH for `keyring` and `keyring-ui`, owner-only profile, settings, starter policy), `make login <email>`, `keyring-ui`, `make browser`. PowerShell parse check and `make -n` dry runs only. The Windows winget ids and the Temurin PATH behaviour are unverified assumptions.
+
+## 10. CI evidence (GitHub Actions, 2026-12-08)
+Source: workflow `.github/workflows/ci.yml`, no deployment, no secrets, no artifact upload, hosted Supabase not contacted. **Windows evidence is from the `windows-latest` runner** (Windows PowerShell 5.1.26100 and PowerShell 7.6 observed in the logs; the runner has no interactive desktop user). **Linux evidence is from `ubuntu-latest`.** The Windows job is still `continue-on-error` (informational) and the macOS job is manual-only (this private repository has no macOS-14 runner; see the workflow comment).
+
+### 10.1 Current verified state (run 48010884417, commit `49942ab`, both jobs green)
+| Check | Kind of evidence | Result |
+|---|---|---|
+| Linux unit tests | fakes + unit tests, ubuntu-latest | 377 run, 0 failures, 0 errors, 4 skipped (the real-Windows tests) |
+| Linux package build, extracted-package smoke (`keyring help`, no native-access library), consent script | built artifact launched on the runner | passed; consent script 26 passed, 0 failed |
+| Windows unit tests | fakes + unit tests + **real Windows calls** (PowerShell probe helper, DPAPI round trip, NTFS ACL read-back, per-user registry registration) | 377 run, 0 failures, 0 errors, 19 skipped (Linux-only classes) |
+| Windows setup-script logic self-test (`scripts/windows/test-common.ps1`) | native shell, decision logic with fakes and temp folders | 49 passed, 0 failed under **PowerShell 7.6** and 49 passed, 0 failed under **native Windows PowerShell 5.1** |
+| `make help`, missing `WS`/`MSG` (exit 2 with usage), foreign-OS refusal (exit 2) | native shell, real GNU make 4.4.1 (Chocolatey) | passed with bash as make's shell **and** with cmd.exe (sh/bash hidden from PATH) |
+| `make setup-win` through GNU make and `powershell` (5.1) | native shell, installed-style from the **built image** | passed: package built, validated (`keyring.exe help`), one user PATH entry, owner-only profile, settings loaded, starter policy |
+| Package exists, `KEYRING_EXE` resolves, zip produced, profile ACL grants nothing to Everyone/Users/Authenticated Users | built image on runner | passed |
+| Repeat setup keeps exactly one KeyRing PATH entry; unrelated and look-alike entries preserved | built image, user registry on a disposable runner | passed |
+| Setup refuses while an agent runs from the package; old executable and PATH unchanged | built image, real agent | passed |
+| A failed build (injected through a missing `MVN`) leaves the previous package usable, PATH unchanged, no leftover folder | built image | passed (the `CreateProcess error=2` annotation on that run is this intended failure) |
+| Agent start, status, stop | built image, real agent | passed |
+| Optional collectors refused by default **with the stated reason**, no consent file written | built image | passed |
+| Experimental switch lifts the refusal; consent text shown; a piped answer is refused with "no terminal to confirm in"; nothing recorded; switch restored afterwards | built image | passed |
+| `make browser` registers the per-user native host (Firefox/Chrome/Edge on the runner); uninstall removes it | built image, per-user registry | passed |
+| `keyring data status` | built image | passed |
+
+### 10.2 What this does NOT establish
+* Not a Windows 11 desktop session: no logged-in interactive user, so real **foreground-application, idle-time and screenshot capture** was not exercised. The Windows collectors remain implemented but unverified and are off by default.
+* Not an MSI install, upgrade, uninstall or reinstall; not a signed artifact (R2 not run). The package is the unsigned app image and zip built by `scripts/Package.java`.
+* Not the Firefox extension loaded in a browser; not the M1 acceptance suite from an installed package; not Defender/SmartScreen/AppLocker behaviour; not a managed-policy profile.
+* Not macOS at all (F1, F3, R1 not run).
+* A green job is a runner result. **No OS or collector is marked supported.**
+
+### 10.3 What CI found, in order (all fixed; evidence is the run IDs)
+| Run (commit) | Windows result | Linux result | Cause and fix |
+|---|---|---|---|
+| 47997769416 (`31f3ecf`) | `make setup-win` stopped at the x64 guard ("found x86") | passed | the PowerShell that make started reported `x86` (observed); the make executable's own architecture was not logged, so "32-bit make" is inferred. The guard read the process architecture, not the OS architecture. Fixed: OS architecture first (`scripts/windows/common.ps1`), WOW64 precedence in the fallback, ARM64/ambiguous/unknown refused; Java side checks the OS architecture too (`HostOs`) |
+| 48004694077 (`70e0559`, audit fixes B1-B14) | self-test 45/45 on 7.6 and on 5.1; `make setup-win` stopped: JDK not found; forced `SHELL=cmd.exe` died ("empty variable name") | passed | `Refresh-Path` rebuilt PATH from the registry and dropped the Java on the process PATH. Fixed: merge instead of replace (`Merge-PathLists`), `JAVA_HOME` read-only; the cmd.exe variant now hides sh/bash from PATH instead of passing `SHELL=` (root cause of the make start-up error not determined) |
+| 48005571134 (`365e2cf`) | `make setup-win` passed; the package check failed: `keyring help` exit 4 | passed | the Windows starter app list contained `notepad++`, rejected by the config loader. Fixed: entry removed, setup re-validates the written settings, `WindowsStarterConfigTest` loads the starter lists with the real loader |
+| 48006779693 (`49dcef7`) | all installed-package checks passed except the experimental-switch step | failed: one time-of-day flake | the flake: `ActivityWorkerTest` seeded its fake clock from the real clock aligned to the next minute and crossed a real minute boundary mid-test (06:59:59.7-07:00:00.2); fixed by seeding 10 minutes ahead (reproduced deterministically by seeding behind). The CI step wrongly expected "not enabled"; the CLI correctly refuses piped consent: assertion corrected |
+| 48010884417 (`49942ab`) | all 22 steps passed | all steps passed | none; this is the state in 10.1 |
+
+### 10.4 Audit items B1-B14 (commit `70e0559`, then CI fixes above)
+B1 (missing screenshot no longer blocks a session; terminal `unrecoverable` state), B3 (activity reads outside the lock; clock-out does not wait), B13, B4, B12, B5/B6, B7, B8/B10, B2/B14, B9 and B11 are implemented. Verified with unit tests with fakes (B1, B3, B4, B12 POSIX, B13, HostOs) on Linux and Windows runner; the PowerShell items (B5/B6, B8, B10, B2, B14) by the native self-test and the installed-package CI steps above; B7 by the make steps above. **Awaiting a real Windows 11 machine:** the Windows ACL branch of B12 on a real profile, and everything in 10.2. O1, O2, O3 and a full Windows uninstaller were not decided or built.
+
+### 10.5 Matrix update (additions to section 4; Linux column unchanged)
+| | Windows 11 x64: CI runner evidence | Still needed on a real machine |
+|---|---|---|
+| OS/arch decision | native 5.1 and 7 self-test; Java `HostOs` unit tests | run on a real x64 and, if available, ARM64 machine |
+| Setup (`make setup-win`) from the built image | passed through GNU make + Windows PowerShell 5.1, bash and cmd.exe shells | same on a clean Windows 11 account, standard user |
+| Replace safety, PATH idempotence, refusal while running | passed on the runner | same, plus Defender active |
+| Agent start/status/stop, profile ACL, DPAPI, registry host | passed on the runner | same, with an interactive desktop |
+| Collectors | refused by default (verified); experimental switch lifts refusal (verified); **capture not exercised** | F2: real foreground/idle/screenshot readings, probe cost at a 2 s rate |
+| Installer | unsigned app image and zip only | per-user MSI (WiX), signing (R2), upgrade/uninstall/reinstall |
+| Firefox extension | host registration only | load the temporary add-on and see a domain reach the agent |
+
+### 10.6 Smallest next native verification
+On a disposable Windows 11 x64 machine with a standard account, Defender on: install the tools (`make install-win`), run `make setup-win`, `make login <email>` against a test project, open `keyring-ui`, load the Firefox temporary add-on from `dist\firefox-extension\manifest.json`, then (only with explicit consent typed by the person) `make windows-collectors-on`, restart the agent, and exercise one collector at a time while recording CPU and the first-read latency. Until that has run, Windows is not supported and no collector is verified.
