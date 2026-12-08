@@ -64,6 +64,22 @@ Check 'nonzero exit is named in the detail'      ($r.Detail -match 'status 3') '
 $r = Get-JavaMajor (Join-Path $tmp 'nope\java');  Check 'missing executable rejected' "$($r.Ok)" 'False'
 Check 'missing executable is named in the detail' ($r.Detail -match 'not found') 'True'
 
+# ---- process PATH is merged, never replaced (the CI failure: setup-java's Java was dropped)
+Check 'process-only entries are kept'            (Merge-PathLists 'C:\java\bin;C:\a' 'C:\a;C:\new') 'C:\java\bin;C:\a;C:\new'
+Check 'registry-only entries are appended'       (Merge-PathLists 'C:\a' 'C:\b;C:\c') 'C:\a;C:\b;C:\c'
+Check 'duplicates are dropped, case-insensitive' (Merge-PathLists 'C:\A\' 'c:\a;C:\b') 'C:\A\;C:\b'
+Check 'empty parts are ignored'                  (Merge-PathLists ';C:\a;;' ';') 'C:\a'
+if (-not $isWin) {
+  $jh = Join-Path $tmp 'jhome'; $jb = Join-Path $jh 'bin'; New-Item -ItemType Directory -Force $jb | Out-Null
+  Copy-Item $j21 (Join-Path $jb 'java'); [System.IO.File]::WriteAllText((Join-Path $jb 'jpackage'), "#!/bin/sh`nexit 0`n")
+  & chmod +x (Join-Path $jb 'java') (Join-Path $jb 'jpackage')
+  $savedPath = $env:PATH; $savedHome = $env:JAVA_HOME
+  $env:PATH = $tmp; $env:JAVA_HOME = $jh
+  $f = Find-Jdk
+  $env:PATH = $savedPath; $env:JAVA_HOME = $savedHome
+  Check 'Find-Jdk honours JAVA_HOME when java is not on PATH' "$($f.Home)" $jh
+}
+
 # ---- B10: discovery changes nothing
 $beforePath = $env:Path; $beforeHome = $env:JAVA_HOME
 $null = Find-Jdk

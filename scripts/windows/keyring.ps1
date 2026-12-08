@@ -1,13 +1,10 @@
 # Windows helper behind mk/windows.mk. EXPERIMENTAL: written on Linux, never run on Windows. No elevation; per-user only.
 param([Parameter(Mandatory, Position = 0)][string]$Action, [Parameter(ValueFromRemainingArguments)][string[]]$Rest)
 $ErrorActionPreference = 'Stop'
-# Tools installed by winget are not on PATH in a terminal that was already open: rebuild THIS process's PATH from the registry. Read-only.
-function Refresh-Path {
-  $m = [Environment]::GetEnvironmentVariable('Path', 'Machine'); $u = [Environment]::GetEnvironmentVariable('Path', 'User')
-  $env:Path = (@($m, $u) | Where-Object { $_ }) -join ';'
-}
-Refresh-Path
 . (Join-Path $PSScriptRoot 'common.ps1')
+# Tools installed by winget are not on PATH in a terminal that was already open: ADD what the registry has to THIS process's PATH (never replace it).
+function Refresh-Path { Update-ProcessPath }
+Refresh-Path
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 Set-Location $root
 $profileDir = if ($env:KEYRING_HOME) { $env:KEYRING_HOME } else { Join-Path $env:USERPROFILE '.keyring-agent' }

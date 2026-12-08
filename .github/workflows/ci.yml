@@ -99,14 +99,20 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           . scripts/windows/ci-helpers.ps1
-          foreach ($sh in '', 'cmd.exe') {
-            $mk = if ($sh) { @("SHELL=$sh") } else { @() }
-            $label = if ($sh) { $sh } else { 'default shell' }
-            Assert-Success (Invoke-Capture { make @mk help }) "make help ($label)" 'make setup-win'
-            Assert-Result (Invoke-Capture { make @mk clock-in }) "make clock-in without WS ($label)" 2 'usage: make clock-in'
-            Assert-Result (Invoke-Capture { make @mk break }) "make break without MSG ($label)" 2 'usage: make break'
-            Assert-Result (Invoke-Capture { make @mk setup-linux }) "make setup-linux on Windows ($label)" -1 'setup-linux is for Linux'
-          }
+          $savedPath = $env:Path
+          try {
+            foreach ($sh in 'default shell', 'cmd.exe') {
+              if ($sh -eq 'cmd.exe') {
+                # GNU make on Windows uses cmd.exe when it finds no sh/bash on PATH: hide the directories that hold one.
+                $env:Path = (($savedPath -split ';') | Where-Object { $_ -and -not ((Test-Path (Join-Path $_ 'sh.exe')) -or (Test-Path (Join-Path $_ 'bash.exe'))) }) -join ';'
+                Assert-That ($null -eq (Get-Command sh.exe, bash.exe -ErrorAction SilentlyContinue)) 'sh or bash is still on PATH'
+              }
+              Assert-Success (Invoke-Capture { make help }) "make help ($sh)" 'make setup-win'
+              Assert-Result (Invoke-Capture { make clock-in }) "make clock-in without WS ($sh)" 2 'usage: make clock-in'
+              Assert-Result (Invoke-Capture { make break }) "make break without MSG ($sh)" 2 'usage: make break'
+              Assert-Result (Invoke-Capture { make setup-linux }) "make setup-linux on Windows ($sh)" -1 'setup-linux is for Linux'
+            }
+          } finally { $env:Path = $savedPath }
       - id: setup
         name: make setup-win (primary check - build, validate, user PATH, owner-only profile, settings, starter policy)
         if: ${{ !cancelled() }}

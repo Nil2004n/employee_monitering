@@ -37,6 +37,30 @@ function Assert-X64 {
   }
 }
 
+# ---------------------------------------------------------------- PATH of THIS process
+
+# Pure. Keeps every entry of $Current in its order, then appends the entries of $Registry that are missing (case-insensitive, trailing
+# backslash ignored). Never drops anything: a tool put on this process's PATH by the shell, a profile or a CI step must stay visible.
+function Merge-PathLists {
+  param([string]$Current, [string]$Registry)
+  $seen = @{}
+  $out = New-Object System.Collections.Generic.List[string]
+  foreach ($e in @(("$Current;$Registry") -split ';')) {
+    if ($e -eq '') { continue }
+    $k = $e.TrimEnd('\').ToLowerInvariant()
+    if ($seen.ContainsKey($k)) { continue }
+    $seen[$k] = $true
+    $out.Add($e)
+  }
+  return ($out -join ';')
+}
+
+# Adds what installers wrote to the machine and user PATH since this terminal opened, without losing what is already on this process's PATH.
+function Update-ProcessPath {
+  $m = [Environment]::GetEnvironmentVariable('Path', 'Machine'); $u = [Environment]::GetEnvironmentVariable('Path', 'User')
+  $env:Path = Merge-PathLists $env:Path ((@($m, $u) | Where-Object { $_ }) -join ';')
+}
+
 # ---------------------------------------------------------------- Java (no PATH or user-environment changes)
 
 # Runs "java -version" as a real process (stdout and stderr read intentionally, no PowerShell error stream involved, so it behaves
@@ -80,6 +104,15 @@ function Find-Jdk {
   if ($java -and $jp) {
     $v = Get-JavaMajor $java.Source
     if ($v.Ok) { $bin = Split-Path $java.Source; return [pscustomobject]@{ Home = (Split-Path $bin); Bin = $bin } }
+  }
+  # JAVA_HOME is the standard signal (setup-java, SDK managers, a shell profile set it); it is only READ here.
+  if ($env:JAVA_HOME) {
+    $bin = Join-Path $env:JAVA_HOME 'bin'
+    $ext = if ($env:OS -eq 'Windows_NT') { '.exe' } else { '' }
+    if ((Test-Path (Join-Path $bin ('jpackage' + $ext))) -and (Test-Path (Join-Path $bin ('java' + $ext)))) {
+      $v = Get-JavaMajor (Join-Path $bin ('java' + $ext))
+      if ($v.Ok) { return [pscustomobject]@{ Home = $env:JAVA_HOME; Bin = $bin } }
+    }
   }
   $roots = @($env:ProgramFiles, $env:LOCALAPPDATA) | Where-Object { $_ }
   $dirs = foreach ($b in $roots) { Get-ChildItem (Join-Path $b 'Eclipse Adoptium') -Directory -Filter 'jdk-*' -ErrorAction SilentlyContinue }
