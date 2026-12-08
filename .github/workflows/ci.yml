@@ -241,6 +241,13 @@ jobs:
           "KR_COLLECTORS_TOUCHED=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           Assert-Success (Invoke-Capture { make windows-collectors-on }) 'make windows-collectors-on'
           Assert-That ([Environment]::GetEnvironmentVariable('KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS', 'User') -eq '1') 'the user-level switch was not set'
+          # A make target must see the user-level switch even though THIS process never had it (a terminal opened before the switch was set).
+          Assert-That ([string]::IsNullOrEmpty($env:KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS)) 'the process already has the switch; this check needs a stale environment'
+          $m = Invoke-Capture { make consents }
+          Write-Host $m.Output
+          Assert-That ($m.Output -notmatch 'not available on Windows') 'make consents still refused: it did not see the user-level switch'
+          Assert-That ($m.Output -match 'no terminal to confirm in') 'make consents did not reach the consent prompt'
+          Assert-That (-not (Test-Path (Join-Path $env:KEYRING_HOME 'apps.json'))) 'make consents recorded a consent without a terminal'
           $env:KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS = '1'
           $r = Invoke-Capture { 'no' | & $env:KEYRING_EXE apps on }
           Write-Host $r.Output

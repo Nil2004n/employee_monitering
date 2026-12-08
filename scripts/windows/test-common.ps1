@@ -80,6 +80,12 @@ if (-not $isWin) {
   Check 'Find-Jdk honours JAVA_HOME when java is not on PATH' "$($f.Home)" $jh
 }
 
+# ---- collectors switch: a stale terminal still gets the user-level value
+Check 'user-level on, process unset'             (Resolve-CollectorSwitch '' '1') '1'
+Check 'process on, user unset'                   (Resolve-CollectorSwitch '1' '') '1'
+Check 'both unset is off'                        ("$(Resolve-CollectorSwitch '' '')") ''
+Check 'anything other than 1 is off'             ("$(Resolve-CollectorSwitch '0' 'yes')") ''
+
 # ---- B10: discovery changes nothing
 $beforePath = $env:Path; $beforeHome = $env:JAVA_HOME
 $null = Find-Jdk

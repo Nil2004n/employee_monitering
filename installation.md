@@ -148,12 +148,12 @@ Then add the extension once in each browser (a browser rule, not ours):
 ### Collectors (optional; each is your own consent)
 Nothing is collected until you agree to each item, one by one, at a real terminal (a piped answer is refused). While the Windows collectors are unverified they are also behind an extra switch:
 ```
-make windows-collectors-on        # allows the unverified Windows collectors for your user
+make windows-collectors-on        # allows the unverified Windows collectors for your user (make targets see it at once)
 make stop; make start             # restart so the agent sees it
 make consents                     # shows each text; type yes only to what you accept
 keyring activity on               # idle time
 ```
-Browser domains need `keyring apps on` and `keyring domains on` (each shows its own text) and are recorded only while the browser is the foreground application; check with `keyring domains status`. Turn off with `keyring <name> off` and `make windows-collectors-off`. System-log monitoring is not available on Windows.
+A `keyring ...` command typed directly in a terminal that was already open when you ran `make windows-collectors-on` still says "not available on Windows in this release": open a new terminal, or use the `make` targets. Browser domains need `keyring apps on` and `keyring domains on` (each shows its own text) and are recorded only while the browser is the foreground application; check with `keyring domains status`. Turn off with `keyring <name> off` and `make windows-collectors-off`. System-log monitoring is not available on Windows.
 
 ### Windows troubleshooting
 * **`make: command not found`:** reopen PowerShell, or run `winget install --id ezwinports.make -e` again.

@@ -5,6 +5,7 @@ $ErrorActionPreference = 'Stop'
 # Tools installed by winget are not on PATH in a terminal that was already open: ADD what the registry has to THIS process's PATH (never replace it).
 function Refresh-Path { Update-ProcessPath }
 Refresh-Path
+Update-CollectorSwitch   # make targets honour the user-level switch at once, even from a terminal opened before it was set
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 Set-Location $root
 $profileDir = if ($env:KEYRING_HOME) { $env:KEYRING_HOME } else { Join-Path $env:USERPROFILE '.keyring-agent' }
@@ -158,7 +159,7 @@ switch ($Action) {
     Write-Host 'Optional collectors are OFF and unverified on Windows. To try them: make windows-collectors-on, restart the agent, then: keyring apps|activity|screenshots|domains on (each asks for your consent).'
     Write-Host 'Browser domains: make browser (registers the host), then load the extension once (printed by make browser).'
   }
-  'collectors-on'  { [Environment]::SetEnvironmentVariable('KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS', '1', 'User'); Write-Host 'experimental Windows collectors allowed for your user. Restart the agent (make stop, make start). Each still needs its own consent. Unverified.' }
+  'collectors-on'  { [Environment]::SetEnvironmentVariable('KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS', '1', 'User'); Write-Host 'experimental Windows collectors allowed for your user. make targets use it at once: run make stop, make start, then make consents. A keyring command typed directly in a terminal that was already open needs a NEW terminal. Each collector still needs its own consent. Unverified.' }
   'collectors-off' { [Environment]::SetEnvironmentVariable('KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS', $null, 'User'); Write-Host 'experimental Windows collectors disallowed again. Restart the agent; turn each off with: keyring <name> off' }
   'browser' {
     $exe = Keyring-Exe

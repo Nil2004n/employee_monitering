@@ -37,6 +37,24 @@ function Assert-X64 {
   }
 }
 
+# ---------------------------------------------------------------- the experimental collectors switch
+
+# Pure. The switch is a USER-level setting, but a terminal that was already open when "make windows-collectors-on" ran does not have it in its
+# environment, and neither does an agent started from that terminal. The effective value is '1' when either the process or the user setting says '1';
+# anything else is off (null).
+function Resolve-CollectorSwitch {
+  param([string]$ProcessValue, [string]$UserValue)
+  if ($ProcessValue -eq '1' -or $UserValue -eq '1') { return '1' }
+  return $null
+}
+
+# Gives THIS process (and so the keyring commands and the agent it starts) the effective switch.
+function Update-CollectorSwitch {
+  $name = 'KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS'
+  $v = Resolve-CollectorSwitch ([Environment]::GetEnvironmentVariable($name, 'Process')) ([Environment]::GetEnvironmentVariable($name, 'User'))
+  if ($v) { Set-Item -Path "env:$name" -Value $v }
+}
+
 # ---------------------------------------------------------------- PATH of THIS process
 
 # Pure. Keeps every entry of $Current in its order, then appends the entries of $Registry that are missing (case-insensitive, trailing
