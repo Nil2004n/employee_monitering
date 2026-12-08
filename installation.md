@@ -1,6 +1,6 @@
 # KeyRing installation
 
-Linux (X11) is the only supported platform for the agent. Windows and macOS are not supported. Nothing here is verified against the hosted project unless it says so; see `status.md` and `supabase/HOSTED_RELEASE_PACKET_LIVE_EVIDENCE.md`.
+Linux (X11) is the only supported platform for the agent. Windows and macOS are not supported (section 7 describes an **experimental, unverified** Windows setup for testing only). Nothing here is verified against the hosted project unless it says so; see `status.md` and `supabase/HOSTED_RELEASE_PACKET_LIVE_EVIDENCE.md`.
 
 Every collector is **off until you consent to it**, one by one, with a text you read. Nothing in this guide turns a collector on for you. Do not enable anything for another person.
 
@@ -101,3 +101,74 @@ Tests use synthetic accounts and data on a separate port (8795), never your prof
 * **Keyring locked / sign-in lost:** unlock the desktop keyring, `make keyring-check`, then `make login`.
 * **`make` says "no rule to make target":** use `make login you@example.com` exactly (the Makefile treats the second word as the email).
 * **Stop everything:** `make stop` (does not clock you out), `keyring <name> off` for any collector.
+
+## 7. Windows (experimental, not supported)
+**Status:** this flow ran green on a GitHub Actions Windows runner (setup, replace safety, agent start and stop, browser-host registration), but it has **not** been run on a real Windows 11 desktop. The optional collectors (applications, idle time, screenshots, browser domains) have never captured real data on Windows. Use it for testing only. Not supported: Windows 10, Windows ARM, 32-bit Windows, macOS. Details and evidence: `cross_platform_implementation_status.md` section 10.
+
+Use **PowerShell** for every command below (not Git Bash), with a normal (non-admin) account on Windows 11 x64.
+
+### Install Git and GNU make (once)
+`make` must exist before `make install-win` can run. Open a new PowerShell afterwards so PATH updates.
+```
+winget install --id Git.Git -e
+winget install --id ezwinports.make -e
+```
+
+### Get the code, install the tools, build
+```
+cd $HOME
+git clone https://github.com/Nil2004n/employee_monitering.git keyring
+cd keyring
+make install-win       # JDK 21 (Temurin), Maven and Firefox if missing; may show one administrator prompt for the JDK; changes nothing in your user environment
+make setup-win         # builds dist\keyring-agent-<version>-windows-x86_64\, adds keyring and keyring-ui to your USER PATH (one entry, no duplicates), creates %USERPROFILE%\.keyring-agent locked to your account
+```
+Keep the clone under your user profile, not `Program Files`. Open a **new terminal** after `make setup-win`. If an agent from this package is running, setup refuses and says so: run `make stop`, close `keyring-ui`, and run it again; a failed build leaves the previous package usable.
+
+### Sign in and work
+```
+make login you@example.com        # prompts for your password
+make start                        # starts the background agent
+make status
+keyring-ui                        # opens the window
+make clock-in WS=<workspace code> # also: make break MSG="reason", make resume, make clock-out
+```
+
+### Browser extension (domains)
+The extension reports only the registrable domain of the active tab, never an address, title or content, never in private windows, and only while a session runs. Register the native host first (per user, no administrator rights, whichever of Chrome, Edge and Firefox are installed):
+```
+make browser
+```
+Then add the extension once in each browser (a browser rule, not ours):
+
+| Browser | Steps |
+|---|---|
+| Chrome / Edge | `chrome://extensions` (Edge: `edge://extensions`) -> turn on **Developer mode** -> **Load unpacked** -> select the `extension\chromium` folder of your clone. The id shown must equal the one in `extension\chromium\DEV_EXTENSION_ID.txt`. The browser may show a developer-mode notice at start-up. |
+| Firefox | `about:debugging#/runtime/this-firefox` -> **Load Temporary Add-on** -> select `dist\firefox-extension\manifest.json` (built by `make browser`). Temporary: repeat after every Firefox restart. A permanent install needs a signed build, which does not exist yet. |
+
+### Collectors (optional; each is your own consent)
+Nothing is collected until you agree to each item, one by one, at a real terminal (a piped answer is refused). While the Windows collectors are unverified they are also behind an extra switch:
+```
+make windows-collectors-on        # allows the unverified Windows collectors for your user
+make stop; make start             # restart so the agent sees it
+make consents                     # shows each text; type yes only to what you accept
+keyring activity on               # idle time
+```
+Browser domains need `keyring apps on` and `keyring domains on` (each shows its own text) and are recorded only while the browser is the foreground application; check with `keyring domains status`. Turn off with `keyring <name> off` and `make windows-collectors-off`. System-log monitoring is not available on Windows.
+
+### Windows troubleshooting
+* **`make: command not found`:** reopen PowerShell, or run `winget install --id ezwinports.make -e` again.
+* **`JDK 21 with jpackage not found`:** run `make install-win`, then open a new terminal.
+* **Defender or SmartScreen blocks `keyring.exe`:** the build is unsigned; allow it for your own test.
+* **Domains "not recording":** the extension is not loaded, `keyring apps on` or `keyring domains on` was not accepted, or no session is running. Firefox forgets a temporary add-on when it closes.
+* **Report a problem with:** the exact command, `keyring status`, and `%USERPROFILE%\.keyring-agent\agent.log` with secrets removed.
+
+### Remove it
+```
+keyring agent stop
+keyring agent uninstall                     # only if you enabled start at login
+keyring browser uninstall --browser firefox # also: google-chrome, edge
+keyring data status                         # what is stored locally
+keyring data delete                         # asks for a typed confirmation; does NOT delete server data
+```
+Then remove the extension in each browser, delete the clone, and delete the `...\keyring-agent-...\keyring` entry from your user PATH if you want. There is no one-click Windows uninstaller yet.
+

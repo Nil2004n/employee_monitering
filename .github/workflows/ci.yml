@@ -50,11 +50,22 @@ jobs:
       - name: Consent prompts through a real terminal
         run: sh scripts/test-live-consent.sh
 
+  # Two Windows runners, same checks. GitHub offers no Windows 10 client runner (windows-2019 was retired), so "windows-2022" (Windows Server 2022,
+  # build 20348, the same NT generation as Windows 10 21H2/Windows 11 21H2) is the closest hosted stand-in for a Windows 10-era machine. It is NOT Windows 10:
+  # a green job there is evidence about that Windows generation on a server image, not a Windows 10 support claim.
   windows-x64:
-    name: Windows x64 build, PowerShell flow and checks (informational)
-    runs-on: windows-latest
+    name: Windows x64 ${{ matrix.label }} build, PowerShell flow and checks (informational)
+    runs-on: ${{ matrix.os }}
     continue-on-error: true
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            label: (windows-latest)
+          - os: windows-2022
+            label: (windows-2022, Server 2022 - closest hosted stand-in for Windows 10; not Windows 10)
     defaults:
       run:
         shell: pwsh
@@ -66,6 +77,14 @@ jobs:
           "KR_PREV_COLLECTORS=$(if ($null -eq $prev) { '__unset__' } else { $prev })" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           $pathNow = (Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames')
           Set-Content -Path "$env:RUNNER_TEMP\user-path.saved" -Value $pathNow -Encoding utf8
+      - name: Record exactly which Windows this runner is
+        run: |
+          $os = Get-CimInstance Win32_OperatingSystem
+          Write-Host "runner image: ${{ matrix.os }}"
+          Write-Host "caption: $($os.Caption)"
+          Write-Host "version: $($os.Version)  build: $($os.BuildNumber)  architecture: $($os.OSArchitecture)"
+          Write-Host "Windows PowerShell: $((powershell -NoProfile -Command '$PSVersionTable.PSVersion.ToString()'))   PowerShell 7: $($PSVersionTable.PSVersion)"
+          if ($os.OSArchitecture -notmatch '64') { throw "not a 64-bit Windows: $($os.OSArchitecture)" }
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '21', cache: maven }
