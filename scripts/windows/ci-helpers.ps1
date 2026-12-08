@@ -5,7 +5,9 @@ function Invoke-Capture([scriptblock]$Block) {
   $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
   $global:LASTEXITCODE = 0
   try { $out = (& $Block 2>&1 | Out-String) } finally { $ErrorActionPreference = $old }
-  return [pscustomobject]@{ Code = $LASTEXITCODE; Output = $out }
+  $code = $LASTEXITCODE
+  $global:LASTEXITCODE = 0   # the status is in the result; it must not leak out as the step's own exit status
+  return [pscustomobject]@{ Code = $code; Output = $out }
 }
 
 function Assert-That([bool]$Condition, [string]$Message) {

@@ -51,7 +51,7 @@ function Public-Setting($name, $pattern) {
   if ($m) { $m.Matches[0].Groups[1].Value }
 }
 
-$winApps = 'code,notepad,notepad++,devenv,idea64,pycharm64,windowsterminal,powershell,cmd,winword,excel,powerpnt,outlook,teams,ms-teams,slack,zoom,chrome,msedge,firefox,explorer,spotify,steam'
+$winApps = 'code,notepad,devenv,idea64,pycharm64,windowsterminal,powershell,cmd,winword,excel,powerpnt,outlook,teams,ms-teams,slack,zoom,chrome,msedge,firefox,explorer,spotify,steam'
 $winDomains = 'github.com,gitlab.com,stackoverflow.com,developer.mozilla.org,supabase.com,google.com,youtube.com,facebook.com,instagram.com,reddit.com'
 
 function Starter-Policy {
@@ -141,6 +141,9 @@ switch ($Action) {
     }
     Write-Host '== 5/5 starter rating policy and approved names'
     Starter-Policy
+    # The settings just written must load: a name the loader rejects would make every keyring command fail with a config error.
+    $check = & $exe help 2>&1 | Out-String
+    if ($LASTEXITCODE -ne 0) { throw "the settings written to $config are not accepted (keyring help exited with $LASTEXITCODE): $check" }
     Write-Host 'Done. Open a NEW terminal, then:  make login you@example.com   ->   keyring-ui   (or: make start, make clock-in WS=<workspace code>)'
     Write-Host 'Optional collectors are OFF and unverified on Windows. To try them: make windows-collectors-on, restart the agent, then: keyring apps|activity|screenshots|domains on (each asks for your consent).'
     Write-Host 'Browser domains: make browser (registers the host), then load the extension once (printed by make browser).'
