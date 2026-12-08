@@ -182,6 +182,23 @@ jobs:
           Assert-That (@(Get-OwnedPathEntries (Join-Path $PWD 'dist')).Count -eq 1) 'repeat setup grew the KeyRing PATH entries'
           Assert-That ($after -contains $canary) 'an unrelated PATH entry was removed'
           Assert-That ($after -contains $lookalike) 'a look-alike entry from another location was removed'
+      - name: Setup still replaces the package while a terminal sits inside its folder (a held folder)
+        if: ${{ !cancelled() && steps.discover.outcome == 'success' }}
+        run: |
+          . scripts/windows/ci-helpers.ps1
+          $pkgDir = Split-Path (Split-Path $env:KEYRING_EXE)        # ...\dist\keyring-agent-...  (the folder a stray terminal or Explorer window can hold)
+          $holder = Start-Process -FilePath cmd.exe -ArgumentList '/k' -WorkingDirectory $pkgDir -PassThru -WindowStyle Hidden
+          try {
+            Start-Sleep -Seconds 2
+            $r = Invoke-Capture { make setup-win }
+            Assert-Success $r 'make setup-win with a terminal inside the old package folder'
+            Write-Host ("fallback used (folder was held): " + ($r.Output -match 'its contents were moved aside'))
+            Assert-That (Test-Path $env:KEYRING_EXE) 'the executable is missing after setup'
+            Assert-Success (Invoke-Capture { & $env:KEYRING_EXE help }) 'the rebuilt keyring.exe runs' '^usage: keyring'
+            Assert-That (-not (Test-Path 'dist\.previous')) 'a previous-package folder was left behind'
+          } finally {
+            Stop-Process -Id $holder.Id -Force -ErrorAction SilentlyContinue
+          }
       - name: Setup refuses while an agent runs from the package, and the old executable is untouched
         if: ${{ !cancelled() && steps.discover.outcome == 'success' }}
         run: |

@@ -222,6 +222,41 @@ function Remove-IfEmpty([string]$Dir) {
   try { if ((Test-Path $Dir) -and @(Get-ChildItem -LiteralPath $Dir -Force).Count -eq 0) { [System.IO.Directory]::Delete($Dir) } } catch { }
 }
 
+# Moves one old package item aside. First the whole folder. If only the FOLDER itself is held (another terminal whose current folder is inside it,
+# an open File Explorer window), its CONTENTS can still be moved: they are moved instead and the empty folder is left in place (the build then
+# creates the new package inside it). Returns 'whole' or 'contents'. On failure everything it moved is put back and it throws.
+function Move-PackageAside([string]$From, [string]$To) {
+  try { Move-WithRetry $From $To 3; return 'whole' }
+  catch {
+    $first = $_.Exception.Message
+    if (-not (Test-Path -LiteralPath $From -PathType Container)) { throw }
+    New-Item -ItemType Directory -Force $To | Out-Null
+    $kids = New-Object System.Collections.Generic.List[string]
+    try {
+      foreach ($k in @(Get-ChildItem -LiteralPath $From -Force)) { Move-WithRetry $k.FullName (Join-Path $To $k.Name) 3; $kids.Add($k.Name) }
+    } catch {
+      foreach ($n in $kids) { Move-Item -LiteralPath (Join-Path $To $n) -Destination (Join-Path $From $n) -ErrorAction SilentlyContinue }
+      Remove-IfEmpty $To
+      throw "cannot replace the previous package: $first Close any terminal whose current folder is inside dist\, any File Explorer window showing it, run make stop and close keyring-ui, then run make setup-win again. Nothing was changed."
+    }
+    Write-Host "the previous package folder itself is in use (a terminal or Explorer window is inside it); its contents were moved aside instead"
+    return 'contents'
+  }
+}
+
+# Puts an item moved by Move-PackageAside back.
+function Restore-PackageAside([string]$Prev, [string]$DistDir, $item) {
+  $from = Join-Path $Prev $item.Name
+  $to = Join-Path $DistDir $item.Name
+  if ($item.Mode -eq 'contents') {
+    New-Item -ItemType Directory -Force $to | Out-Null
+    foreach ($k in @(Get-ChildItem -LiteralPath $from -Force -ErrorAction SilentlyContinue)) { Move-Item -LiteralPath $k.FullName -Destination (Join-Path $to $k.Name) -ErrorAction SilentlyContinue }
+    Remove-IfEmpty $from
+  } else {
+    Move-Item -LiteralPath $from -Destination $to -ErrorAction SilentlyContinue
+  }
+}
+
 # Keeps the previous package until the new one is built AND validated. $Build and $Validate are script blocks; either may throw.
 # On any failure the new output is removed and the previous package is put back, so the old executable is still usable.
 function Invoke-SafeReplace {
@@ -229,20 +264,23 @@ function Invoke-SafeReplace {
   $prev = Join-Path $DistDir '.previous'
   $pattern = 'keyring-agent-*-windows-*'
   New-Item -ItemType Directory -Force $DistDir | Out-Null
-  $moved = New-Object System.Collections.Generic.List[string]
+  $moved = New-Object System.Collections.Generic.List[object]
   $olds = @(Get-ChildItem $DistDir -Filter $pattern -ErrorAction SilentlyContinue)
   if ($olds.Count -eq 0 -and (Test-Path $prev)) {
     # an earlier run died between moving the package aside and finishing: put the working package back first
-    foreach ($f in @(Get-ChildItem $prev -Filter $pattern -ErrorAction SilentlyContinue)) { Move-Item -LiteralPath $f.FullName -Destination (Join-Path $DistDir $f.Name) -ErrorAction SilentlyContinue }
+    foreach ($f in @(Get-ChildItem $prev -Filter $pattern -ErrorAction SilentlyContinue)) {
+      Restore-PackageAside $prev $DistDir ([pscustomobject]@{ Name = $f.Name; Mode = $(if ($f.PSIsContainer) { 'contents' } else { 'whole' }) })
+    }
+    Remove-IfEmpty $prev
     $olds = @(Get-ChildItem $DistDir -Filter $pattern -ErrorAction SilentlyContinue)
   }
   if ($olds.Count -gt 0) {
     if (Test-Path $prev) { Remove-Item -LiteralPath $prev -Recurse -Force -ErrorAction SilentlyContinue }
     New-Item -ItemType Directory -Force $prev | Out-Null
     try {
-      foreach ($o in $olds) { Move-WithRetry $o.FullName (Join-Path $prev $o.Name); $moved.Add($o.Name) }
+      foreach ($o in $olds) { $mode = Move-PackageAside $o.FullName (Join-Path $prev $o.Name); $moved.Add([pscustomobject]@{ Name = $o.Name; Mode = $mode }) }
     } catch {
-      foreach ($n in $moved) { Move-Item -LiteralPath (Join-Path $prev $n) -Destination (Join-Path $DistDir $n) -ErrorAction SilentlyContinue }
+      foreach ($m in $moved) { Restore-PackageAside $prev $DistDir $m }
       Remove-IfEmpty $prev
       throw
     }
@@ -253,7 +291,7 @@ function Invoke-SafeReplace {
   } catch {
     $why = $_
     foreach ($f in @(Get-ChildItem $DistDir -Filter $pattern -ErrorAction SilentlyContinue)) { Remove-Item -LiteralPath $f.FullName -Recurse -Force -ErrorAction SilentlyContinue }
-    foreach ($n in $moved) { Move-Item -LiteralPath (Join-Path $prev $n) -Destination (Join-Path $DistDir $n) -ErrorAction SilentlyContinue }
+    foreach ($m in $moved) { Restore-PackageAside $prev $DistDir $m }
     Remove-IfEmpty $prev
     throw $why
   }

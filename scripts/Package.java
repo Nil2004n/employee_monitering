@@ -68,7 +68,7 @@ public class Package {
         Path dist = root.resolve("dist");
         Path staging = root.resolve("target/app-image");
         delete(staging);
-        delete(dist.resolve(name));
+        deleteOrEmpty(dist.resolve(name));
         Files.createDirectories(dist);
         List<String> jpackage = new ArrayList<>(List.of(tool("jpackage"),
                 "--type", "app-image", "--name", "keyring", "--dest", staging.toString(),
@@ -151,6 +151,25 @@ public class Package {
         int exit = pb.start().waitFor();
         if (exit != 0) {
             throw new IllegalStateException(command[0] + " failed with exit " + exit);
+        }
+    }
+
+    /**
+     * Like {@link #delete}, but a folder that cannot itself be removed (on Windows: another program's current folder, or an open Explorer window) is accepted
+     * once it is empty: the new package is then created inside it.
+     */
+    static void deleteOrEmpty(Path path) throws IOException {
+        try {
+            delete(path);
+        } catch (IOException e) {
+            if (Files.isDirectory(path)) {
+                try (Stream<Path> left = Files.list(path)) {
+                    if (left.findAny().isEmpty()) {
+                        return;
+                    }
+                }
+            }
+            throw e;
         }
     }
 

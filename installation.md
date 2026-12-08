@@ -159,6 +159,7 @@ A `keyring ...` command typed directly in a terminal that was already open when 
 * **`make: command not found`:** reopen PowerShell, or run `winget install --id ezwinports.make -e` again.
 * **`JDK 21 with jpackage not found`:** run `make install-win`, then open a new terminal.
 * **Defender or SmartScreen blocks `keyring.exe`:** the build is unsigned; allow it for your own test.
+* **`make setup-win` says "cannot move ... (files in use?)" or "Access to the path ... is denied":** something holds the old package folder. Setup first tries to move the folder, then just its contents (so a terminal or Explorer window sitting inside `dist\\...` no longer blocks it). If it still fails, close terminals whose current folder is inside `dist\\`, close Explorer windows showing it, run `make stop`, close `keyring-ui`, and run it again. Your old package is left intact.
 * **Domains "not recording":** the extension is not loaded, `keyring apps on` or `keyring domains on` was not accepted, or no session is running. Firefox forgets a temporary add-on when it closes.
 * **Report a problem with:** the exact command, `keyring status`, and `%USERPROFILE%\.keyring-agent\agent.log` with secrets removed.
 

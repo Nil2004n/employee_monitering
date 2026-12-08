@@ -149,6 +149,43 @@ $ok = $false
 try { Invoke-SafeReplace $d2 { throw 'boom' } { } } catch { $ok = $true }
 Check 'an interrupted earlier run is recovered'  ((Get-Content (Join-Path $d2 'keyring-agent-0.1.0-windows-x86_64\keyring\keyring.exe'))) 'OLD'
 
+# ---- the previous package FOLDER is held (a terminal inside it, an Explorer window) but its contents can be moved
+# Move-WithRetry is replaced from here on by a version that refuses chosen paths, to model the lock; everything else is the real code.
+$script:locked = @()
+function Move-WithRetry {
+  param([string]$From, [string]$To, [int]$Tries = 5)
+  if ($script:locked -contains $From) { throw "cannot move $From (files in use?): Access to the path '$From' is denied." }
+  Move-Item -LiteralPath $From -Destination $To -ErrorAction Stop
+}
+$d3 = Join-Path $tmp 'dist3'; New-Item -ItemType Directory -Force $d3 | Out-Null
+$oldDir = Join-Path $d3 'keyring-agent-0.1.0-windows-x86_64'
+New-Pkg $d3 'keyring-agent-0.1.0-windows-x86_64' 'OLD'
+$script:locked = @($oldDir)
+Invoke-SafeReplace $d3 { New-Pkg $d3 'keyring-agent-0.1.0-windows-x86_64' 'NEW' } { if (-not (Test-Path (Join-Path $oldDir 'keyring\keyring.exe'))) { throw 'x' } }
+Check 'a held folder: the new package is built inside it' ((Get-Content (Join-Path $oldDir 'keyring\keyring.exe'))) 'NEW'
+Check 'a held folder: nothing is left in .previous'      (Test-Path (Join-Path $d3 '.previous')) 'False'
+# the same, but the build fails: the old contents come back into the held folder
+$d4 = Join-Path $tmp 'dist4'; New-Item -ItemType Directory -Force $d4 | Out-Null
+$oldDir4 = Join-Path $d4 'keyring-agent-0.1.0-windows-x86_64'
+New-Pkg $d4 'keyring-agent-0.1.0-windows-x86_64' 'OLD'
+$script:locked = @($oldDir4)
+$ok = $false
+try { Invoke-SafeReplace $d4 { New-Pkg $d4 'keyring-agent-0.1.0-windows-x86_64' 'PARTIAL'; throw 'injected build failure' } { } } catch { $ok = ($_.Exception.Message -match 'injected build failure') }
+Check 'a held folder + failed build is reported'          "$ok" 'True'
+Check 'a held folder + failed build restores the old exe' ((Get-Content (Join-Path $oldDir4 'keyring\keyring.exe'))) 'OLD'
+Check 'a held folder + failed build leaves no .previous'  (Test-Path (Join-Path $d4 '.previous')) 'False'
+# the folder AND a file inside it are held: nothing can be moved, the old package is untouched and the message says what to close
+$d5 = Join-Path $tmp 'dist5'; New-Item -ItemType Directory -Force $d5 | Out-Null
+$oldDir5 = Join-Path $d5 'keyring-agent-0.1.0-windows-x86_64'
+New-Pkg $d5 'keyring-agent-0.1.0-windows-x86_64' 'OLD'
+$script:locked = @($oldDir5, (Join-Path $oldDir5 'keyring'))
+$msg = ''
+try { Invoke-SafeReplace $d5 { throw 'the build must not run' } { } } catch { $msg = $_.Exception.Message }
+Check 'everything held: the old package is untouched'     ((Get-Content (Join-Path $oldDir5 'keyring\keyring.exe'))) 'OLD'
+Check 'everything held: the message says what to close'   ($msg -match 'Close any terminal whose current folder is inside dist') 'True'
+Check 'everything held: the build did not run'            ($msg -notmatch 'must not run') 'True'
+$script:locked = @()
+
 Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
 Write-Host "$script:passed passed, $script:failed failed"
 if ($script:failed -gt 0) { exit 1 }
