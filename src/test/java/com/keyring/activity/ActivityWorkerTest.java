@@ -530,4 +530,110 @@ class ActivityWorkerTest {
         assertFalse(all.contains("bank-of-secrets"), "an unlisted domain never reaches storage or status");
         assertTrue(all.contains("OTHER"));
     }
+
+    // ---- B3: a stalled native read must not hold up a session boundary ----
+
+    /** An idle source whose reads can be parked on a latch; every read after arming blocks until released. */
+    static final class GateIdle implements IdleSource {
+        volatile java.util.concurrent.CountDownLatch entered = new java.util.concurrent.CountDownLatch(1);
+        volatile java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        volatile boolean armed;
+        final java.util.concurrent.atomic.AtomicInteger reads = new java.util.concurrent.atomic.AtomicInteger();
+
+        @Override
+        public String name() {
+            return "gate-idle";
+        }
+
+        @Override
+        public Reading read() {
+            reads.incrementAndGet();
+            if (armed) {
+                entered.countDown();
+                try {
+                    release.await(10, java.util.concurrent.TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            return Reading.ok(100);
+        }
+    }
+
+    private long measuredMs(String sid) throws Exception {
+        long m = 0;
+        for (ActivityWindow w : sink.records(sid)) {
+            m += w.belowThresholdMs() + w.idleMs() + w.unknownMs();
+        }
+        return m;
+    }
+
+    @Test
+    void clockOutCompletesWhileANativeReadIsStalledAndTheLateResultIsDiscarded() throws Exception {
+        GateIdle gate = new GateIdle();
+        worker = new ActivityWorker(store, settings, appSettings, sink, () -> gate, () -> app, "named", Set.of(),
+                s -> bound, 300_000, 2_000, 1L << 40, wall::get, () -> wall.get() * 1_000_000L);
+        String first = clockIn();
+        enable();
+        worker.cycle();
+        ticks(4);                                   // a measured interval exists for the first session
+        gate.armed = true;
+        wall.addAndGet(2_000);
+        Thread reader = new Thread(worker::cycle, "stalled-cycle");
+        reader.start();
+        assertTrue(gate.entered.await(5, java.util.concurrent.TimeUnit.SECONDS), "the read is parked");
+
+        wall.addAndGet(1_000);
+        com.keyring.agent.Session done = agent.clockOut();
+        java.util.concurrent.CompletableFuture<Void> finalized = java.util.concurrent.CompletableFuture.runAsync(() -> worker.finalizeSession(done));
+        finalized.get(5, java.util.concurrent.TimeUnit.SECONDS);   // fails (times out) if finalization waits for the read
+        assertEquals(1, gate.release.getCount(), "the read is still parked");
+        List<ActivityWindow> before = sink.records(first);
+        assertFalse(before.isEmpty(), "the interval was finalized at clock-out");
+        long measuredBefore = measuredMs(first);
+
+        gate.release.countDown();
+        reader.join(5_000);
+        assertFalse(reader.isAlive());
+        assertEquals(before.size(), sink.records(first).size(), "the late read opened nothing and duplicated nothing");
+        assertEquals(measuredBefore, measuredMs(first), "the late read was discarded, not applied after the boundary");
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        for (ActivityWindow w : sink.records(first)) {
+            assertTrue(ids.add(w.startMs() + "/" + w.endMs()), "no window is duplicated");
+        }
+
+        // the next session is unaffected by the stale read
+        gate.armed = false;
+        wall.addAndGet(60_000);
+        String second = clockIn();
+        worker.cycle();
+        ticks(4);
+        worker.finalizeSession(agent.clockOut());
+        assertFalse(sink.records(second).isEmpty());
+        assertEquals(measuredBefore, measuredMs(first), "nothing leaked into the first session");
+    }
+
+    @Test
+    void aReadThatBeganBeforeABreakIsNotAppliedAfterIt() throws Exception {
+        GateIdle gate = new GateIdle();
+        worker = new ActivityWorker(store, settings, appSettings, sink, () -> gate, () -> app, "named", Set.of(),
+                s -> bound, 300_000, 2_000, 1L << 40, wall::get, () -> wall.get() * 1_000_000L);
+        String sid = clockIn();
+        enable();
+        worker.cycle();
+        ticks(3);
+        gate.armed = true;
+        wall.addAndGet(2_000);
+        Thread reader = new Thread(worker::cycle, "stalled-cycle");
+        reader.start();
+        assertTrue(gate.entered.await(5, java.util.concurrent.TimeUnit.SECONDS));
+        agent.startBreak("tea");
+        wall.addAndGet(1_000);
+        java.util.concurrent.CompletableFuture.runAsync(worker::cycle).get(5, java.util.concurrent.TimeUnit.SECONDS); // sees the break at once
+        assertEquals(ActivityWorker.State.WAITING, worker.state());
+        gate.release.countDown();
+        reader.join(5_000);
+        assertEquals(ActivityWorker.State.WAITING, worker.state(), "the stale read did not revive monitoring during the break");
+        assertNotNull(sid);
+    }
 }

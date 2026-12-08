@@ -12,6 +12,7 @@ import java.nio.file.attribute.PosixFilePermission;
 import java.nio.file.attribute.UserPrincipal;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Locale;
 
 /**
@@ -40,7 +41,17 @@ public final class ProfileAccess {
     }
 
     static void secureDirectory(Path dir, HostOs os) throws IOException {
-        Files.createDirectories(dir);
+        if (os != HostOs.WINDOWS && !Files.exists(dir)) {
+            try {
+                // Created owner-only from the start: no permissive window followed by a repair.
+                Files.createDirectories(dir, java.nio.file.attribute.PosixFilePermissions.asFileAttribute(
+                        EnumSet.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE, PosixFilePermission.OWNER_EXECUTE)));
+            } catch (UnsupportedOperationException noPosix) {
+                Files.createDirectories(dir);
+            }
+        } else {
+            Files.createDirectories(dir);
+        }
         if (os == HostOs.WINDOWS) {
             AclFileAttributeView view = Files.getFileAttributeView(dir, AclFileAttributeView.class);
             secureWithAcl(dir, view, Files.getOwner(dir));
@@ -51,6 +62,44 @@ public final class ProfileAccess {
                     PosixFilePermission.OWNER_WRITE, PosixFilePermission.OWNER_EXECUTE));
         } catch (UnsupportedOperationException ignored) {
             // A filesystem without POSIX modes: unchanged from before this class existed.
+        }
+    }
+
+    /**
+     * Makes sure a log or other sensitive file is protected BEFORE anything is written to it. POSIX: created owner-only (0600) when absent;
+     * an existing file is tightened and read back. Windows: the file inherits the owner-only ACL of its folder, which is read back instead.
+     * Throws, so the caller must not open the file, when the protection cannot be established.
+     */
+    public static void secureFile(Path file) throws IOException {
+        secureFile(file, HostOs.current());
+    }
+
+    static void secureFile(Path file, HostOs os) throws IOException {
+        Path parent = file.toAbsolutePath().getParent();
+        if (os == HostOs.WINDOWS) {
+            Verdict v = verifyDirectory(parent, os);
+            if (!v.ok()) {
+                throw new IOException("refusing to use " + file.getFileName() + ": its folder is not protected (" + v.detail() + ")");
+            }
+            if (!Files.exists(file)) {
+                Files.createFile(file);
+            }
+            return;
+        }
+        Set<PosixFilePermission> ownerOnly = EnumSet.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE);
+        try {
+            if (!Files.exists(file)) {
+                Files.createFile(file, java.nio.file.attribute.PosixFilePermissions.asFileAttribute(ownerOnly));
+            } else {
+                Files.setPosixFilePermissions(file, ownerOnly);
+            }
+            boolean others = Files.getPosixFilePermissions(file).stream()
+                    .anyMatch(p -> p.name().startsWith("GROUP_") || p.name().startsWith("OTHERS_"));
+            if (others) {
+                throw new IOException("refusing to use " + file.getFileName() + ": group or other access could not be removed");
+            }
+        } catch (UnsupportedOperationException noPosix) {
+            throw new IOException("refusing to use " + file.getFileName() + ": this filesystem exposes no permission model");
         }
     }
 

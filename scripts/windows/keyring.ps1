@@ -1,13 +1,13 @@
 # Windows helper behind mk/windows.mk. EXPERIMENTAL: written on Linux, never run on Windows. No elevation; per-user only.
 param([Parameter(Mandatory, Position = 0)][string]$Action, [Parameter(ValueFromRemainingArguments)][string[]]$Rest)
 $ErrorActionPreference = 'Stop'
-# Tools installed by winget or by this script are not on PATH in a terminal that was already open: rebuild it from the registry.
+# Tools installed by winget are not on PATH in a terminal that was already open: rebuild THIS process's PATH from the registry. Read-only.
 function Refresh-Path {
   $m = [Environment]::GetEnvironmentVariable('Path', 'Machine'); $u = [Environment]::GetEnvironmentVariable('Path', 'User')
   $env:Path = (@($m, $u) | Where-Object { $_ }) -join ';'
-  foreach ($v in 'MVN', 'JAVA_HOME') { $x = [Environment]::GetEnvironmentVariable($v, 'User'); if ($x -and -not (Get-Item "env:$v" -ErrorAction SilentlyContinue)) { Set-Item "env:$v" $x } }
 }
 Refresh-Path
+. (Join-Path $PSScriptRoot 'common.ps1')
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 Set-Location $root
 $profileDir = if ($env:KEYRING_HOME) { $env:KEYRING_HOME } else { Join-Path $env:USERPROFILE '.keyring-agent' }
@@ -22,23 +22,6 @@ function Keyring-Exe {
   $exe = if ($img) { Join-Path $img.FullName 'keyring\keyring.exe' }
   if (-not $exe -or -not (Test-Path $exe)) { throw 'not built yet: run "make setup"' }
   $exe
-}
-function Need-X64 { if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw "Windows x64 is the only declared target (found $env:PROCESSOR_ARCHITECTURE)." } }
-function Find-Jdk {
-  # Temurin does not always put itself on PATH: look in its usual folders and add the newest 21 to this session and to the user PATH.
-  if ((Get-Command jpackage -ErrorAction SilentlyContinue) -and (Get-Command java -ErrorAction SilentlyContinue)) {
-    $v = (& java -version 2>&1 | Select-Object -First 1) -replace '^[^"]*"(\d+).*$', '$1'
-    if ([int]$v -ge 21) { return $true }
-  }
-  $dirs = foreach ($b in $env:ProgramFiles, $env:LOCALAPPDATA) { if ($b) { Get-ChildItem (Join-Path $b 'Eclipse Adoptium') -Directory -Filter 'jdk-21*' -ErrorAction SilentlyContinue } }
-  $jdk = $dirs | Where-Object { Test-Path (Join-Path $_.FullName 'bin\jpackage.exe') } | Sort-Object Name | Select-Object -Last 1
-  if (-not $jdk) { return $false }
-  $bin = Join-Path $jdk.FullName 'bin'
-  $env:Path = "$bin;$env:Path"
-  $up = [Environment]::GetEnvironmentVariable('Path', 'User')
-  if (($up -split ';') -notcontains $bin) { [Environment]::SetEnvironmentVariable('Path', ($up.TrimEnd(';') + ';' + $bin), 'User') }
-  [Environment]::SetEnvironmentVariable('JAVA_HOME', $jdk.FullName, 'User'); $env:JAVA_HOME = $jdk.FullName
-  return $true
 }
 function Winget-Install($id, $what) {
   if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { throw "winget not found: install 'App Installer' from the Microsoft Store, or install $what yourself" }
@@ -56,10 +39,8 @@ function Install-MavenZip {
   $want = ((Invoke-WebRequest "$base.sha512" -UseBasicParsing).Content -split '\s+')[0].ToLower()
   if ((Get-FileHash $zip -Algorithm SHA512).Hash.ToLower() -ne $want) { Remove-Item $zip; throw 'Maven download failed its SHA-512 check' }
   Expand-Archive $zip -DestinationPath $dest -Force; Remove-Item $zip
-  $mvn = Join-Path $dest "apache-maven-$ver\bin\mvn.cmd"
-  [Environment]::SetEnvironmentVariable('MVN', $mvn, 'User'); $env:MVN = $mvn
+  # Nothing is persisted: Find-Mvn looks in this folder on later runs.
 }
-function Find-Mvn { if ($env:MVN) { $env:MVN } elseif (Get-Command mvn.cmd -ErrorAction SilentlyContinue) { 'mvn.cmd' } else { throw 'Maven not found: install it (winget install Apache.Maven) or set MVN' } }
 
 function Protect-Profile {
   # Owner-only, inherited by new files. The agent verifies this again before writing secrets and fails closed.
@@ -98,36 +79,58 @@ function Starter-Policy {
 
 switch ($Action) {
   'install' {
-    Need-X64
+    Assert-X64
     Write-Host '== build tools (each is installed only if missing; Windows may show one administrator prompt for the JDK)'
-    if (-not (Find-Jdk)) { Winget-Install 'EclipseAdoptium.Temurin.21.JDK' 'JDK 21 (Temurin)'; if (-not (Find-Jdk)) { throw 'JDK installed but jpackage was not found: open a new terminal and run make install-win again' } }
-    else { Write-Host 'ok  JDK 21 with jpackage' }
-    if (-not ($env:MVN -or (Get-Command mvn.cmd -ErrorAction SilentlyContinue))) {
+    if (-not (Find-Jdk)) {
+      Winget-Install 'EclipseAdoptium.Temurin.21.JDK' 'JDK 21 (Temurin)'
+      if (-not (Find-Jdk)) { throw 'JDK installed but no usable JDK 21 with jpackage was found: open a new terminal and run make install-win again' }
+    } else { Write-Host 'ok  JDK 21 with jpackage' }
+    $haveMvn = $false
+    try { $null = Find-Mvn; $haveMvn = $true } catch { $haveMvn = $false }
+    if (-not $haveMvn) {
       try { Winget-Install 'Apache.Maven' 'Maven' } catch { Write-Host "winget could not provide Maven ($($_.Exception.Message)); using the Apache archive" }
-      if (-not (Get-Command mvn.cmd -ErrorAction SilentlyContinue)) { Install-MavenZip }
+      try { $null = Find-Mvn } catch { Install-MavenZip; $null = Find-Mvn }
     } else { Write-Host 'ok  Maven' }
     if (-not ((Get-Command firefox -ErrorAction SilentlyContinue) -or (Test-Path "$env:ProgramFiles\Mozilla Firefox\firefox.exe") -or (Test-Path "${env:ProgramFiles(x86)}\Mozilla Firefox\firefox.exe"))) { Winget-Install 'Mozilla.Firefox' 'Firefox' } else { Write-Host 'ok  Firefox' }
-    Write-Host 'Done. Next: make setup-win'
+    Write-Host 'Nothing in your user environment was changed. Done. Next: make setup-win'
   }
-  'build' { Need-X64; & (Find-Mvn) -q compile; if ($LASTEXITCODE) { exit $LASTEXITCODE } }
-  'test'  { & (Find-Mvn) -B test; exit $LASTEXITCODE }
+  'build' { Assert-X64; $jdk = Find-Jdk; if ($jdk) { Use-Jdk $jdk }; & (Find-Mvn) -q compile; if ($LASTEXITCODE) { exit $LASTEXITCODE } }
+  'test'  { $jdk = Find-Jdk; if ($jdk) { Use-Jdk $jdk }; & (Find-Mvn) -B test; exit $LASTEXITCODE }
   'setup' {
-    Need-X64
-    Write-Host '== 1/4 tools'
-    if (-not (Find-Jdk)) { throw 'JDK 21 with jpackage not found: run "make install-win" first' }
-    $null = Find-Mvn
-    Write-Host '== 2/4 build (unsigned test package)'
+    Assert-X64
+    Write-Host '== 1/5 tools (nothing is installed or changed here)'
+    $jdk = Find-Jdk
+    if (-not $jdk) { throw 'JDK 21 with jpackage not found (or its "java -version" failed): run "make install-win" first' }
+    Use-Jdk $jdk
     $env:MVN = Find-Mvn
-    & java scripts\Package.java; if ($LASTEXITCODE) { throw 'package build failed' }
-    $exe = Keyring-Exe
-    Write-Host '== 3/4 the keyring command (your user PATH only) and the settings file'
-    $dir = Split-Path $exe
-    $path = [Environment]::GetEnvironmentVariable('Path', 'User')
-    if (($path -split ';') -notcontains $dir) {
-      [Environment]::SetEnvironmentVariable('Path', ($path.TrimEnd(';') + ';' + $dir), 'User')
-      Write-Host "added $dir to your PATH (open a new terminal)"
+    Write-Host '== 2/5 nothing from this package may be running'
+    $distRoot = Join-Path $root 'dist'
+    $running = @(Get-PackageProcesses $distRoot)
+    if ($running.Count -gt 0) {
+      $ids = ($running | ForEach-Object { $_.ProcessId }) -join ', '
+      throw "a KeyRing agent or window from $distRoot is running (process $ids). Run `"make stop`" (and close keyring-ui), then run make setup-win again. Nothing was changed."
     }
-    if (-not (Test-Path (Join-Path $dir 'keyring-ui.exe'))) { throw "keyring-ui.exe was not built next to keyring.exe in $dir" }
+    Write-Host '== 3/5 build (unsigned test package); the previous package is kept until the new one is validated'
+    Invoke-SafeReplace $distRoot {
+      & java scripts\Package.java
+      if ($LASTEXITCODE -ne 0) { throw "package build failed (java scripts\Package.java exited with $LASTEXITCODE)" }
+    } {
+      $img = Find-Image
+      if (-not $img) { throw 'the build produced no package folder' }
+      $dir = Join-Path $img.FullName 'keyring'
+      foreach ($f in 'keyring.exe', 'keyring-ui.exe') { if (-not (Test-Path (Join-Path $dir $f))) { throw "$f was not built in $dir" } }
+      $help = & (Join-Path $dir 'keyring.exe') help
+      if ($LASTEXITCODE -ne 0) { throw "the new keyring.exe failed its help check (exit $LASTEXITCODE)" }
+    }
+    $exe = Keyring-Exe
+    $dir = Split-Path $exe
+    Write-Host '== 4/5 the keyring command (your user PATH only) and the settings file'
+    $before = Get-UserPathRaw
+    $after = Update-OwnedPathEntries $before $distRoot $dir
+    if ($after -ne $before) {
+      Set-UserPathRaw $after
+      Write-Host "your user PATH now has exactly one KeyRing entry: $dir (open a new terminal)"
+    } else { Write-Host "your user PATH already has the KeyRing entry: $dir" }
     Protect-Profile
     if (Test-Path $config) { Write-Host "config exists, left unchanged: $config" } else {
       $url = Public-Setting 'url' '^export const SUPABASE_URL = "(https:[^"]*)";'
@@ -139,7 +142,7 @@ switch ($Action) {
       Set-Content -Path $config -Value $text -Encoding ascii
       Write-Host "created $config"
     }
-    Write-Host '== 4/4 starter rating policy and approved names'
+    Write-Host '== 5/5 starter rating policy and approved names'
     Starter-Policy
     Write-Host 'Done. Open a NEW terminal, then:  make login you@example.com   ->   keyring-ui   (or: make start, make clock-in WS=<workspace code>)'
     Write-Host 'Optional collectors are OFF and unverified on Windows. To try them: make windows-collectors-on, restart the agent, then: keyring apps|activity|screenshots|domains on (each asks for your consent).'
@@ -171,6 +174,21 @@ switch ($Action) {
   'start'  { & (Keyring-Exe) agent start; & (Keyring-Exe) status }
   'stop'   { & (Keyring-Exe) agent stop }
   'status' { & (Keyring-Exe) status }
+  'help' {
+    Write-Host 'KeyRing agent (Windows, experimental, unverified)'
+    Write-Host '  make install-win  install JDK 21, Maven, Firefox if missing (changes nothing in your user environment)'
+    Write-Host '  make setup-win    build the package, add the keyring command for your user, create the settings file (same as make setup)'
+    Write-Host '  make start | stop | status'
+    Write-Host '  make login you@example.com'
+    Write-Host '  make clock-in WS=workspace-code | break MSG="reason" | resume | clock-out'
+    Write-Host '  make upload | recover | test'
+    Write-Host '  make browser      register the browser host (Chrome, Edge, Firefox) and print the one step each browser needs'
+    Write-Host '  make windows-collectors-on | windows-collectors-off   allow or disallow the UNVERIFIED Windows collectors (off by default)'
+    Write-Host '  make consents     review and accept apps, domains, screenshots one by one'
+  }
+  'login'    { $e = $env:EMAIL; if ($e) { & (Keyring-Exe) login $e } else { & (Keyring-Exe) login }; exit $LASTEXITCODE }
+  'clock-in' { if (-not $env:WS) { Write-Host 'usage: make clock-in WS=<workspace code>'; exit 2 }; & (Keyring-Exe) clock-in --workspace $env:WS; exit $LASTEXITCODE }
+  'break'    { if (-not $env:MSG) { Write-Host 'usage: make break MSG="reason"'; exit 2 }; & (Keyring-Exe) break -m $env:MSG; exit $LASTEXITCODE }
   'run'    { & (Keyring-Exe) @Rest; exit $LASTEXITCODE }
   default  { throw "unknown action: $Action" }
 }

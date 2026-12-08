@@ -50,6 +50,19 @@ class AgentServiceTest {
     }
 
     @Test
+    void theBreakStateAndItsEventShareOneTimestamp(@TempDir Path dir) throws Exception {
+        AgentService a = new AgentService(new SessionStore(dir));
+        a.clockIn("TEST-WS", null);
+        for (int i = 0; i < 50; i++) {
+            Session br = a.startBreak("tea " + i);
+            SessionEvent ev = br.events().get(br.events().size() - 1);
+            assertEquals("BREAK_START", ev.type());
+            assertEquals(br.breakStartEpochMilli(), ev.atEpochMilli(), "one instant, not two clock reads");
+            a.resume();
+        }
+    }
+
+    @Test
     void breakPausesCollectionAndResumeRestarts(@TempDir Path dir) throws Exception {
         AgentService a = new AgentService(new SessionStore(dir));
         a.clockIn("TEST-WS", null);

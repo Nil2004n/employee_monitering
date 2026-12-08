@@ -140,7 +140,7 @@ public final class StatusReport {
                 var all = evidence.allShots(sid);
                 totalShots += all.size();
                 for (var shot : all) {
-                    if (!"done".equals(shot.uploadState())) {
+                    if (!com.keyring.collect.EvidenceStore.isFinished(shot)) {
                         pendingShots++;
                     }
                     if (sid.equals(s.sessionId())) {

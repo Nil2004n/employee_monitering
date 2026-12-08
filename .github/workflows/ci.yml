@@ -1,6 +1,8 @@
 # Checks only: build, test, package smoke. No signing, no publishing, no secrets, no artifact upload, no hosted-project access.
 # A green job is a CI-runner result, NOT installed-platform verification (see cross_platform_agent_plan.md).
-# The Windows job is informational (continue-on-error) until its first green run; then remove that line to make it required.
+# The Windows job is informational (continue-on-error) until it has had a green run; then remove that line to make it required.
+# Every check asserts an exit status and, for an expected refusal, the reason text: no blanket "exit 0", no masked pipeline.
+# If "make setup-win" fails it is the primary red step and every check that needs the package is SKIPPED, not reported as its own failure.
 name: ci
 on:
   push:
@@ -17,6 +19,9 @@ jobs:
     name: Linux x64 build and test
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -32,11 +37,16 @@ jobs:
         run: java scripts/Package.java
       - name: Smoke the extracted package as a standard user
         run: |
-          set -eu
+          set -euo pipefail
           out="$(mktemp -d)"
           tar -xzf dist/keyring-agent-*-linux-*.tar.gz -C "$out"
-          "$out"/keyring-agent-*/keyring/bin/keyring help | head -n 3
-          if unzip -l "$out"/keyring-agent-*/keyring/lib/app/*.jar 2>/dev/null | grep -qi 'com/sun/jna'; then echo "unexpected native-access library in the Linux package"; exit 1; fi
+          bin="$(ls "$out"/keyring-agent-*/keyring/bin/keyring)"
+          jar="$(ls "$out"/keyring-agent-*/keyring/lib/app/keyring-agent.jar)"
+          help_out="$("$bin" help)"                       # a failing keyring fails this step: no pipe hides its status
+          printf '%s\n' "$help_out" | head -n 3
+          printf '%s\n' "$help_out" | grep -q '^usage: keyring'
+          listing="$("$JAVA_HOME/bin/jar" tf "$jar")"       # a missing jar or tool fails this step
+          if printf '%s\n' "$listing" | grep -qi 'com/sun/jna'; then echo "unexpected native-access library in the Linux package"; exit 1; fi
       - name: Consent prompts through a real terminal
         run: sh scripts/test-live-consent.sh
 
@@ -44,115 +54,206 @@ jobs:
     name: Windows x64 build, PowerShell flow and checks (informational)
     runs-on: windows-latest
     continue-on-error: true
-    timeout-minutes: 45
-    steps:
-      - name: Use a throwaway profile folder (the runner context is not allowed in job-level env)
+    timeout-minutes: 60
+    defaults:
+      run:
         shell: pwsh
-        run: '"KEYRING_HOME=$env:RUNNER_TEMP\keyring-ci" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8'
+    steps:
+      - name: Throwaway profile folder, and the user settings this job may change (saved so they can be restored)
+        run: |
+          "KEYRING_HOME=$env:RUNNER_TEMP\keyring-ci" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $prev = [Environment]::GetEnvironmentVariable('KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS', 'User')
+          "KR_PREV_COLLECTORS=$(if ($null -eq $prev) { '__unset__' } else { $prev })" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $pathNow = (Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+          Set-Content -Path "$env:RUNNER_TEMP\user-path.saved" -Value $pathNow -Encoding utf8
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '21', cache: maven }
       - name: PowerShell scripts parse
-        shell: pwsh
         run: |
-          foreach ($f in 'scripts/windows/keyring.ps1', 'scripts/package-windows.ps1') {
+          foreach ($f in 'scripts/windows/keyring.ps1', 'scripts/windows/common.ps1', 'scripts/windows/test-common.ps1', 'scripts/windows/ci-helpers.ps1', 'scripts/package-windows.ps1') {
             $errs = $null
             [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f), [ref]$null, [ref]$errs)
             if ($errs) { $errs | ForEach-Object { Write-Error "${f}: $($_.Message)" }; exit 1 }
           }
-      - name: Unit tests (includes the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)
+      - name: Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)
+        if: ${{ !cancelled() }}
+        run: |
+          pwsh -NoProfile -File scripts/windows/test-common.ps1
+          if ($LASTEXITCODE -ne 0) { throw "test-common.ps1 failed under PowerShell 7 (exit $LASTEXITCODE)" }
+      - name: The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)
+        if: ${{ !cancelled() }}
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/test-common.ps1
+          if ($LASTEXITCODE -ne 0) { throw "test-common.ps1 failed under Windows PowerShell 5.1 (exit $LASTEXITCODE)" }
+      - name: Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)
         if: ${{ !cancelled() }}
         run: mvn -B -ntp test
       - name: Install GNU make (the entry point a Windows user runs)
         if: ${{ !cancelled() }}
-        shell: pwsh
         run: |
           choco install make -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "choco install make failed (exit $LASTEXITCODE)" }
           "C:\ProgramData\chocolatey\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
-      - name: make help and the OS dispatch
+      - name: make help, argument validation and OS dispatch (default shell, then cmd.exe)
         if: ${{ !cancelled() }}
-        shell: pwsh
         run: |
-          make help
-          make setup-linux 2>&1 | Out-String | Write-Host; if ($LASTEXITCODE -eq 0) { throw 'setup-linux must refuse on Windows' }
-          exit 0
-      - name: make setup-win (build the package, user PATH, owner-only profile, settings, starter policy)
+          . scripts/windows/ci-helpers.ps1
+          foreach ($sh in '', 'cmd.exe') {
+            $mk = if ($sh) { @("SHELL=$sh") } else { @() }
+            $label = if ($sh) { $sh } else { 'default shell' }
+            Assert-Success (Invoke-Capture { make @mk help }) "make help ($label)" 'make setup-win'
+            Assert-Result (Invoke-Capture { make @mk clock-in }) "make clock-in without WS ($label)" 2 'usage: make clock-in'
+            Assert-Result (Invoke-Capture { make @mk break }) "make break without MSG ($label)" 2 'usage: make break'
+            Assert-Result (Invoke-Capture { make @mk setup-linux }) "make setup-linux on Windows ($label)" -1 'setup-linux is for Linux'
+          }
+      - id: setup
+        name: make setup-win (primary check - build, validate, user PATH, owner-only profile, settings, starter policy)
         if: ${{ !cancelled() }}
-        shell: pwsh
-        run: make setup-win
-      - name: Verify what setup-win did
-        if: ${{ !cancelled() }}
-        shell: pwsh
         run: |
+          make setup-win
+          if ($LASTEXITCODE -ne 0) { throw "make setup-win failed (exit $LASTEXITCODE)" }
+      - id: discover
+        name: The package exists and KEYRING_EXE resolves to it
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: |
+          . scripts/windows/ci-helpers.ps1
           $img = Get-ChildItem dist -Directory -Filter 'keyring-agent-*-windows-*' | Select-Object -First 1
+          Assert-That ($null -ne $img) 'no package folder under dist'
           $dir = Join-Path $img.FullName 'keyring'
-          foreach ($f in 'keyring.exe', 'keyring-ui.exe') { if (-not (Test-Path (Join-Path $dir $f))) { throw "$f missing" } }
-          $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-          if (($userPath -split ';') -notcontains $dir) { throw 'the keyring folder is not on the user PATH' }
-          foreach ($f in 'keyring.properties', 'policy.json') { if (-not (Test-Path (Join-Path $env:KEYRING_HOME $f))) { throw "$f was not created" } }
-          if (-not (Select-String -Path (Join-Path $env:KEYRING_HOME 'keyring.properties') -Pattern '^supabase\.url=https://')) { throw 'supabase.url was not filled in' }
+          foreach ($f in 'keyring.exe', 'keyring-ui.exe') { Assert-That (Test-Path (Join-Path $dir $f)) "$f is missing in $dir" }
+          Assert-That ($null -ne (Get-ChildItem dist -Filter 'keyring-agent-*-windows-*.zip')) 'the zip was not produced'
+          Assert-That (-not (Test-Path 'dist\.previous')) 'a previous-package folder was left behind after a successful setup'
+          $exe = Join-Path $dir 'keyring.exe'
+          Assert-Success (Invoke-Capture { & $exe help }) 'keyring help' '^usage: keyring'
+          $owned = @(Get-OwnedPathEntries (Join-Path $PWD 'dist'))
+          Assert-That ($owned.Count -eq 1) "expected exactly one KeyRing PATH entry, found $($owned.Count)"
+          Assert-That ($owned[0].TrimEnd('\') -ieq $dir.TrimEnd('\')) 'the PATH entry does not point at the new package'
+          foreach ($f in 'keyring.properties', 'policy.json') { Assert-That (Test-Path (Join-Path $env:KEYRING_HOME $f)) "$f was not created" }
+          Assert-That ($null -ne (Select-String -Path (Join-Path $env:KEYRING_HOME 'keyring.properties') -Pattern '^supabase\.url=https://')) 'supabase.url was not filled in'
           $acl = (& icacls.exe $env:KEYRING_HOME) -join "`n"
           Write-Host $acl
-          foreach ($bad in 'Everyone', 'Authenticated Users', 'BUILTIN\Users') { if ($acl -match [regex]::Escape($bad)) { throw "the profile grants access to $bad" } }
-          if (-not (Get-ChildItem dist -Filter 'keyring-agent-*-windows-*.zip')) { throw 'the zip was not produced' }
-          $helpOut = & (Join-Path $dir 'keyring.exe') help
-          if ($LASTEXITCODE -ne 0) { throw "keyring help exited with $LASTEXITCODE" }
-          $helpOut | Select-Object -First 3
-          "KEYRING_EXE=$(Join-Path $dir 'keyring.exe')" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-      - name: The agent starts, answers status and stops (installed-style launch from the built image)
-        if: ${{ !cancelled() }}
-        shell: pwsh
+          foreach ($bad in 'Everyone', 'Authenticated Users', 'BUILTIN\Users') { Assert-That ($acl -notmatch [regex]::Escape($bad)) "the profile grants access to $bad" }
+          "KEYRING_EXE=$exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "KR_PKG_DIR=$dir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)
+        if: ${{ !cancelled() && steps.discover.outcome == 'success' }}
         run: |
-          & $env:KEYRING_EXE agent start
+          . scripts/windows/ci-helpers.ps1
+          $canary = 'C:\kr-ci-canary'
+          $lookalike = 'C:\other-repo\dist\keyring-agent-9.9-windows-x86_64\keyring'
+          $raw = (Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+          Set-ItemProperty -Path 'HKCU:\Environment' -Name 'Path' -Value ($raw + ';' + $canary + ';' + $lookalike) -Type ExpandString
+          "KR_PATH_TOUCHED=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          foreach ($i in 1, 2) {
+            make setup-win
+            if ($LASTEXITCODE -ne 0) { throw "repeat setup $i failed (exit $LASTEXITCODE)" }
+          }
+          $after = (Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames') -split ';'
+          Assert-That (@(Get-OwnedPathEntries (Join-Path $PWD 'dist')).Count -eq 1) 'repeat setup grew the KeyRing PATH entries'
+          Assert-That ($after -contains $canary) 'an unrelated PATH entry was removed'
+          Assert-That ($after -contains $lookalike) 'a look-alike entry from another location was removed'
+      - name: Setup refuses while an agent runs from the package, and the old executable is untouched
+        if: ${{ !cancelled() && steps.discover.outcome == 'success' }}
+        run: |
+          . scripts/windows/ci-helpers.ps1
+          $before = (Get-FileHash $env:KEYRING_EXE -Algorithm SHA256).Hash
+          $pathBefore = (Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+          Assert-Success (Invoke-Capture { & $env:KEYRING_EXE agent start }) 'keyring agent start'
+          "KR_AGENT_STARTED=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           Start-Sleep -Seconds 5
-          & $env:KEYRING_EXE status
-          $st = $LASTEXITCODE
-          & $env:KEYRING_EXE agent stop
-          Start-Sleep -Seconds 2
-          if ($st -ne 0) { throw "status exited with $st" }
-          exit 0
-      - name: Collectors stay refused by default (no consent recorded)
-        if: ${{ !cancelled() }}
-        shell: pwsh
+          Assert-Success (Invoke-Capture { & $env:KEYRING_EXE status }) 'keyring status while running'
+          $r = Invoke-Capture { make setup-win }
+          Assert-Result $r 'make setup-win while the agent runs' -1 'is running'
+          Assert-That (Test-Path $env:KEYRING_EXE) 'the executable disappeared after the refused setup'
+          Assert-That ((Get-FileHash $env:KEYRING_EXE -Algorithm SHA256).Hash -eq $before) 'the executable changed after the refused setup'
+          Assert-That (-not (Test-Path 'dist\.previous')) 'a refused setup left a previous-package folder'
+          Assert-That ((Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames') -eq $pathBefore) 'a refused setup changed the user PATH'
+          Assert-Success (Invoke-Capture { & $env:KEYRING_EXE agent stop }) 'keyring agent stop'
+          Start-Sleep -Seconds 3
+          "KR_AGENT_STARTED=0" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: A failed build leaves the previous package usable and the PATH unchanged
+        if: ${{ !cancelled() && steps.discover.outcome == 'success' }}
         run: |
-          $out = & $env:KEYRING_EXE apps on 2>&1 | Out-String
-          $code = $LASTEXITCODE
-          Write-Host $out
-          if ($code -eq 0) { throw 'apps on must be refused on Windows without the experimental switch' }
-          if (Test-Path (Join-Path $env:KEYRING_HOME 'apps.json')) { throw 'a consent file was written' }
-          exit 0
-      - name: The experimental switch (make windows-collectors-on/off) lifts the refusal and still needs consent
-        if: ${{ !cancelled() }}
-        shell: pwsh
+          . scripts/windows/ci-helpers.ps1
+          $before = (Get-FileHash $env:KEYRING_EXE -Algorithm SHA256).Hash
+          $pathBefore = (Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+          $savedMvn = $env:MVN
+          $env:MVN = 'C:\does-not-exist\mvn.cmd'          # makes the real build fail, with no test hook in the script
+          try { $r = Invoke-Capture { make setup-win } } finally { if ($null -eq $savedMvn) { Remove-Item Env:MVN -ErrorAction SilentlyContinue } else { $env:MVN = $savedMvn } }
+          Assert-Result $r 'make setup-win with a failing build' -1 'build failed|Maven|mvn'
+          Assert-That (Test-Path $env:KEYRING_EXE) 'the previous executable is gone after a failed build'
+          Assert-That ((Get-FileHash $env:KEYRING_EXE -Algorithm SHA256).Hash -eq $before) 'the previous executable changed after a failed build'
+          Assert-Success (Invoke-Capture { & $env:KEYRING_EXE help }) 'the previous keyring.exe still runs' '^usage: keyring'
+          Assert-That (-not (Test-Path 'dist\.previous')) 'a failed build left a previous-package folder'
+          Assert-That ((Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames') -eq $pathBefore) 'a failed build changed the user PATH'
+      - name: The agent starts, answers status and stops
+        if: ${{ !cancelled() && steps.discover.outcome == 'success' }}
         run: |
-          make windows-collectors-on
-          if ([Environment]::GetEnvironmentVariable('KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS', 'User') -ne '1') { throw 'the switch was not set' }
+          . scripts/windows/ci-helpers.ps1
+          Assert-Success (Invoke-Capture { & $env:KEYRING_EXE agent start }) 'keyring agent start'
+          "KR_AGENT_STARTED=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Start-Sleep -Seconds 5
+          Assert-Success (Invoke-Capture { & $env:KEYRING_EXE status }) 'keyring status'
+          Assert-Success (Invoke-Capture { & $env:KEYRING_EXE agent stop }) 'keyring agent stop'
+          "KR_AGENT_STARTED=0" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Collectors stay refused by default, for the stated reason, and no consent is recorded
+        if: ${{ !cancelled() && steps.discover.outcome == 'success' }}
+        run: |
+          . scripts/windows/ci-helpers.ps1
+          Assert-That ([string]::IsNullOrEmpty($env:KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS)) 'the experimental switch is set in this process'
+          $r = Invoke-Capture { & $env:KEYRING_EXE apps on }
+          Assert-Result $r 'keyring apps on (default)' -1 'not available on Windows in this release'
+          Assert-That (-not (Test-Path (Join-Path $env:KEYRING_HOME 'apps.json'))) 'a consent file was written'
+      - name: The experimental switch lifts the refusal, still needs consent, and is restored afterwards
+        if: ${{ !cancelled() && steps.discover.outcome == 'success' }}
+        run: |
+          . scripts/windows/ci-helpers.ps1
+          "KR_COLLECTORS_TOUCHED=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Assert-Success (Invoke-Capture { make windows-collectors-on }) 'make windows-collectors-on'
+          Assert-That ([Environment]::GetEnvironmentVariable('KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS', 'User') -eq '1') 'the user-level switch was not set'
           $env:KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS = '1'
-          $out = 'no' | & $env:KEYRING_EXE apps on 2>&1 | Out-String
-          Write-Host $out
-          if ($out -match 'not available on Windows') { throw 'the refusal was not lifted' }
-          if (Test-Path (Join-Path $env:KEYRING_HOME 'apps.json')) { throw 'declining must not record a consent' }
+          $r = Invoke-Capture { 'no' | & $env:KEYRING_EXE apps on }
+          Write-Host $r.Output
+          Assert-That ($r.Output -notmatch 'not available on Windows') 'the refusal was not lifted by the switch'
+          Assert-That ($r.Output -match 'not enabled') 'declining the consent did not say so'
+          Assert-That (-not (Test-Path (Join-Path $env:KEYRING_HOME 'apps.json'))) 'declining recorded a consent'
           Remove-Item Env:KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS
-          make windows-collectors-off
-          if ([Environment]::GetEnvironmentVariable('KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS', 'User')) { throw 'the switch was not cleared' }
-          exit 0
-      - name: make browser registers the per-user native host (browsers on the runner), then removal
-        if: ${{ !cancelled() }}
-        shell: pwsh
+          Assert-Success (Invoke-Capture { make windows-collectors-off }) 'make windows-collectors-off'
+          Assert-That ([string]::IsNullOrEmpty([Environment]::GetEnvironmentVariable('KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS', 'User'))) 'the user-level switch was not cleared'
+      - name: make browser registers the per-user native host, uninstall removes it
+        if: ${{ !cancelled() && steps.discover.outcome == 'success' }}
         run: |
-          make browser
+          . scripts/windows/ci-helpers.ps1
+          "KR_BROWSER_TOUCHED=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Assert-Success (Invoke-Capture { make browser }) 'make browser'
           $keys = 'HKCU:\Software\Mozilla\NativeMessagingHosts\com.keyring.domain', 'HKCU:\Software\Google\Chrome\NativeMessagingHosts\com.keyring.domain', 'HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\com.keyring.domain'
-          $found = $keys | Where-Object { Test-Path $_ }
+          $found = @($keys | Where-Object { Test-Path $_ })
           Write-Host "registered: $($found -join ', ')"
-          if (-not $found) { throw 'no native-host key was registered (are Firefox, Chrome or Edge installed on the runner?)' }
-          foreach ($b in 'firefox', 'google-chrome', 'edge') { & $env:KEYRING_EXE browser uninstall --browser $b | Out-Null }
-          if ($keys | Where-Object { Test-Path $_ }) { throw 'a key is still registered after uninstall' }
-          exit 0
+          Assert-That ($found.Count -gt 0) 'no native-host key was registered (are Firefox, Chrome or Edge installed on the runner?)'
+          foreach ($b in 'firefox', 'google-chrome', 'edge') { Assert-Success (Invoke-Capture { & $env:KEYRING_EXE browser uninstall --browser $b }) "browser uninstall $b" }
+          Assert-That (@($keys | Where-Object { Test-Path $_ }).Count -eq 0) 'a native-host key is still registered after uninstall'
       - name: Local data status
-        if: ${{ !cancelled() }}
-        shell: pwsh
+        if: ${{ !cancelled() && steps.discover.outcome == 'success' }}
         run: |
-          & $env:KEYRING_EXE data status
+          . scripts/windows/ci-helpers.ps1
+          Assert-Success (Invoke-Capture { & $env:KEYRING_EXE data status }) 'keyring data status'
+      - name: Cleanup (always; only state this job changed)
+        if: ${{ always() }}
+        run: |
+          if ($env:KR_AGENT_STARTED -eq '1' -and $env:KEYRING_EXE -and (Test-Path $env:KEYRING_EXE)) { & $env:KEYRING_EXE agent stop; $global:LASTEXITCODE = 0 }
+          if ($env:KR_COLLECTORS_TOUCHED -eq '1') {
+            $v = if ($env:KR_PREV_COLLECTORS -eq '__unset__') { $null } else { $env:KR_PREV_COLLECTORS }
+            [Environment]::SetEnvironmentVariable('KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS', $v, 'User')
+          }
+          if ($env:KR_BROWSER_TOUCHED -eq '1' -and $env:KEYRING_EXE -and (Test-Path $env:KEYRING_EXE)) {
+            foreach ($b in 'firefox', 'google-chrome', 'edge') { & $env:KEYRING_EXE browser uninstall --browser $b | Out-Null }
+            $global:LASTEXITCODE = 0
+          }
+          if ($env:KR_PATH_TOUCHED -eq '1') {
+            $saved = Get-Content "$env:RUNNER_TEMP\user-path.saved" -Raw
+            Set-ItemProperty -Path 'HKCU:\Environment' -Name 'Path' -Value $saved.TrimEnd() -Type ExpandString
+          }
           exit 0
 
   macos-apple-silicon:

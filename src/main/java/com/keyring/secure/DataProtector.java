@@ -238,7 +238,7 @@ public final class DataProtector {
     /** Throws plain {@link IOException} for a damaged record. */
     public byte[] open(byte[] sealed, String context) throws IOException {
         if (!isSealed(sealed) || sealed.length < MAGIC.length + NONCE + TAG_BITS / 8) {
-            throw new IOException("damaged encrypted record");
+            throw new DamagedRecordException("damaged encrypted record");
         }
         SecretKeySpec k = key();
         try {
@@ -246,7 +246,7 @@ public final class DataProtector {
             return cipher(Cipher.DECRYPT_MODE, k, nonce, context)
                     .doFinal(sealed, MAGIC.length + NONCE, sealed.length - MAGIC.length - NONCE);
         } catch (GeneralSecurityException e) {
-            throw new IOException("damaged encrypted record (authentication failed)", e);
+            throw new DamagedRecordException("damaged encrypted record (authentication failed)", e);
         }
     }
 

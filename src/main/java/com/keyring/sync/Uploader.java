@@ -197,9 +197,12 @@ public final class Uploader {
                         liveEvidence.finalize(this, client, who.login(), r.membership(), r.pending().session());
                     }
                     int damaged = evidence.damagedRecords(sid);
+                    long lostShots = evidence.allShots(sid).stream()
+                            .filter(x -> EvidenceStore.UNRECOVERABLE.equals(x.uploadState())).count();
                     evidence.deleteSession(sid);
                     outbox.markUploaded(sid);
                     results.add(new Result(sid, true, false, "uploaded session " + sid
+                            + (lostShots == 0 ? "" : "; " + lostShots + " screenshot(s) could NOT be uploaded (the local image was missing or damaged)")
                             + " (" + samples + " samples, " + shots + " screenshots"
                             + (analysis == 0 ? "" : ", " + analysis + " analysis windows")
                             + (activity == 0 ? "" : ", " + activity + " activity windows") + ")"
@@ -277,7 +280,8 @@ public final class Uploader {
         put(c, "findings", f);
         n = 0;
         for (EvidenceStore.Shot x : evidence.allShots(sessionId)) {
-            n += x.atEpochMilli() >= lo && x.atEpochMilli() < hi ? 1 : 0;
+            // A shot recorded as unrecoverable never arrived: a minute batch must not claim it.
+            n += x.atEpochMilli() >= lo && x.atEpochMilli() < hi && !EvidenceStore.UNRECOVERABLE.equals(x.uploadState()) ? 1 : 0;
         }
         put(c, "screenshots", n);
         return c;
@@ -827,7 +831,12 @@ public final class Uploader {
             byte[] bytes;
             try {
                 bytes = evidence.readShotBytes(sessionId, shot.id());
+            } catch (EvidenceStore.UnrecoverableShotException gone) {
+                // Missing or damaged for good: a final, truthful outcome (never "done"). The rest of the session's evidence proceeds and the session can complete.
+                evidence.markShot(sessionId, shot.id(), EvidenceStore.UNRECOVERABLE, gone.getMessage());
+                continue;
             } catch (IOException e) {
+                // Locked file, unavailable key store or another transient problem: kept and retried.
                 evidence.markShot(sessionId, shot.id(), "failed",
                         "local image unreadable: " + e.getMessage());
                 unreadable = e; // upload the rest; the session stays pending

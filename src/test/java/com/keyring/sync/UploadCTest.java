@@ -343,4 +343,106 @@ class UploadCTest {
                     .equals(evidence.findShot("shot-1").sha256()));
         }
     }
+
+    // ---- B1: a missing local screenshot must not hold the session's evidence queue forever ----
+
+    private Path shotFile(String sid, String shotId) {
+        return dir.resolve("screenshots").resolve(sid).resolve(shotId + ".jpg");
+    }
+
+    @Test
+    void aMissingScreenshotIsTerminalAndTheValidOneStillUploads() throws Exception {
+        Path home = dir;
+        try (FakeSupabase fake = new FakeSupabase()) {
+            writeConfig(fake.baseUrl());
+            seedMembership(fake);
+            SessionStore store = new SessionStore(home);
+            AuthStore auth = login(store, fake);
+            Outbox outbox = new Outbox(store);
+            EvidenceStore evidence = new EvidenceStore(home);
+            String sid = completeSession(store, outbox);
+            addShot(evidence, sid, "shot-good");
+            addShot(evidence, sid, "shot-gone");
+            Files.delete(shotFile(sid, "shot-gone"));
+
+            Uploader up = uploader(store, outbox, auth, fake);
+            List<Uploader.Result> first = up.upload(null);
+            assertTrue(first.get(0).uploaded(), first.get(0).message());
+            assertTrue(first.get(0).message().contains("1 screenshot(s) could NOT be uploaded"), first.get(0).message());
+            assertEquals(1, fake.shotMeta.size(), "only the valid screenshot has metadata");
+            assertTrue(fake.shotMeta.containsKey("shot-good"));
+            assertFalse(fake.shotMeta.containsKey("shot-gone"), "the missing one is never claimed as uploaded");
+            assertTrue(outbox.isUploaded(sid), "the session completes");
+            assertFalse(evidence.hasSession(sid), "no indefinite local store is left behind");
+
+            int objects = fake.objectWrites;
+            List<Uploader.Result> second = up.upload(null);
+            assertEquals(objects, fake.objectWrites, "nothing is re-sent on a second pass");
+            assertEquals(1, fake.shotMeta.size());
+            assertTrue(second.isEmpty() || second.get(0).skipped() || second.get(0).uploaded());
+        }
+    }
+
+    @Test
+    void theMissingShotIsRecordedAsUnrecoverableNotDoneAndNotPending() throws Exception {
+        Path home = dir;
+        EvidenceStore evidence = new EvidenceStore(home);
+        addShot(evidence, "sess-1", "shot-gone");
+        Files.delete(shotFile("sess-1", "shot-gone"));
+        assertThrows(EvidenceStore.UnrecoverableShotException.class, () -> evidence.readShotBytes("sess-1", "shot-gone"));
+        evidence.markShot("sess-1", "shot-gone", EvidenceStore.UNRECOVERABLE, "local image missing");
+        assertTrue(evidence.pendingShots("sess-1").isEmpty(), "a terminal shot is not retried");
+        assertEquals(EvidenceStore.UNRECOVERABLE, evidence.allShots("sess-1").get(0).uploadState());
+    }
+
+    @Test
+    void aTransientReadErrorStaysRetryableAndNothingIsCleanedUp() throws Exception {
+        Path home = dir;
+        try (FakeSupabase fake = new FakeSupabase()) {
+            writeConfig(fake.baseUrl());
+            seedMembership(fake);
+            SessionStore store = new SessionStore(home);
+            AuthStore auth = login(store, fake);
+            Outbox outbox = new Outbox(store);
+            EvidenceStore evidence = new EvidenceStore(home);
+            String sid = completeSession(store, outbox);
+            addShot(evidence, sid, "shot-1");
+            // Unreadable for now (permission), NOT missing and NOT provably damaged: must stay retryable.
+            Path img = shotFile(sid, "shot-1");
+            org.junit.jupiter.api.Assumptions.assumeTrue(java.nio.file.FileSystems.getDefault().supportedFileAttributeViews().contains("posix")
+                    && !"root".equals(System.getProperty("user.name")));
+            Files.setPosixFilePermissions(img, java.util.Set.of());
+
+            Uploader up = uploader(store, outbox, auth, fake);
+            List<Uploader.Result> r = up.upload(null);
+            assertFalse(r.get(0).uploaded(), "an unreadable-for-now image keeps the session pending");
+            assertTrue(evidence.hasSession(sid), "no premature cleanup");
+            assertEquals(1, evidence.pendingShots(sid).size(), "still retryable");
+            assertEquals(1, outbox.pendingCount());
+
+            Files.setPosixFilePermissions(img, java.util.Set.of(java.nio.file.attribute.PosixFilePermission.OWNER_READ,
+                    java.nio.file.attribute.PosixFilePermission.OWNER_WRITE));
+            List<Uploader.Result> ok = up.upload(null);
+            assertTrue(ok.get(0).uploaded(), ok.get(0).message());
+            assertEquals(1, fake.shotMeta.size());
+        }
+    }
+
+    @Test
+    void aMinuteBatchNeverClaimsAnUnrecoverableScreenshot() throws Exception {
+        Path home = dir;
+        try (FakeSupabase fake = new FakeSupabase()) {
+            writeConfig(fake.baseUrl());
+            seedMembership(fake);
+            SessionStore store = new SessionStore(home);
+            AuthStore auth = login(store, fake);
+            Outbox outbox = new Outbox(store);
+            EvidenceStore evidence = new EvidenceStore(home);
+            String sid = completeSession(store, outbox);
+            addShot(evidence, sid, "shot-gone");
+            evidence.markShot(sid, "shot-gone", EvidenceStore.UNRECOVERABLE, "local image missing");
+            Uploader up = uploader(store, outbox, auth, fake);
+            assertTrue(up.minuteCounts(sid, 0L, 60_000L).isEmpty(), "counts exclude it");
+        }
+    }
 }

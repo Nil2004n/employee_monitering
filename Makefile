@@ -26,19 +26,20 @@ include mk/linux.mk
 else ifeq ($(HOST_OS),windows)
 include mk/windows.mk
 else
+# $(error) is evaluated by make itself, so the refusal and its exit status do not depend on which shell runs recipes.
 .PHONY: help setup
 help setup:
-	@echo "KeyRing: this OS ($(HOST_OS)) has no make tasks yet. Declared targets: Linux x86_64, Windows 11 x64 (experimental), macOS Apple Silicon (not yet)."; exit 2
+	$(error KeyRing: this OS ($(HOST_OS)) has no make tasks yet. Declared targets: Linux x86_64, Windows 11 x64 (experimental), macOS Apple Silicon (not yet))
 endif
 
 # Names for an OS other than this one refuse clearly instead of running the wrong thing.
 ifneq ($(HOST_OS),linux)
 .PHONY: setup-linux
 setup-linux:
-	@echo "error: setup-linux is for Linux; this is $(HOST_OS). Use: make setup"; exit 2
+	$(error setup-linux is for Linux; this is $(HOST_OS). Use: make setup)
 endif
 ifneq ($(HOST_OS),windows)
 .PHONY: setup-windows setup-win install-win
 setup-windows setup-win install-win:
-	@echo "error: $@ is for Windows; this is $(HOST_OS). Use: make setup"; exit 2
+	$(error $@ is for Windows; this is $(HOST_OS). Use: make setup)
 endif

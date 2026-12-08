@@ -7,7 +7,8 @@
 # Needs: JDK 21 with jpackage, Maven, WiX Toolset 3.x on PATH (verify it matches the JDK in use).
 param([switch]$Release)
 $ErrorActionPreference = 'Stop'
-if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw "Windows x64 is the only declared target (found $env:PROCESSOR_ARCHITECTURE)." }
+. (Join-Path $PSScriptRoot 'windows\common.ps1')
+Assert-X64
 Set-Location (Join-Path $PSScriptRoot '..')
 java scripts\Package.java
 $image = Get-ChildItem dist -Directory | Where-Object { $_.Name -like 'keyring-agent-*-windows-*' } | Sort-Object LastWriteTime | Select-Object -Last 1

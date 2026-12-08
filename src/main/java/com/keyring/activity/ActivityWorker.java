@@ -181,101 +181,135 @@ public final class ActivityWorker implements AutoCloseable {
         }
     }
 
-    /** One step. Package-visible so tests drive it with a fake clock. */
+    /** What one step decided under the lock, before the slow reads: the engine, session and sources it will measure with. */
+    private record Plan(ActivityEngine engine, String session, IdleSource source, AppSource appSource,
+                        boolean idleOn, boolean appsOn, boolean domainsOn) {}
+
+    /**
+     * One step. Package-visible so tests drive it with a fake clock.
+     *
+     * <p>The native reads (which can stall, for example a cold PowerShell start) run with NO lock held, so a clock-out, break or consent
+     * change completes without waiting for them. The result is applied only if the engine and session it was read for are still current;
+     * a read that began before a boundary is discarded, never applied afterwards.
+     */
     void cycle() {
+        Plan plan;
         lock.lock();
         try {
-            flush();
-            long wall = wallMs.getAsLong();
-            boolean idleOn = idleSettings.allowed();
-            boolean appsOn = appSettings.allowed();
-            boolean domainsOn = appsOn && domainSettings != null && domainSettings.allowed();
-            Session s = readSession();
-            String stop = stopReason(idleOn, appsOn, s);
-            boolean reconfigured = engine != null && (engineIdleOn != idleOn || engineAppsOn != appsOn
-                    || engineDomainsOn != domainsOn);
-            if (engine != null && (stop != null || reconfigured || !engineSession.equals(s.sessionId()))) {
-                closeInterval(endBound(s, wall), stop != null ? stop : reconfigured ? "monitoring settings changed"
-                        : "session changed");
-            }
-            if (stop != null) {
-                state = (idleOn || appsOn) ? State.WAITING : State.DISABLED;
-                reason = stop;
-                lastClass = null;
-                lastApp = null;
-                lastDomain = null;
-                if (tracker != null) {
-                    tracker.clear(); // nothing a browser said outside a measured interval is kept
-                }
-                return;
-            }
-            if (engine == null) {
-                source = idleOn ? sourceFactory.get() : null;
-                appSource = appsOn ? appFactory.get() : null;
-                sourceName = source == null ? "off" : source.name();
-                appSourceName = appSource == null ? "off" : appSource.name();
-                engineIdleOn = idleOn;
-                engineAppsOn = appsOn;
-                engineDomainsOn = domainsOn;
-                engine = new ActivityEngine(s.sessionId(), wall, WINDOW_MS, thresholdMs, sampleMs, sourceName,
-                        appSourceName, idleOn, appsOn, domainsOn);
-                engineSession = s.sessionId();
-            }
-            IdleSource.Reading r = source == null ? null : source.read();
-            AppSource.Reading ar = appSource == null ? null : appSource.read();
-            ActivityEngine.Domain dom = ActivityEngine.Domain.NOT_APPLICABLE;
-            if (ar != null && ar.state() == IdleSource.State.OK) {
-                String rawApp = ar.appId(); // used only here, to decide whether the foreground is a browser
-                if (domainsOn && browsers.contains(rawApp)) {
-                    DomainTracker.Reading dr = tracker.read();
-                    dom = dr.state() == DomainTracker.Reading.State.FRESH && dr.domain() != null
-                            ? ActivityEngine.Domain.of(AppSources.apply(dr.domain(), domainMode, approvedDomains))
-                            : ActivityEngine.Domain.UNAVAILABLE;
-                }
-                ar = AppSource.Reading.ok(AppSources.apply(rawApp, appMode, approvedApps));
-            }
-            // The session may have changed while the sources were read: such readings are discarded.
-            if (stopReason(idleSettings.allowed(), appSettings.allowed(), readSession()) != null) {
-                return;
-            }
-            if (r != null) {
-                sourceState = r.state().name().toLowerCase();
-                sourceDetail = r.detail();
-                lastClass = r.state() != IdleSource.State.OK ? "unknown" : r.idleMs() >= thresholdMs ? "idle" : "below-threshold";
-            } else {
-                lastClass = null;
-            }
-            if (ar != null) {
-                appSourceState = ar.state().name().toLowerCase();
-                appSourceDetail = ar.detail();
-                lastApp = ar.state() == IdleSource.State.OK ? ar.appId() : "unknown";
-            } else {
-                lastApp = null;
-            }
-            lastDomain = !domainsOn ? null : !dom.applicable() ? "not a browser" : dom.id() == null ? "unavailable" : dom.id();
-            engine.sample(wallMs.getAsLong(), nanos.getAsLong() / 1_000_000L, r, ar, dom);
-            enqueue(engine.finalizeEnded(wallMs.getAsLong()));
-            boolean allOk = (r == null || r.state() == IdleSource.State.OK)
-                    && (ar == null || ar.state() == IdleSource.State.OK);
-            if (storageProblem != null) {
-                state = State.DEGRADED;
-                reason = storageProblem;
-                error = storageProblem;
-            } else if (allOk) {
-                state = State.RUNNING;
-                reason = "sampling";
-                error = null;
-            } else {
-                state = State.DEGRADED;
-                reason = (r != null && r.state() != IdleSource.State.OK ? "idle-time source " + sourceState
-                        + (r.detail() == null ? "" : ": " + r.detail()) : "")
-                        + (ar != null && ar.state() != IdleSource.State.OK ? (r != null && r.state() != IdleSource.State.OK
-                        ? "; " : "") + "application source " + appSourceState
-                        + (ar.detail() == null ? "" : ": " + ar.detail()) : "");
-                error = null;
-            }
+            plan = prepare();
         } finally {
             lock.unlock();
+        }
+        if (plan == null) {
+            return;
+        }
+        IdleSource.Reading r = plan.source() == null ? null : plan.source().read();
+        AppSource.Reading ar = plan.appSource() == null ? null : plan.appSource().read();
+        lock.lock();
+        try {
+            apply(plan, r, ar);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    /** Under the lock: settle the state and engine for this step. Null when nothing is to be measured now. */
+    private Plan prepare() {
+        flush();
+        long wall = wallMs.getAsLong();
+        boolean idleOn = idleSettings.allowed();
+        boolean appsOn = appSettings.allowed();
+        boolean domainsOn = appsOn && domainSettings != null && domainSettings.allowed();
+        Session s = readSession();
+        String stop = stopReason(idleOn, appsOn, s);
+        boolean reconfigured = engine != null && (engineIdleOn != idleOn || engineAppsOn != appsOn
+                || engineDomainsOn != domainsOn);
+        if (engine != null && (stop != null || reconfigured || !engineSession.equals(s.sessionId()))) {
+            closeInterval(endBound(s, wall), stop != null ? stop : reconfigured ? "monitoring settings changed"
+                    : "session changed");
+        }
+        if (stop != null) {
+            state = (idleOn || appsOn) ? State.WAITING : State.DISABLED;
+            reason = stop;
+            lastClass = null;
+            lastApp = null;
+            lastDomain = null;
+            if (tracker != null) {
+                tracker.clear(); // nothing a browser said outside a measured interval is kept
+            }
+            return null;
+        }
+        if (engine == null) {
+            source = idleOn ? sourceFactory.get() : null;
+            appSource = appsOn ? appFactory.get() : null;
+            sourceName = source == null ? "off" : source.name();
+            appSourceName = appSource == null ? "off" : appSource.name();
+            engineIdleOn = idleOn;
+            engineAppsOn = appsOn;
+            engineDomainsOn = domainsOn;
+            engine = new ActivityEngine(s.sessionId(), wall, WINDOW_MS, thresholdMs, sampleMs, sourceName,
+                    appSourceName, idleOn, appsOn, domainsOn);
+            engineSession = s.sessionId();
+        }
+        return new Plan(engine, engineSession, source, appSource, idleOn, appsOn, domainsOn);
+    }
+
+    /** Under the lock, after the reads: apply them only if they still belong to the current engine and session. */
+    private void apply(Plan plan, IdleSource.Reading r, AppSource.Reading ar) {
+        if (engine != plan.engine() || engine == null || !plan.session().equals(engineSession)) {
+            return; // a clock-out, break, session change or consent change closed that interval while the read was running
+        }
+        boolean domainsOn = plan.domainsOn();
+        ActivityEngine.Domain dom = ActivityEngine.Domain.NOT_APPLICABLE;
+        if (ar != null && ar.state() == IdleSource.State.OK) {
+            String rawApp = ar.appId(); // used only here, to decide whether the foreground is a browser
+            if (domainsOn && browsers.contains(rawApp)) {
+                DomainTracker.Reading dr = tracker.read();
+                dom = dr.state() == DomainTracker.Reading.State.FRESH && dr.domain() != null
+                        ? ActivityEngine.Domain.of(AppSources.apply(dr.domain(), domainMode, approvedDomains))
+                        : ActivityEngine.Domain.UNAVAILABLE;
+            }
+            ar = AppSource.Reading.ok(AppSources.apply(rawApp, appMode, approvedApps));
+        }
+        // The session or the consent may have changed while the sources were read: such readings are discarded.
+        if (stopReason(idleSettings.allowed(), appSettings.allowed(), readSession()) != null) {
+            return;
+        }
+        if (r != null) {
+            sourceState = r.state().name().toLowerCase();
+            sourceDetail = r.detail();
+            lastClass = r.state() != IdleSource.State.OK ? "unknown" : r.idleMs() >= thresholdMs ? "idle" : "below-threshold";
+        } else {
+            lastClass = null;
+        }
+        if (ar != null) {
+            appSourceState = ar.state().name().toLowerCase();
+            appSourceDetail = ar.detail();
+            lastApp = ar.state() == IdleSource.State.OK ? ar.appId() : "unknown";
+        } else {
+            lastApp = null;
+        }
+        lastDomain = !domainsOn ? null : !dom.applicable() ? "not a browser" : dom.id() == null ? "unavailable" : dom.id();
+        engine.sample(wallMs.getAsLong(), nanos.getAsLong() / 1_000_000L, r, ar, dom);
+        enqueue(engine.finalizeEnded(wallMs.getAsLong()));
+        boolean allOk = (r == null || r.state() == IdleSource.State.OK)
+                && (ar == null || ar.state() == IdleSource.State.OK);
+        if (storageProblem != null) {
+            state = State.DEGRADED;
+            reason = storageProblem;
+            error = storageProblem;
+        } else if (allOk) {
+            state = State.RUNNING;
+            reason = "sampling";
+            error = null;
+        } else {
+            state = State.DEGRADED;
+            reason = (r != null && r.state() != IdleSource.State.OK ? "idle-time source " + sourceState
+                    + (r.detail() == null ? "" : ": " + r.detail()) : "")
+                    + (ar != null && ar.state() != IdleSource.State.OK ? (r != null && r.state() != IdleSource.State.OK
+                    ? "; " : "") + "application source " + appSourceState
+                    + (ar.detail() == null ? "" : ": " + ar.detail()) : "");
+            error = null;
         }
     }
 

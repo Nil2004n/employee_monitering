@@ -410,18 +410,41 @@ public final class EvidenceStore implements com.keyring.analysis.AnalysisStore, 
         return shotsIn(sessionId, false);
     }
 
+    /**
+     * The local image can never be read again: the file is gone, or the sealed record is structurally damaged or fails authentication. A locked file, an
+     * unavailable key store or any other I/O error is NOT this: those stay plain IOExceptions and the upload is retried.
+     */
+    public static final class UnrecoverableShotException extends IOException {
+        private static final long serialVersionUID = 1L;
+
+        UnrecoverableShotException(String message, Throwable cause) {
+            super(message, cause);
+        }
+    }
+
+    /** The shot has reached a final state: uploaded, or recorded as unrecoverable. Neither is retried. */
+    public static boolean isFinished(Shot s) {
+        return "done".equals(s.uploadState()) || UNRECOVERABLE.equals(s.uploadState());
+    }
+
+    public static final String UNRECOVERABLE = "unrecoverable";
+
     /** The original image bytes (decrypted). */
     public synchronized byte[] readShotBytes(String sessionId, String shotId) throws IOException {
         Path jpg = shotsDir.resolve(sessionId).resolve(shotId + ".jpg");
         if (!Files.isRegularFile(jpg)) {
-            throw new IOException("local image missing for shot " + shotId);
+            throw new UnrecoverableShotException("local image missing", null);
         }
         byte[] stored = Files.readAllBytes(jpg);
         if (!DataProtector.isSealed(stored)) {
             return stored;
         }
         requireProtector();
-        return protector.open(stored, imageContext(sessionId, shotId));
+        try {
+            return protector.open(stored, imageContext(sessionId, shotId));
+        } catch (com.keyring.secure.DamagedRecordException damaged) {
+            throw new UnrecoverableShotException("local image damaged", damaged);
+        }
     }
 
     public synchronized void markShot(String sessionId, String shotId, String state, String error)
@@ -596,7 +619,7 @@ public final class EvidenceStore implements com.keyring.analysis.AnalysisStore, 
         List<Shot> out = new ArrayList<>();
         readShots(sessionId, out);
         if (pendingOnly) {
-            out.removeIf(s -> "done".equals(s.uploadState()));
+            out.removeIf(EvidenceStore::isFinished);
         }
         return out;
     }

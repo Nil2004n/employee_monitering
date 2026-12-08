@@ -51,6 +51,21 @@ public final class AgentLauncher {
     }
 
     /**
+     * The profile is protected first, then the log is rotated and protected, and only then may the agent's output be redirected into it.
+     * If the protection cannot be established this throws and no log is opened (the agent is not started with an unprotected log).
+     */
+    static Path prepareLog(Path home) throws IOException {
+        com.keyring.platform.ProfileAccess.secureDirectory(home);
+        Path log = home.resolve("agent.log");
+        if (Files.isRegularFile(log) && Files.size(log) > 1_000_000) {
+            Files.move(log, home.resolve("agent.log.1"),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        }
+        com.keyring.platform.ProfileAccess.secureFile(log);
+        return log;
+    }
+
+    /**
      * Starts the agent detached from this terminal/window and waits until it
      * answers. Output goes to {@code agent.log} in the profile directory.
      */
@@ -59,12 +74,7 @@ public final class AgentLauncher {
         if (client.isRunning()) {
             return;
         }
-        Files.createDirectories(home);
-        Path log = home.resolve("agent.log");
-        if (Files.isRegularFile(log) && Files.size(log) > 1_000_000) {
-            Files.move(log, home.resolve("agent.log.1"),
-                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        }
+        Path log = prepareLog(home);
         List<String> cmd = new ArrayList<>(agentCommand());
         if (Files.isExecutable(Paths.get("/usr/bin/setsid"))) {
             cmd.add(0, "/usr/bin/setsid"); // survive the launching terminal

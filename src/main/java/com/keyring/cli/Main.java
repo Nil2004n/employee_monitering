@@ -851,7 +851,7 @@ public final class Main {
             }
             for (String sid : sessions) {
                 List<EvidenceStore.Shot> all = evidence.allShots(sid);
-                long pending = all.stream().filter(s -> !"done".equals(s.uploadState())).count();
+                long pending = all.stream().filter(s -> !EvidenceStore.isFinished(s)).count();
                 System.out.println("session " + sid + ": "
                         + evidence.sampleCount(sid) + " samples, "
                         + pending + "/" + all.size() + " shots pending"

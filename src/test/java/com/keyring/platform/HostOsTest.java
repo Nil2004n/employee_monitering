@@ -47,4 +47,22 @@ class HostOsTest {
         assertDoesNotThrow(() -> intelMac.requireDeclared(Map.of(HostOs.ALLOW_UNSUPPORTED_ENV, "1")));
         assertDoesNotThrow(() -> HostOs.Host.of("Linux", "amd64").requireDeclared(Map.of()));
     }
+
+    @Test
+    void windowsChecksTheArchitectureOfTheOperatingSystemNotJustTheRuntime() {
+        HostOs.Host x64Jvm = HostOs.Host.of("Windows 11", "amd64");
+        assertNull(x64Jvm.unsupportedReason(Map.of("PROCESSOR_ARCHITECTURE", "AMD64")), "native x64");
+        assertNull(x64Jvm.unsupportedReason(Map.of("PROCESSOR_ARCHITECTURE", "x86", "PROCESSOR_ARCHITEW6432", "AMD64")),
+                "a 32-bit launcher on x64 Windows: WOW64 variable wins");
+        assertNotNull(x64Jvm.unsupportedReason(Map.of("PROCESSOR_ARCHITECTURE", "AMD64", "PROCESSOR_ARCHITEW6432", "ARM64")),
+                "an x64 process emulated on ARM64 Windows is not accepted");
+        assertNotNull(x64Jvm.unsupportedReason(Map.of("PROCESSOR_ARCHITECTURE", "ARM64")), "ARM64");
+        assertNotNull(x64Jvm.unsupportedReason(Map.of("PROCESSOR_ARCHITECTURE", "x86")), "actual x86");
+        assertNotNull(x64Jvm.unsupportedReason(Map.of()), "missing: never assumed to be x64");
+        assertNotNull(x64Jvm.unsupportedReason(Map.of("PROCESSOR_ARCHITECTURE", "sparc")), "unexpected value");
+        assertNotNull(HostOs.Host.of("Windows 11", "x86").unsupportedReason(Map.of("PROCESSOR_ARCHITECTURE", "AMD64")), "a 32-bit runtime is a separate runtime check");
+        assertNull(HostOs.Host.of("Linux", "amd64").unsupportedReason(Map.of()), "Linux does not read the Windows variables");
+        assertThrows(HostOs.UnsupportedPlatformException.class,
+                () -> x64Jvm.requireDeclared(Map.of("PROCESSOR_ARCHITECTURE", "AMD64", "PROCESSOR_ARCHITEW6432", "ARM64")));
+    }
 }

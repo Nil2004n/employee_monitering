@@ -19,7 +19,13 @@ public final class AgentSocket {
     private AgentSocket() {}
 
     public static Path path(Path home) throws IOException {
-        return path(home, runtimeDir(System.getenv(), com.keyring.platform.HostOs.current()));
+        // The fallback folder is prepared only if the normal path does not fit: a lookup (keyring status) has no side effect otherwise.
+        return pathWithFallback(home, () -> runtimeDir(System.getenv(), com.keyring.platform.HostOs.current()));
+    }
+
+    /** Supplies the fallback directory on demand; may create and secure it. */
+    interface RuntimeDirSupplier {
+        String get() throws IOException;
     }
 
     /**
@@ -41,12 +47,24 @@ public final class AgentSocket {
     }
 
     static Path path(Path home, String runtimeDir) throws IOException {
+        return pathWithFallback(home, () -> runtimeDir);
+    }
+
+    static Path pathWithFallback(Path home, RuntimeDirSupplier fallback) throws IOException {
         Path normal = home.toAbsolutePath().normalize().resolve("agent.sock");
         if (fits(normal)) {
             return normal;
         }
         // Long profile path: use the per-user runtime directory (0700, owned by
         // the user). A world-writable temp dir is deliberately not a fallback.
+        String runtimeDir;
+        try {
+            runtimeDir = fallback.get();
+        } catch (IOException e) {
+            throw new IOException("profile path is too long for a local socket (" + normal
+                    + ") and the private fallback folder could not be prepared or secured (" + e.getMessage()
+                    + "); set KEYRING_HOME to a shorter directory", e);
+        }
         if (runtimeDir != null && !runtimeDir.isBlank() && Files.isDirectory(Path.of(runtimeDir))) {
             Path alternative = Path.of(runtimeDir, "keyring-" + shortHash(normal.toString()) + ".sock");
             if (fits(alternative)) {

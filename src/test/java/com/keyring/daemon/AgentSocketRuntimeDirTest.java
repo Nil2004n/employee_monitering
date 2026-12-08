@@ -28,4 +28,25 @@ class AgentSocketRuntimeDirTest {
         assertTrue(sock.startsWith(run));
         assertThrows(java.io.IOException.class, () -> AgentSocket.path(longHome, null));
     }
+
+    @Test
+    void aShortNormalPathNeverPreparesTheFallback(@TempDir Path tmp) throws Exception {
+        java.util.concurrent.atomic.AtomicInteger asked = new java.util.concurrent.atomic.AtomicInteger();
+        Path shortHome = Files.createDirectories(tmp.resolve("h"));
+        Path sock = AgentSocket.pathWithFallback(shortHome, () -> { asked.incrementAndGet(); throw new java.io.IOException("inaccessible fallback"); });
+        assertEquals(shortHome.toAbsolutePath().normalize().resolve("agent.sock"), sock);
+        assertEquals(0, asked.get(), "a lookup with a short path creates and secures nothing");
+    }
+
+    @Test
+    void aLongPathNeedsTheFallbackAndSaysClearlyWhenItCannotBeSecured(@TempDir Path tmp) throws Exception {
+        Path longHome = Files.createDirectories(tmp.resolve("y".repeat(120)));
+        java.io.IOException e = assertThrows(java.io.IOException.class,
+                () -> AgentSocket.pathWithFallback(longHome, () -> { throw new java.io.IOException("access denied"); }));
+        assertTrue(e.getMessage().contains("fallback folder could not be prepared or secured"), e.getMessage());
+        assertTrue(e.getMessage().contains("access denied"));
+        assertTrue(e.getMessage().contains("KEYRING_HOME"));
+        Path run = Files.createDirectories(tmp.resolve("r"));
+        assertTrue(AgentSocket.pathWithFallback(longHome, () -> run.toString()).startsWith(run), "a usable fallback is used");
+    }
 }

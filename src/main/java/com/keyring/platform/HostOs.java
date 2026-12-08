@@ -77,9 +77,31 @@ public enum HostOs {
             };
         }
 
+        /**
+         * Like {@link #unsupportedReason()}, and on Windows also checks the architecture of the OPERATING SYSTEM, not just of this runtime:
+         * an x64 runtime running under emulation on an ARM64 Windows reports amd64 from the JVM. {@code PROCESSOR_ARCHITEW6432}, when present,
+         * is the native architecture; otherwise {@code PROCESSOR_ARCHITECTURE}. An unreadable or unknown value is refused, never assumed to be x64.
+         */
+        public String unsupportedReason(Map<String, String> env) {
+            String base = unsupportedReason();
+            if (base != null || os != WINDOWS) {
+                return base;
+            }
+            String w = env.get("PROCESSOR_ARCHITEW6432");
+            String nativeArch = normalizeArch(w != null && !w.isBlank() ? w : env.get("PROCESSOR_ARCHITECTURE"));
+            if (nativeArch.equals("unknown")) {
+                return "the architecture of this Windows could not be determined (Windows 11 x64 only)";
+            }
+            if (!nativeArch.equals("x86_64")) {
+                return "Windows on " + nativeArch + " is not a supported target (Windows 11 x64 only; an x64 runtime emulated on another "
+                        + "architecture does not count)";
+            }
+            return null;
+        }
+
         /** Refuses to continue on an undeclared combination unless the developer override is set. */
         public void requireDeclared(Map<String, String> env) {
-            String reason = unsupportedReason();
+            String reason = unsupportedReason(env);
             if (reason != null && !"1".equals(env.get(ALLOW_UNSUPPORTED_ENV))) {
                 throw new UnsupportedPlatformException(reason + ". Set " + ALLOW_UNSUPPORTED_ENV
                         + "=1 only for development.");

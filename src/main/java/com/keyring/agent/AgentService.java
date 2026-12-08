@@ -182,12 +182,12 @@ public final class AgentService {
                         throw new IllegalStateException(
                                 "cannot start break while " + describe(s));
                     }
+                    long at = notBefore(s, System.currentTimeMillis()); // one instant for the state and its event
                     Session nb = new Session(s.sessionId(), s.workspaceCode(),
                             s.employeeId(), s.clockInEpochMilli(), null,
-                            SessionState.ON_BREAK, r,
-                            notBefore(s, System.currentTimeMillis()),
+                            SessionState.ON_BREAK, r, at,
                             withEvent(s, new SessionEvent(UUID.randomUUID().toString(),
-                                    "BREAK_START", notBefore(s, System.currentTimeMillis()), r)));
+                                    "BREAK_START", at, r)));
                     try {
                         store.save(nb);
                     } catch (IOException e) {

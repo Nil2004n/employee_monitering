@@ -19,7 +19,7 @@ npm run test:unit             # the checks that need nothing outside this folder
 
 | File | Purpose |
 |---|---|
-| `index.html`, `app.js`, `api.js`, `style.css` | the app. All user text is inserted as text (never markup); the access token lives in memory only. `index.html` holds a CSP **placeholder**, never a hard-coded policy |
+| `index.html`, `app.js`, `api.js`, `style.css` | the app. All user text is inserted as text (never markup). The sign-in (access token, refresh token, expiry and user) is kept in the tab's `sessionStorage` (`api.js`): a reload keeps you signed in, closing the tab ends the session, and another tab starts signed out. `sessionStorage` is readable by any script that runs on this page's origin, so it does not protect the tokens from such a script; what limits that risk is the Content-Security-Policy (`script-src 'self'`, text-only rendering), not the storage. Only the page to return to after signing in or signing up (an invitation link) is kept in memory only. `index.html` holds a CSP **placeholder**, never a hard-coded policy |
 | `dev/render.py` | the single source of the Content-Security-Policy and of the two build configurations (`demo`, `hosted-test`); writes the same policy into the meta tag and the header file; generates `config.js` |
 | `dev/serve_static.py` | serves a built directory on 127.0.0.1 with the CSP **HTTP header**; static only, no API, no network |
 | `../supabase/migrations/20261204000000_workspace_hub.sql` | **prepared, not applied**: role on memberships, helper functions, `announcements`, the `hub_*` functions |
