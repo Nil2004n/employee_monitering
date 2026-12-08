@@ -45,9 +45,10 @@ jobs:
     runs-on: windows-latest
     continue-on-error: true
     timeout-minutes: 45
-    env:
-      KEYRING_HOME: ${{ runner.temp }}\keyring-ci
     steps:
+      - name: Use a throwaway profile folder (the runner context is not allowed in job-level env)
+        shell: pwsh
+        run: '"KEYRING_HOME=$env:RUNNER_TEMP\keyring-ci" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8'
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '21', cache: maven }
