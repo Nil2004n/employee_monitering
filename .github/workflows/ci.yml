@@ -136,8 +136,12 @@ jobs:
         name: make setup-win (primary check - build, validate, user PATH, owner-only profile, settings, starter policy)
         if: ${{ !cancelled() }}
         run: |
-          make setup-win
-          if ($LASTEXITCODE -ne 0) { throw "make setup-win failed (exit $LASTEXITCODE)" }
+          . scripts/windows/ci-helpers.ps1
+          $r = Invoke-Capture { make setup-win }
+          Assert-Success $r 'make setup-win' 'The window is:'
+          # setup must say whether THIS terminal already finds the commands, and what to do if not
+          Assert-That ($r.Output -match 'This terminal already finds|This terminal does NOT see') 'setup did not say whether the terminal sees the new PATH entry'
+          Assert-That ($r.Output -match 'keyring-ui\.exe') 'setup did not print the full path of the window'
       - id: discover
         name: The package exists and KEYRING_EXE resolves to it
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}

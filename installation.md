@@ -122,14 +122,14 @@ cd keyring
 make install-win       # JDK 21 (Temurin), Maven and Firefox if missing; may show one administrator prompt for the JDK; changes nothing in your user environment
 make setup-win         # builds dist\keyring-agent-<version>-windows-x86_64\, adds keyring and keyring-ui to your USER PATH (one entry, no duplicates), creates %USERPROFILE%\.keyring-agent locked to your account
 ```
-Keep the clone under your user profile, not `Program Files`. Open a **new terminal** after `make setup-win`. If an agent from this package is running, setup refuses and says so: run `make stop`, close `keyring-ui`, and run it again; a failed build leaves the previous package usable.
+Keep the clone under your user profile, not `Program Files`. Open a **new terminal** after `make setup-win`; closing only a tab is not always enough, because a new tab in an already-running Windows Terminal or VS Code inherits the old environment, so close every terminal window (or sign out and in) if `keyring` or `keyring-ui` says "not recognized". `make ui` starts the window by its full path and works either way; setup prints that path and tells you whether the current terminal already sees the commands. If an agent from this package is running, setup refuses and says so: run `make stop`, close `keyring-ui`, and run it again; a failed build leaves the previous package usable.
 
 ### Sign in and work
 ```
 make login you@example.com        # prompts for your password
 make start                        # starts the background agent
 make status
-keyring-ui                        # opens the window
+make ui                           # opens the window (also: keyring-ui, once your terminal sees the new PATH)
 make clock-in WS=<workspace code> # also: make break MSG="reason", make resume, make clock-out
 ```
 

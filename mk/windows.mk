@@ -41,7 +41,7 @@ $(word 2,$(MAKECMDGOALS)): ;
 endif
 endif
 
-login clock-in break:
+login clock-in break ui:
 	$(PS) $@
 
 logout resume clock-out recover upload:

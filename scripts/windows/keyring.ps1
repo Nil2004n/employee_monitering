@@ -144,7 +144,17 @@ switch ($Action) {
     # The settings just written must load: a name the loader rejects would make every keyring command fail with a config error.
     $check = & $exe help 2>&1 | Out-String
     if ($LASTEXITCODE -ne 0) { throw "the settings written to $config are not accepted (keyring help exited with $LASTEXITCODE): $check" }
-    Write-Host 'Done. Open a NEW terminal, then:  make login you@example.com   ->   keyring-ui   (or: make start, make clock-in WS=<workspace code>)'
+    $uiExe = Join-Path $dir 'keyring-ui.exe'
+    Write-Host 'Done.'
+    Write-Host 'Next:  make login you@example.com   ->   make ui   (or: make start, make clock-in WS=<workspace code>)'
+    Write-Host "The window is:  $uiExe"
+    if (Get-Command keyring-ui -ErrorAction SilentlyContinue) {
+      Write-Host 'This terminal already finds the commands: keyring, keyring-ui.'
+    } else {
+      Write-Host 'This terminal does NOT see the new PATH entry yet, so "keyring" and "keyring-ui" will say "not recognized" here.'
+      Write-Host 'Close EVERY terminal window (Windows Terminal and VS Code terminals too) and open a new PowerShell, or sign out and in.'
+      Write-Host 'Until then: make ui, or run the full path above.'
+    }
     Write-Host 'Optional collectors are OFF and unverified on Windows. To try them: make windows-collectors-on, restart the agent, then: keyring apps|activity|screenshots|domains on (each asks for your consent).'
     Write-Host 'Browser domains: make browser (registers the host), then load the extension once (printed by make browser).'
   }
@@ -179,12 +189,20 @@ switch ($Action) {
     Write-Host '  make install-win  install JDK 21, Maven, Firefox if missing (changes nothing in your user environment)'
     Write-Host '  make setup-win    build the package, add the keyring command for your user, create the settings file (same as make setup)'
     Write-Host '  make start | stop | status'
+    Write-Host '  make ui           open the window (works even before your terminal sees the new PATH)'
     Write-Host '  make login you@example.com'
     Write-Host '  make clock-in WS=workspace-code | break MSG="reason" | resume | clock-out'
     Write-Host '  make upload | recover | test'
     Write-Host '  make browser      register the browser host (Chrome, Edge, Firefox) and print the one step each browser needs'
     Write-Host '  make windows-collectors-on | windows-collectors-off   allow or disallow the UNVERIFIED Windows collectors (off by default)'
     Write-Host '  make consents     review and accept apps, domains, screenshots one by one'
+  }
+  'ui' {
+    $img = Find-Image
+    $ui = if ($img) { Join-Path $img.FullName 'keyring\keyring-ui.exe' }
+    if (-not $ui -or -not (Test-Path $ui)) { throw 'the window is not built yet: run "make setup-win"' }
+    Start-Process -FilePath $ui
+    Write-Host "started $ui"
   }
   'login'    { $e = $env:EMAIL; if ($e) { & (Keyring-Exe) login $e } else { & (Keyring-Exe) login }; exit $LASTEXITCODE }
   'clock-in' { if (-not $env:WS) { Write-Host 'usage: make clock-in WS=<workspace code>'; exit 2 }; & (Keyring-Exe) clock-in --workspace $env:WS; exit $LASTEXITCODE }
