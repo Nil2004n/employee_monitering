@@ -61,22 +61,27 @@ jobs:
             if ($errs) { $errs | ForEach-Object { Write-Error "${f}: $($_.Message)" }; exit 1 }
           }
       - name: Unit tests (includes the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)
+        if: ${{ !cancelled() }}
         run: mvn -B -ntp test
       - name: Install GNU make (the entry point a Windows user runs)
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           choco install make -y --no-progress
           "C:\ProgramData\chocolatey\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
       - name: make help and the OS dispatch
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           make help
           make setup-linux 2>&1 | Out-String | Write-Host; if ($LASTEXITCODE -eq 0) { throw 'setup-linux must refuse on Windows' }
           exit 0
       - name: make setup-win (build the package, user PATH, owner-only profile, settings, starter policy)
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: make setup-win
       - name: Verify what setup-win did
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           $img = Get-ChildItem dist -Directory -Filter 'keyring-agent-*-windows-*' | Select-Object -First 1
@@ -95,6 +100,7 @@ jobs:
           $helpOut | Select-Object -First 3
           "KEYRING_EXE=$(Join-Path $dir 'keyring.exe')" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: The agent starts, answers status and stops (installed-style launch from the built image)
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           & $env:KEYRING_EXE agent start
@@ -106,6 +112,7 @@ jobs:
           if ($st -ne 0) { throw "status exited with $st" }
           exit 0
       - name: Collectors stay refused by default (no consent recorded)
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           $out = & $env:KEYRING_EXE apps on 2>&1 | Out-String
@@ -115,6 +122,7 @@ jobs:
           if (Test-Path (Join-Path $env:KEYRING_HOME 'apps.json')) { throw 'a consent file was written' }
           exit 0
       - name: The experimental switch (make windows-collectors-on/off) lifts the refusal and still needs consent
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           make windows-collectors-on
@@ -129,6 +137,7 @@ jobs:
           if ([Environment]::GetEnvironmentVariable('KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS', 'User')) { throw 'the switch was not cleared' }
           exit 0
       - name: make browser registers the per-user native host (browsers on the runner), then removal
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           make browser
@@ -140,6 +149,7 @@ jobs:
           if ($keys | Where-Object { Test-Path $_ }) { throw 'a key is still registered after uninstall' }
           exit 0
       - name: Local data status
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           & $env:KEYRING_EXE data status

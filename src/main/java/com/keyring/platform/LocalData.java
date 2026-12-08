@@ -34,7 +34,7 @@ public final class LocalData {
     static final Set<String> OWNED_NAMES = Set.of(
             "session.json", "recovery.json", "agent.lock", "daemon.lock", "collector.lock", "upload.lock",
             "key.lock", "agent.sock", "agent.log", "agent.log.1", "auth.enc", "membership.json", "device.json",
-            "uploads.json", "collector.json", "last-failure.json", "keyring.properties", "policy.json",
+            "uploads.json", "collector.json", "collector.properties", "auth.json", "last-failure.json", "keyring.properties", "policy.json",
             "monitoring.json", "activity.json", "apps.json", "domains.json", "screenshots.json", "live.json",
             "live-evidence.json", "live-screenshots.json", "rating.json", "last-rating.json",
             "observations.jsonl", "samples.jsonl", "analysis.jsonl", "analysis-open.json", "activity.jsonl",

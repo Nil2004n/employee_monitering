@@ -73,4 +73,16 @@ class LocalDataTest {
         assertFalse(Files.exists(home.resolve("session.json")));
         assertTrue(notes.stream().anyMatch(n -> n.startsWith("could not remove the profile key")));
     }
+
+    @Test
+    void everyFileNameTheAgentCreatesInItsProfileIsRecognisedAsOwned(@org.junit.jupiter.api.io.TempDir java.nio.file.Path base) throws Exception {
+        java.nio.file.Path home = java.nio.file.Files.createDirectories(base.resolve("p"));
+        // names seen in a real profile (collector.properties was missing from the list once)
+        for (String n : new String[] {"collector.properties", "auth.json", "last-rating.json", "shots-index.jsonl", "agent.sock"}) {
+            java.nio.file.Files.writeString(home.resolve(n), "x");
+        }
+        LocalData.Plan plan = LocalData.plan(home);
+        assertEquals(5, plan.owned().size(), plan.foreign().toString());
+        assertTrue(plan.foreign().isEmpty());
+    }
 }

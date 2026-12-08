@@ -44,13 +44,13 @@ public final class BrowserInstaller {
         String id = null;
         String browser = "chromium";
         Path base = Paths.get(System.getProperty("user.home"));
+        Path manifestDirOverride = null;   // per call: a static field would leak one --manifest-dir into every later call in the same JVM
         for (int i = 2; i + 1 < args.length; i++) {
             if (args[i].equals("--extension-id")) {
                 id = args[i + 1];
             } else if (args[i].equals("--browser")) {
                 browser = args[i + 1];
             } else if (args[i].equals("--manifest-dir")) {
-                base = null;
                 manifestDirOverride = Paths.get(args[i + 1]);
             }
         }
@@ -106,8 +106,6 @@ public final class BrowserInstaller {
                 return 2;
         }
     }
-
-    private static Path manifestDirOverride;
 
     /** Per-user registry keys under which each Windows browser looks up native-messaging hosts (HKCU: no administrator rights). */
     static final Map<String, String> WINDOWS_REGISTRY = new LinkedHashMap<>();
