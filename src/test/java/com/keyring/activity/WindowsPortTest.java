@@ -73,13 +73,13 @@ class WindowsPortTest {
     }
 
     @Test void windowsCollectorsStayRefusedWithoutTheSwitch() {
-        for (String f : List.of("activity", "apps", "domains", "screenshots")) {
+        for (String f : List.of("activity", "apps", "domains", "screenshots", "monitor")) {
             assertNotNull(PlatformCapabilities.refusal(HostOs.WINDOWS, f, Map.of()), f);
             assertNull(PlatformCapabilities.refusal(HostOs.WINDOWS, f,
                     Map.of(PlatformCapabilities.EXPERIMENTAL_ENV, "1")), f);
         }
-        // logs and macOS stay unsupported even with the switch
-        assertNotNull(PlatformCapabilities.refusal(HostOs.WINDOWS, "monitor", Map.of(PlatformCapabilities.EXPERIMENTAL_ENV, "1")));
+        // live evidence stays refused on Windows, and macOS stays unsupported even with the switch
+        assertNotNull(PlatformCapabilities.refusal(HostOs.WINDOWS, "live-evidence", Map.of(PlatformCapabilities.EXPERIMENTAL_ENV, "1")));
         assertNotNull(PlatformCapabilities.refusal(HostOs.MACOS, "apps", Map.of(PlatformCapabilities.EXPERIMENTAL_ENV, "1")));
         assertNull(PlatformCapabilities.refusal(HostOs.LINUX, "apps", Map.of()));
     }

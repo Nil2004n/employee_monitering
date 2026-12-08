@@ -189,7 +189,7 @@ public final class ActivitySettings {
     }
 
     /** Consent is per operating system: a Windows opt-in never counts as a Linux one or the other way round. Empty on Linux (existing consents stay valid). */
-    static String osSuffix() {
+    public static String osSuffix() {
         return com.keyring.platform.HostOs.current() == com.keyring.platform.HostOs.WINDOWS ? "+windows-1" : "";
     }
 

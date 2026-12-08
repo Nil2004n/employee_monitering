@@ -28,10 +28,10 @@ public final class PlatformCapabilities {
 
     /**
      * Windows collectors that are IMPLEMENTED but NOT VERIFIED on a Windows machine. They stay refused unless the person (or a tester)
-     * sets this variable to 1 in the agent's environment. System logs are never offered on Windows.
+     * sets this variable to 1 in the agent's environment. Log monitoring on Windows reads the Event Log (Application, System) and is experimental too. macOS offers none of them.
      */
     public static final String EXPERIMENTAL_ENV = "KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS";
-    static final Set<String> WINDOWS_EXPERIMENTAL = Set.of("activity", "apps", "domains", "screenshots");
+    static final Set<String> WINDOWS_EXPERIMENTAL = Set.of("activity", "apps", "domains", "screenshots", "monitor");
 
     public static String refusal(HostOs os, String feature) {
         return refusal(os, feature, System.getenv());

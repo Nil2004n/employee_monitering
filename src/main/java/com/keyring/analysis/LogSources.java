@@ -28,7 +28,15 @@ public final class LogSources {
         return names -> {
             String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
             if (os.startsWith("windows")) {
-                return List.of(new Unsupported("windows-event-log"));
+                // EXPERIMENTAL (refused unless the experimental switch is on): "user" reads the Windows Application log, "system" the System log.
+                List<LogSource> win = new ArrayList<>();
+                if (names.contains("user")) {
+                    win.add(new WindowsEventLogSource(WindowsEventLogSource.Log.APPLICATION, approvedApps(config)));
+                }
+                if (names.contains("system")) {
+                    win.add(new WindowsEventLogSource(WindowsEventLogSource.Log.SYSTEM, approvedApps(config)));
+                }
+                return win;
             }
             if (os.startsWith("mac")) {
                 return List.of(new Unsupported("macos-unified-log"));

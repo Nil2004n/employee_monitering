@@ -38,10 +38,14 @@ class WindowsStarterConfigTest {
         Files.writeString(props, "supabase.url=https://example.supabase.co\nsupabase.anon.key=sb_publishable_test\nauth.persist-tokens=false\n"
                 + "activity.approved-apps=" + literal(script, "winApps") + "\n"
                 + "activity.approved-domains=" + literal(script, "winDomains") + "\n"
-                + browsers.group(1) + "\n");
+                + browsers.group(1) + "\n"
+                + "logs.approved-apps=" + literal(script, "winApps") + "\n"
+                + "logs.sources=user\n");
         System.setProperty("keyring.config", props.toString());
         SupabaseConfig cfg = assertDoesNotThrow(SupabaseConfig::load, "the Windows starter settings must load");
         assertTrue(cfg.activityApps().contains("chrome"));
         assertTrue(cfg.browsers().contains("msedge"));
+        assertTrue(cfg.approvedApps().contains("chrome"), "logs.approved-apps from the starter");
+        assertTrue(Pattern.compile("logs\\.approved-apps=").matcher(script).find(), "setup writes logs.approved-apps");
     }
 }

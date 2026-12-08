@@ -82,4 +82,9 @@ class WindowsNativeTest {
         assertTrue(p.waitFor(20, TimeUnit.SECONDS));
         return p.exitValue();
     }
+
+    @Test
+    void theRealEventLogIsReadableByWevtutilAndANewErrorEventIsSeenOnceWithNoMessageText() throws Exception {
+        com.keyring.analysis.WindowsEventLogSourceProbe.run();
+    }
 }

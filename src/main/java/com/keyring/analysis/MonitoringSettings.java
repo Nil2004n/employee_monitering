@@ -24,6 +24,11 @@ import java.util.TreeSet;
 public final class MonitoringSettings {
     public static final String DISCLOSURE_VERSION = "log-monitoring/1";
 
+    /** The version the consent is valid for on THIS operating system: a Windows opt-in never counts on Linux or the other way round. Unchanged on Linux. */
+    public static String disclosureVersion() {
+        return DISCLOSURE_VERSION + com.keyring.activity.ActivitySettings.osSuffix();
+    }
+
     public record State(boolean enabled, long enabledAtMs, Set<String> sources, String disclosure) {
         public static State off() {
             return new State(false, 0, Set.of(), null);
@@ -79,27 +84,46 @@ public final class MonitoringSettings {
         m.put("enabled", enabled);
         m.put("enabledAt", at);
         m.put("sources", new TreeSet<>(sources));
-        m.put("disclosure", DISCLOSURE_VERSION);
+        m.put("disclosure", disclosureVersion());
         Durable.write(file, JsonOut.write(m));
         cachedModified = -1;
     }
 
     /** What the employee is shown before enabling. */
     public static String disclosure(Set<String> sources, Set<String> approvedApps) {
+        return disclosure(sources, approvedApps, com.keyring.platform.HostOs.current() == com.keyring.platform.HostOs.WINDOWS);
+    }
+
+    static String disclosure(Set<String> sources, Set<String> approvedApps, boolean windows) {
         StringBuilder sb = new StringBuilder();
         sb.append("Log monitoring reads system logs ONLY while a work session is RUNNING, and analyses them on\n")
                 .append("this computer. It does not read logs from before you enable it, from breaks, or after clock-out.\n\n")
                 .append("Sources: ");
         List<String> names = new java.util.ArrayList<>();
-        if (sources.contains("user")) {
-            names.add("your own user journal");
+        if (windows) {
+            if (sources.contains("user")) {
+                names.add("the Windows Application event log");
+            }
+            if (sources.contains("system")) {
+                names.add("the Windows System event log (only if this account can already read it)");
+            }
+        } else {
+            if (sources.contains("user")) {
+                names.add("your own user journal");
+            }
+            if (sources.contains("system")) {
+                names.add("the system journal (only if this account can already read it)");
+            }
         }
-        if (sources.contains("system")) {
-            names.add("the system journal (only if this account can already read it)");
+        sb.append(names.isEmpty() ? "none configured" : String.join(", ", names)).append(".\n");
+        if (windows) {
+            sb.append("They are read with the built-in wevtutil.exe. The Security log is never read and no administrator rights are used.\n")
+                    .append("Per event only the time, the event id, the provider, the severity and (for crashes) the application file name\n")
+                    .append("are read; the event message text is not kept.\n");
         }
-        sb.append(names.isEmpty() ? "none configured" : String.join(", ", names)).append(".\n")
-                .append("Events looked for: application crashes and restarts, service failures, out-of-memory and\n")
-                .append("resource pressure, network connectivity interruptions, suspend/resume, and error-level entries\n")
+        sb.append("Events looked for: application crashes and restarts, service failures, out-of-memory and\n")
+                .append("resource pressure, ").append(windows ? "" : "network connectivity interruptions, ")
+                .append("suspend/resume, and error-level entries\n")
                 .append("from applications you approved");
         sb.append(approvedApps.isEmpty() ? " (none approved: such entries are only counted).\n"
                 : ": " + String.join(", ", new TreeSet<>(approvedApps)) + ".\n");

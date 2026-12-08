@@ -329,13 +329,13 @@ public final class AgentDaemon implements AutoCloseable {
             case "monitor-disclosure": {
                 Map<String, Object> d = new LinkedHashMap<>();
                 d.put("text", com.keyring.analysis.LogSources.disclosure(ctx.config()));
-                d.put("version", com.keyring.analysis.MonitoringSettings.DISCLOSURE_VERSION);
+                d.put("version", com.keyring.analysis.MonitoringSettings.disclosureVersion());
                 return ok("disclosure", d);
             }
             case "monitor-set": {
                 if (Boolean.TRUE.equals(req.get("enabled"))) {
                     // Consent is only valid for the exact text that was shown.
-                    if (!com.keyring.analysis.MonitoringSettings.DISCLOSURE_VERSION
+                    if (!com.keyring.analysis.MonitoringSettings.disclosureVersion()
                             .equals(Json.str(req, "disclosure"))) {
                         return fail(2, "log monitoring is enabled only after its disclosure is shown "
                                 + "and accepted (keyring monitor on)");

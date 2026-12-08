@@ -352,7 +352,7 @@ public final class Main {
                 if (running) {
                     Map<String, Object> request = new LinkedHashMap<>();
                     request.put("enabled", true);
-                    request.put("disclosure", com.keyring.analysis.MonitoringSettings.DISCLOSURE_VERSION);
+                    request.put("disclosure", com.keyring.analysis.MonitoringSettings.disclosureVersion());
                     return print(client.call("monitor-set", request));
                 }
                 java.util.Set<String> sources = com.keyring.analysis.LogSources.configuredSources(ctx.config());

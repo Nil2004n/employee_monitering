@@ -73,6 +73,8 @@ function Starter-Policy {
   if (-not ($text -match '^activity\.approved-domains=')) { Add-Content $config "activity.approved-domains=$winDomains" }
   if (-not ($text -match '^screenshot\.interval-sec=')) { Add-Content $config 'screenshot.interval-sec=60' }
   if (-not ($text -match '^activity\.browsers=')) { Add-Content $config 'activity.browsers=chrome,msedge,firefox' }
+  if (-not ($text -match '^logs\.approved-apps=')) { Add-Content $config "logs.approved-apps=$winApps" }
+  if (-not ($text -match '^logs\.sources=')) { Add-Content $config 'logs.sources=user' }
 }
 
 switch ($Action) {
