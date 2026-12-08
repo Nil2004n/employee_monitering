@@ -68,8 +68,10 @@ jobs:
           if (-not $img) { throw 'no Windows image was produced' }
           $exe = Join-Path $img.FullName 'keyring\keyring.exe'
           if (-not (Test-Path $exe)) { throw 'keyring.exe missing' }
-          & $exe help | Select-Object -First 3
-          if ($LASTEXITCODE -ne 0) { throw "keyring help exited with $LASTEXITCODE" }
+          $out = & $exe help
+          $code = $LASTEXITCODE
+          $out | Select-Object -First 3
+          if ($code -ne 0) { throw "keyring help exited with $code" }
           if (-not (Get-ChildItem dist -Filter 'keyring-agent-*-windows-*.zip')) { throw 'zip missing' }
       - name: Collectors stay refused by default (no consent recorded)
         shell: pwsh
@@ -78,8 +80,10 @@ jobs:
         run: |
           $img = Get-ChildItem dist -Directory -Filter 'keyring-agent-*-windows-*' | Select-Object -First 1
           $exe = Join-Path $img.FullName 'keyring\keyring.exe'
-          & $exe apps on 2>&1 | Out-String | Write-Host
-          if ($LASTEXITCODE -eq 0) { throw 'apps on must be refused on Windows without the experimental switch' }
+          $out = & $exe apps on 2>&1 | Out-String
+          $code = $LASTEXITCODE
+          Write-Host $out
+          if ($code -eq 0) { throw 'apps on must be refused on Windows without the experimental switch' }
           if (Test-Path (Join-Path $env:KEYRING_HOME 'apps.json')) { throw 'a consent file was written' }
 
   macos-apple-silicon:
