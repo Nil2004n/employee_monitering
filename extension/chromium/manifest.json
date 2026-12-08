@@ -1,10 +1,30 @@
 {
   "manifest_version": 3,
   "name": "KeyRing browser domain reporter",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Reports only the registrable domain of the active tab to the local KeyRing agent while you are clocked in and have enabled it. No URLs, titles or history.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAl8bG28b27uWtVe8YZiwtKh42Ag5b17ky81BXQZkXkXGJtvJIi3Kpq3QzY02VHExYGt2n1Oy2vvcswVosG11NaPTRf6PVF5fvaZOhl6KT3Cc+bxNIUSJJDARHgpUw+5fj5v19zr+6qoqaWGMglLor0Vc+uCslOX2fD6LFg6IRVFXfugfQRho5EAJ3zar7o5hh+GZx3LacpCtUrU1k28uq3p2pNSa2b45/ijDrFy2tONYo4Ptv42Xv074lNyOhTv+4MZvt0rOIRtcYnBpt4hRDh/F+kLLTKIpAInSWGVkIPy+Urz4PxksiVG/F6xgZxNb/5P+sKH/0LZj0WZ2L+eNOzwIDAQAB",
-  "permissions": ["tabs", "nativeMessaging"],
-  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": [
+    "tabs",
+    "nativeMessaging"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "KeyRing browser domain reporter",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "incognito": "not_allowed"
 }

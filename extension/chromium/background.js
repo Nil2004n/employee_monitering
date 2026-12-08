@@ -9,6 +9,9 @@ const HEARTBEAT_MS = 4000;
 let port = null;
 let seq = 0;
 let timer = null;
+// What the popup may show: whether the host answered, and the agent's last acknowledgement (fixed fields only). No page data is kept here.
+let hostError = null;
+let lastAck = null;
 
 function connect() {
   if (port) return port;
@@ -17,9 +20,19 @@ function connect() {
     port.onDisconnect.addListener(() => {
       port = null;
       if (timer) { clearInterval(timer); timer = null; }
-      void chrome.runtime.lastError; // host missing or agent not registered: stay quiet, retry on the next event
+      const err = chrome.runtime.lastError; // host missing or agent not registered: stay quiet, retry on the next event; the popup can say why
+      hostError = err && err.message ? String(err.message).slice(0, 200) : "the host closed the connection";
     });
-    port.onMessage.addListener(() => {}); // acknowledgements carry no data we need
+    port.onMessage.addListener((m) => {
+      hostError = null;
+      lastAck = {
+        ok: !!(m && m.ok === true),
+        accepted: m && typeof m.accepted === "boolean" ? m.accepted : null,
+        error: m && typeof m.error === "string" ? m.error.slice(0, 64) : null,
+        message: m && typeof m.message === "string" ? m.message.slice(0, 160) : null,
+        at: Date.now(),
+      };
+    });
     timer = setInterval(() => { void report(); }, HEARTBEAT_MS);
   } catch {
     port = null;
@@ -62,3 +75,14 @@ chrome.windows.onFocusChanged.addListener(() => { void report(); });
 chrome.runtime.onStartup.addListener(() => { void report(); });
 chrome.runtime.onInstalled.addListener(() => { void report(); });
 void report();
+
+// The toolbar popup asks for the connection state. Only this extension's own pages may ask.
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (sender.id !== chrome.runtime.id || !msg || msg.type !== "popup-status") return false;
+  (async () => {
+    await report();                                           // a fresh answer from the agent
+    await new Promise((r) => setTimeout(r, 400));
+    sendResponse({ host: { error: hostError, connected: !!port }, ack: lastAck });
+  })();
+  return true;                                                // answered asynchronously
+});

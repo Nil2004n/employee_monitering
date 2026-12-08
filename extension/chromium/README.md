@@ -3,6 +3,13 @@
 Optional. Lets the KeyRing agent refine **browser application time** with the **registrable domain** of the active
 tab (for example `example.com`). Off until you enable it; it does nothing outside a running work session.
 
+## The toolbar button (new in 0.2.0)
+The extension adds a **KeyRing key icon** to the browser toolbar (Chrome and Edge: open the puzzle-piece menu and pin it). Click it to see, in plain words:
+whether the extension reaches the KeyRing agent (and, if not, whether the host is not registered or the agent is not running, with the command to fix it), whether domain reporting is **on or off**
+(with the exact commands to turn it on), and what **this tab** would report: only its registrable domain, or why nothing is reported (private window, browser page, file, IP address).
+The popup is text only, makes no network request, stores nothing, and adds **no new permission**. It never shows an address, title or page content.
+Regenerate the icons with `python3 extension/chromium/build-icons.py` (needs Pillow).
+
 ## What it sends, and what it never does
 - Inside the browser, the active tab's address is reduced to its registrable domain with the bundled Public Suffix
   List (`psl-data.js`, ICANN section; version in the file header). Only `{focused, domain, reason}` leaves the extension.

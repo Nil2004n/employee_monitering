@@ -36,6 +36,7 @@ public final class NativeHost {
                 AgentClient.Reply r = client.call(cmd, req);
                 Map<String, Object> m = new LinkedHashMap<>(r.data());
                 m.put("ok", r.ok());
+                m.put("message", r.message());   // the agent's own fixed wording ("accepted", "ignored: ... is off"); shown by the toolbar popup
                 return m;
             } catch (AgentClient.NotRunning e) {
                 Map<String, Object> m = new LinkedHashMap<>();

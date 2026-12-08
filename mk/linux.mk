@@ -102,7 +102,7 @@ browser: ## Register the browser-domain native host for every installed browser 
 	if command -v google-chrome >/dev/null; then found=1; "$(KEYRING)" browser install --extension-id $(EXT_ID) --browser google-chrome; \
 		echo "  Google Chrome: chrome://extensions -> Developer mode -> Load unpacked -> $(EXT_DIR)"; fi; \
 	if command -v firefox >/dev/null || command -v firefox-esr >/dev/null; then found=1; \
-		rm -rf "$(FF_DIR)" && mkdir -p "$(FF_DIR)" && cp $(EXT_DIR)/background.js $(EXT_DIR)/domain.js $(EXT_DIR)/psl-data.js "$(FF_DIR)/" && cp extension/firefox/manifest.json "$(FF_DIR)/manifest.json" && \
+		rm -rf "$(FF_DIR)" && mkdir -p "$(FF_DIR)" && cp $(EXT_DIR)/background.js $(EXT_DIR)/domain.js $(EXT_DIR)/psl-data.js $(EXT_DIR)/status.js $(EXT_DIR)/popup.html $(EXT_DIR)/popup.css $(EXT_DIR)/popup.js "$(FF_DIR)/" && cp -R $(EXT_DIR)/icons "$(FF_DIR)/icons" && cp extension/firefox/manifest.json "$(FF_DIR)/manifest.json" && \
 		"$(KEYRING)" browser install --browser firefox; \
 		echo "  Firefox: about:debugging#/runtime/this-firefox -> Load Temporary Add-on -> $(FF_DIR)/manifest.json   (temporary: repeat after each Firefox restart;"; \
 		echo "           permanent use needs a signed build, or Firefox ESR / Developer Edition with xpinstall.signatures.required=false)"; fi; \

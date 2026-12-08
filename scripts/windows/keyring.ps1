@@ -176,7 +176,8 @@ switch ($Action) {
       $ff = Join-Path $root 'dist\firefox-extension'
       Remove-Item -Recurse -Force $ff -ErrorAction SilentlyContinue
       New-Item -ItemType Directory -Force $ff | Out-Null
-      foreach ($f in 'background.js','domain.js','psl-data.js') { Copy-Item (Join-Path $root "extension\chromium\$f") $ff }
+      foreach ($f in 'background.js','domain.js','psl-data.js','status.js','popup.html','popup.css','popup.js') { Copy-Item (Join-Path $root "extension\chromium\$f") $ff }
+      Copy-Item (Join-Path $root 'extension\chromium\icons') (Join-Path $ff 'icons') -Recurse
       Copy-Item (Join-Path $root 'extension\firefox\manifest.json') (Join-Path $ff 'manifest.json')
       & $exe browser install --browser firefox
       Write-Host "  Firefox: about:debugging#/runtime/this-firefox -> Load Temporary Add-on -> $ff\manifest.json (temporary: repeat after each Firefox restart)"

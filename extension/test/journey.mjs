@@ -59,6 +59,12 @@ else try {
   judge("chromium", msgs, reg, "allowed_origins", readFileSync(path.join(ROOT, "extension/chromium/DEV_EXTENSION_ID.txt"), "utf8").trim());
   const before = readMsgs(out).length; await sleep(9000);
   rec("chromium", "it keeps reporting while the browser runs (heartbeat)", readMsgs(out).length > before ? "PASS" : "FAIL", `${before} -> ${readMsgs(out).length}`);
+  // the toolbar popup renders real status text (opened as a tab so it can be read), and shows no address
+  const extId = readFileSync(path.join(ROOT, "extension/chromium/DEV_EXTENSION_ID.txt"), "utf8").trim();
+  const popup = await newPage(chrome); await popup.send("Page.navigate", { url: `chrome-extension://${extId}/popup.html` }); await sleep(4500);
+  const shown = (await popup.send("Runtime.evaluate", { expression: "document.body.innerText", returnByValue: true })).result.value || "";
+  rec("chromium", "the toolbar popup renders the KeyRing status rows", /KeyRing/.test(shown) && /Domain reporting/.test(shown) && /This tab|Private window/.test(shown) ? "PASS" : "FAIL", shown.replace(/\s+/g, " ").slice(0, 160));
+  rec("chromium", "the popup shows no address, path or query", !/secret-path|token|abc123|127\.0\.0\.1|frag/i.test(shown) ? "PASS" : "FAIL");
   await chrome.close();
   // an extension id that the manifest does not name is refused by the browser: no message
   const nm2 = path.join(T, "other-profile", "NativeMessagingHosts"); mkdirSync(nm2, { recursive: true }); const out2 = path.join(T, "chromium-other.jsonl");
@@ -80,7 +86,8 @@ else try {
   const home = path.join(T, "ffhome"); const nm = path.join(home, ".mozilla/native-messaging-hosts"); mkdirSync(nm, { recursive: true });
   const out = path.join(T, "firefox.jsonl"); const reg = register("firefox", nm, stubHost(out));
   const prof = path.join(T, "ffprofile"); const ext = path.join(prof, "extensions", "keyring-domain@keyring.local"); mkdirSync(ext, { recursive: true });
-  for (const f of ["background.js", "domain.js", "psl-data.js"]) cpSync(path.join(ROOT, "extension/chromium", f), path.join(ext, f));
+  for (const f of ["background.js", "domain.js", "psl-data.js", "status.js", "popup.html", "popup.css", "popup.js"]) cpSync(path.join(ROOT, "extension/chromium", f), path.join(ext, f));
+  cpSync(path.join(ROOT, "extension/chromium/icons"), path.join(ext, "icons"), { recursive: true });
   cpSync(path.join(ROOT, "extension/firefox/manifest.json"), path.join(ext, "manifest.json"));
   writeFileSync(path.join(prof, "user.js"), ['xpinstall.signatures.required=false', 'extensions.autoDisableScopes=0', 'extensions.enabledScopes=15', 'network.proxy.type=1', 'network.proxy.http="127.0.0.1"', 'network.proxy.http_port=9',
     'network.proxy.no_proxies_on="localhost,127.0.0.1"', 'app.update.auto=false', 'datareporting.policy.dataSubmissionEnabled=false', 'browser.shell.checkDefaultBrowser=false'].map((l) => { const [k, ...v] = l.split("="); return `user_pref("${k}", ${v.join("=")});`; }).join("\n"));

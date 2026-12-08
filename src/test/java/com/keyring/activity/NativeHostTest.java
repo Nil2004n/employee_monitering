@@ -86,4 +86,13 @@ class NativeHostTest {
         assertTrue(replies(out.toByteArray()).get(0).contains("agent-not-running"));
         assertEquals(Map.of("ok", false), Map.of("ok", Json.obj(Json.parse(replies(out.toByteArray()).get(0)), "r").get("ok")));
     }
+
+    @Test
+    void whenNoAgentRunsTheReplyNamesThatSoThePopupCanSayIt(@org.junit.jupiter.api.io.TempDir java.nio.file.Path profile) throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        NativeHost.run(new ByteArrayInputStream(frame("{\"v\":1,\"type\":\"state\",\"seq\":1,\"focused\":true,\"domain\":\"example.com\",\"reason\":\"ok\"}")), out, profile);
+        String reply = replies(out.toByteArray()).get(0);
+        assertTrue(reply.contains("\"ok\":false"), reply);
+        assertTrue(reply.contains("agent-not-running"), reply);
+    }
 }
