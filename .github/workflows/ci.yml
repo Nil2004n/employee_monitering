@@ -5,6 +5,7 @@ name: ci
 on:
   push:
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -17,8 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '21', cache: maven }
       - name: Scripts parse
         run: |
@@ -45,8 +46,8 @@ jobs:
     continue-on-error: true
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '21', cache: maven }
       - name: PowerShell scripts parse
         shell: pwsh
@@ -82,13 +83,16 @@ jobs:
           if (Test-Path (Join-Path $env:KEYRING_HOME 'apps.json')) { throw 'a consent file was written' }
 
   macos-apple-silicon:
-    name: macOS arm64 build and test (informational)
+    name: macOS arm64 build and test (manual only)
+    # Not run on push: this repository is private and the macOS-14 runner type was rejected ("configuration macos-14-arm64-us-xl is not supported").
+    # Start it by hand from the Actions tab once a macOS runner is available.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-14
     continue-on-error: true
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '21', cache: maven }
       - run: mvn -B -ntp test
       - run: java scripts/Package.java

@@ -25,6 +25,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * can read") is NOT honoured and is NOT silently carried forward: capture stays off until the person acknowledges the current text. A stale or
  * declined acknowledgment changes nothing, in particular none of the other collectors' consent files. Synthetic data, no network.
  */
+// Linux behaviour tests (POSIX permissions, sh scripts, Linux consent texts). Windows has its own consent versions and refuses live evidence; see WindowsPortTest.
+@org.junit.jupiter.api.condition.EnabledOnOs(org.junit.jupiter.api.condition.OS.LINUX)
 class ScreenshotRenewalTest {
     private static final String OLD_VERSION = "screenshots/2:interval=300:blur=0";
     private static final List<String> OTHERS = List.of("activity.json", "apps.json", "domains.json", "monitoring.json");

@@ -26,6 +26,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * Proves the wiring: consent for the exact disclosure, RUNNING-only measuring, unknown versus idle,
  * break handling, finalization at clock-out, and that nothing needs the network.
  */
+// Linux behaviour tests (POSIX permissions, sh scripts, Linux consent texts). Windows has its own consent versions and refuses live evidence; see WindowsPortTest.
+@org.junit.jupiter.api.condition.EnabledOnOs(org.junit.jupiter.api.condition.OS.LINUX)
 class AgentActivityTest {
     private static void await(String what, BooleanSupplier done) throws InterruptedException {
         long deadline = System.nanoTime() + 25_000_000_000L;

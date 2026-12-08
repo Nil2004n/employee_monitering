@@ -73,9 +73,10 @@ class WindowsPortTest {
         assertNull(PlatformCapabilities.refusal(HostOs.LINUX, "apps", Map.of()));
     }
 
-    @Test void linuxConsentVersionsAreUnchanged() {
-        assertEquals("", ActivitySettings.osSuffix());   // tests run on Linux
-        assertEquals("app-usage/2:named", ActivitySettings.appsVersion("named", java.util.Set.of()));
+    @Test void consentVersionsAreOnlySuffixedOnWindows() {
+        boolean win = HostOs.current() == HostOs.WINDOWS;
+        assertEquals(win ? "+windows-1" : "", ActivitySettings.osSuffix());
+        assertEquals("app-usage/2:named" + (win ? "+windows-1" : ""), ActivitySettings.appsVersion("named", java.util.Set.of()));
     }
 
     @Test void registryAndLauncherForWindows() {

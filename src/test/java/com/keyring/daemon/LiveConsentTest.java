@@ -18,6 +18,8 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Live updates are a separate, explicit opt-in through the real agent: off by default, accepted only for the exact disclosure, independent of every other consent. */
+// Linux behaviour tests (POSIX permissions, sh scripts, Linux consent texts). Windows has its own consent versions and refuses live evidence; see WindowsPortTest.
+@org.junit.jupiter.api.condition.EnabledOnOs(org.junit.jupiter.api.condition.OS.LINUX)
 class LiveConsentTest {
     @Test
     void theDisclosureSaysWhatIsSentWhatIsNotAndWho() {

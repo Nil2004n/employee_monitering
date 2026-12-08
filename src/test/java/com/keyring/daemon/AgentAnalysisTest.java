@@ -26,6 +26,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * Proves the wiring: consent, RUNNING-only reading, findings in status, finalization at
  * clock-out before any upload, and that nothing needs the network.
  */
+// Linux behaviour tests (POSIX permissions, sh scripts, Linux consent texts). Windows has its own consent versions and refuses live evidence; see WindowsPortTest.
+@org.junit.jupiter.api.condition.EnabledOnOs(org.junit.jupiter.api.condition.OS.LINUX)
 class AgentAnalysisTest {
     static final String BOOT = "d07b2cdac7e94b6eb70e34e0296fd122";
 

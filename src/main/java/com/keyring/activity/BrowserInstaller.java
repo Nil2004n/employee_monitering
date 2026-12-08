@@ -67,7 +67,7 @@ public final class BrowserInstaller {
         Path dir = manifestDirOverride != null ? manifestDirOverride
                 : windows ? Paths.get(System.getProperty("keyring.home", defaultHome())).resolve("native-host")
                 : base.resolve(BROWSERS.get(browser));
-        Path manifest = dir.resolve(windows ? browser + "-" + HOST + ".json" : HOST + ".json");
+        Path manifest = dir.resolve(windows && manifestDirOverride == null ? browser + "-" + HOST + ".json" : HOST + ".json");
         switch (sub) {
             case "install": {
                 boolean firefox = browser.equals("firefox");
@@ -85,7 +85,7 @@ public final class BrowserInstaller {
                         : writeLauncher(Paths.get(System.getProperty("keyring.home", defaultHome())));
                 Files.createDirectories(dir);
                 Durable.write(manifest, firefox ? firefoxManifestJson(script, id) : manifestJson(script, id));
-                if (windows && !registry(registryAdd(browser, manifest), err)) {
+                if (windows && manifestDirOverride == null && !registry(registryAdd(browser, manifest), err)) {
                     return 1;
                 }
                 out.println("registered " + manifest + " for " + (firefox ? id : "chrome-extension://" + id + "/"));
@@ -93,7 +93,7 @@ public final class BrowserInstaller {
                 return 0;
             }
             case "uninstall": {
-                if (windows) {
+                if (windows && manifestDirOverride == null) {
                     registry(registryDelete(browser), err);
                 }
                 boolean removed = Files.deleteIfExists(manifest);
