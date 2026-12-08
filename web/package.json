@@ -1,0 +1,14 @@
+{
+  "name": "keyring-web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "KeyRing web portal: static ES modules, no build step, no dependencies. Self-contained: nothing in this folder reads files outside it, so it can live in its own repository.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "node dev/server.mjs",
+    "start": "node dev/server.mjs",
+    "build:hosted-test": "node dev/render.mjs --mode hosted-test --out .local/hosted-test",
+    "test:unit": "node --test test/ist_test.mjs test/evidence_unit_test.mjs"
+  }
+}

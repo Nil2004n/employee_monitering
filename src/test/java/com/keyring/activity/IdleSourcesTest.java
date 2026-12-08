@@ -59,8 +59,7 @@ class IdleSourcesTest {
     void noDisplayAndOtherSystemsAreUnsupported() {
         assertEquals(IdleSource.State.UNSUPPORTED,
                 IdleSources.detect("Linux", Map.of(), null, printing(0, "1")).read().state());
-        assertEquals(IdleSource.State.UNSUPPORTED,
-                IdleSources.detect("Windows 11", Map.of(), null, printing(0, "1")).read().state());
+        assertEquals("Windows GetLastInputInfo", IdleSources.detect("Windows 11", Map.of(), null, printing(0, "1")).name());
         assertEquals(IdleSource.State.UNSUPPORTED,
                 IdleSources.detect("Mac OS X", Map.of(), null, printing(0, "1")).read().state());
     }

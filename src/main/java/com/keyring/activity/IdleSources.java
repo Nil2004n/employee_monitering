@@ -68,6 +68,9 @@ public final class IdleSources {
      */
     public static IdleSource detect(String osName, Map<String, String> env, String command, Runner runner) {
         String os = osName == null ? "" : osName.toLowerCase();
+        if (os.startsWith("windows")) {
+            return WindowsProbe.idleSource(WindowsProbe.shared());
+        }
         if (!os.startsWith("linux")) {
             return unsupported("none", "idle time is not implemented on this operating system yet");
         }

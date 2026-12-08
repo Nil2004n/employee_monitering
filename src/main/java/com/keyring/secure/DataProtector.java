@@ -130,7 +130,12 @@ public final class DataProtector {
     }
 
     /** Distinct per profile, so profiles never share or overwrite a key. */
-    private String keyName() {
+    /** The OS key store holding the profile key (used by the explicit local-data deletion). */
+    public KeyVault vault() {
+        return vault;
+    }
+
+    public String keyName() {
         return "data-key:" + fingerprint(home.toAbsolutePath().normalize().toString()
                 .getBytes(StandardCharsets.UTF_8));
     }

@@ -54,16 +54,20 @@ public final class BrowserInstaller {
                 manifestDirOverride = Paths.get(args[i + 1]);
             }
         }
-        if (!System.getProperty("os.name", "").toLowerCase().startsWith("linux")) {
-            err.println("error: browser registration is only implemented for Linux so far.");
+        boolean windows = com.keyring.platform.HostOs.current() == com.keyring.platform.HostOs.WINDOWS;
+        if (!windows && !System.getProperty("os.name", "").toLowerCase().startsWith("linux")) {
+            err.println("error: browser registration is only implemented for Linux and (experimental, unverified) Windows.");
             return 2;
         }
-        if (!BROWSERS.containsKey(browser)) {
-            err.println("error: --browser must be one of " + BROWSERS.keySet() + " (other browsers are not supported).");
+        if (windows ? !WINDOWS_REGISTRY.containsKey(browser) : !BROWSERS.containsKey(browser)) {
+            err.println("error: --browser must be one of " + (windows ? WINDOWS_REGISTRY.keySet() : BROWSERS.keySet())
+                    + " (other browsers are not supported).");
             return 2;
         }
-        Path dir = manifestDirOverride != null ? manifestDirOverride : base.resolve(BROWSERS.get(browser));
-        Path manifest = dir.resolve(HOST + ".json");
+        Path dir = manifestDirOverride != null ? manifestDirOverride
+                : windows ? Paths.get(System.getProperty("keyring.home", defaultHome())).resolve("native-host")
+                : base.resolve(BROWSERS.get(browser));
+        Path manifest = dir.resolve(windows ? browser + "-" + HOST + ".json" : HOST + ".json");
         switch (sub) {
             case "install": {
                 boolean firefox = browser.equals("firefox");
@@ -77,14 +81,21 @@ public final class BrowserInstaller {
                             + "loading the KeyRing extension. Only that extension may connect.");
                     return 2;
                 }
-                Path script = writeLauncher(Paths.get(System.getProperty("keyring.home", defaultHome())));
+                Path script = windows ? writeWindowsLauncher(Paths.get(System.getProperty("keyring.home", defaultHome())))
+                        : writeLauncher(Paths.get(System.getProperty("keyring.home", defaultHome())));
                 Files.createDirectories(dir);
                 Durable.write(manifest, firefox ? firefoxManifestJson(script, id) : manifestJson(script, id));
+                if (windows && !registry(registryAdd(browser, manifest), err)) {
+                    return 1;
+                }
                 out.println("registered " + manifest + " for " + (firefox ? id : "chrome-extension://" + id + "/"));
                 out.println("It does nothing until you also run: keyring domains on (and keyring apps on).");
                 return 0;
             }
             case "uninstall": {
+                if (windows) {
+                    registry(registryDelete(browser), err);
+                }
                 boolean removed = Files.deleteIfExists(manifest);
                 out.println(removed ? "removed " + manifest : "nothing to remove at " + manifest);
                 out.println("Remove the extension itself in chrome://extensions. Disable collection with: keyring domains off");
@@ -97,6 +108,73 @@ public final class BrowserInstaller {
     }
 
     private static Path manifestDirOverride;
+
+    /** Per-user registry keys under which each Windows browser looks up native-messaging hosts (HKCU: no administrator rights). */
+    static final Map<String, String> WINDOWS_REGISTRY = new LinkedHashMap<>();
+
+    static {
+        WINDOWS_REGISTRY.put("chromium", "HKCU\\Software\\Chromium\\NativeMessagingHosts\\" + HOST);
+        WINDOWS_REGISTRY.put("google-chrome", "HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts\\" + HOST);
+        WINDOWS_REGISTRY.put("edge", "HKCU\\Software\\Microsoft\\Edge\\NativeMessagingHosts\\" + HOST);
+        WINDOWS_REGISTRY.put("firefox", "HKCU\\Software\\Mozilla\\NativeMessagingHosts\\" + HOST);
+    }
+
+    static List<String> registryAdd(String browser, Path manifest) {
+        return List.of("reg.exe", "add", WINDOWS_REGISTRY.get(browser), "/ve", "/t", "REG_SZ", "/d", manifest.toString(), "/f");
+    }
+
+    static List<String> registryDelete(String browser) {
+        return List.of("reg.exe", "delete", WINDOWS_REGISTRY.get(browser), "/f");
+    }
+
+    private static boolean registry(List<String> cmd, PrintStream err) {
+        try {
+            Process p = new ProcessBuilder(cmd).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+            if (!p.waitFor(15, java.util.concurrent.TimeUnit.SECONDS)) {
+                p.destroyForcibly();
+                err.println("error: reg.exe did not finish");
+                return false;
+            }
+            if (p.exitValue() != 0 && !cmd.contains("delete")) {
+                err.println("error: reg.exe failed (" + p.exitValue() + "); the browser will not find the host");
+                return false;
+            }
+            return true;
+        } catch (IOException e) {
+            err.println("error: reg.exe could not be run");
+            return false;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+
+    /** Windows launcher: a .cmd that runs this same runtime with the native-host command (browsers accept .cmd/.bat hosts). */
+    static String windowsLauncherText(List<String> cmd, String keyringHome) {
+        StringBuilder sb = new StringBuilder("@echo off\r\n");
+        if (keyringHome != null && !keyringHome.isBlank()) {
+            sb.append("set \"KEYRING_HOME=").append(keyringHome).append("\"\r\n");
+        }
+        for (int i = 0; i < cmd.size(); i++) {
+            sb.append(i == 0 ? "" : " ").append('"').append(cmd.get(i).replace("\"", "")).append('"');
+        }
+        return sb.append("\r\n").toString();
+    }
+
+    static Path writeWindowsLauncher(Path profile) throws IOException {
+        List<String> cmd = new ArrayList<>(AgentLauncher.agentCommand());
+        cmd.remove(cmd.size() - 1);
+        cmd.remove(cmd.size() - 1);
+        cmd.add("native-host");
+        // The agent runs with javaw.exe (no console); a native-messaging host needs stdin and stdout, so it must be java.exe.
+        cmd.set(0, cmd.get(0).replaceAll("(?i)javaw\\.exe$", "java.exe"));
+        Path dir = profile.resolve("native-host");
+        Files.createDirectories(dir);
+        Path script = dir.resolve("keyring-native-host.cmd");
+        String home = System.getenv("KEYRING_HOME");
+        Durable.write(script, windowsLauncherText(cmd, home == null || home.isBlank() ? null : Paths.get(home).toAbsolutePath().toString()));
+        return script;
+    }
 
     private static String defaultHome() {
         String env = System.getenv("KEYRING_HOME");

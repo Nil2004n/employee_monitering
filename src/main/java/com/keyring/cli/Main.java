@@ -196,6 +196,9 @@ public final class Main {
                 case "domains": {
                     return activity(ctx, client, args, "domains", "domains-disclosure", "domains-set");
                 }
+                case "data": {
+                    return data(ctx, client, args);
+                }
                 case "browser": {
                     return com.keyring.activity.BrowserInstaller.run(args, System.out, System.err);
                 }
@@ -241,9 +244,86 @@ public final class Main {
         }
     }
 
+    /**
+     * {@code keyring data [status|delete]}: what local data exists, and its explicit deletion. Uninstalling
+     * never deletes it. Deletion refuses while the agent runs or a session is open, needs a typed
+     * confirmation, only removes KeyRing-owned names, and never touches the server.
+     */
+    static int data(AppContext ctx, AgentClient client, String[] args) throws IOException {
+        String sub = args.length >= 2 ? args[1] : "status";
+        Path home = ctx.store().dir().toAbsolutePath().normalize();
+        com.keyring.platform.LocalData.Plan plan = com.keyring.platform.LocalData.plan(home);
+        switch (sub) {
+            case "status": {
+                System.out.println("local data folder: " + home);
+                System.out.println("KeyRing items found: " + plan.owned().size()
+                        + (plan.foreign().isEmpty() ? "" : " (other items present, never touched: " + plan.foreign().size() + ")"));
+                System.out.println("records waiting to upload: " + (plan.unsentEvidence() ? "yes" : "none found"));
+                System.out.println("Uninstalling keeps this data. Delete it only with: keyring data delete");
+                return 0;
+            }
+            case "delete": {
+                if (client.isRunning()) {
+                    System.err.println("error: the agent is running. Stop it first (keyring agent stop); "
+                            + "nothing was deleted.");
+                    return 2;
+                }
+                if (ctx.agent().status().isActive()) {
+                    System.err.println("error: a session is open. Clock out first; nothing was deleted.");
+                    return 2;
+                }
+                System.out.println("This will delete the local KeyRing data in " + home + " and the profile key "
+                        + "in " + ctx.protector().vault().describe() + ": " + plan.owned().size() + " items.");
+                if (plan.unsentEvidence()) {
+                    System.out.println("WARNING: records waiting to upload exist. They will be LOST and cannot be recovered.");
+                }
+                System.out.println("It does NOT delete anything on the server: records already uploaded stay there.");
+                String typed = flag(args, "--confirm");
+                if (typed == null) {
+                    Console console = System.console();
+                    if (console == null) {
+                        System.err.println("error: no terminal to confirm in; nothing was deleted. Run: keyring data "
+                                + "delete --confirm \"" + com.keyring.platform.LocalData.CONFIRMATION + "\"");
+                        return 2;
+                    }
+                    typed = console.readLine("Type '" + com.keyring.platform.LocalData.CONFIRMATION + "' to continue: ");
+                }
+                if (typed == null || !typed.trim().equalsIgnoreCase(com.keyring.platform.LocalData.CONFIRMATION)) {
+                    System.out.println("not confirmed; nothing was deleted.");
+                    return 0;
+                }
+                for (String line : com.keyring.platform.LocalData.delete(home, ctx.protector().vault(),
+                        ctx.protector().keyName())) {
+                    System.out.println(line);
+                }
+                return 0;
+            }
+            default:
+                System.err.println("usage: keyring data [status|delete [--confirm \"" + com.keyring.platform.LocalData.CONFIRMATION + "\"]]");
+                return 2;
+        }
+    }
+
+    /**
+     * An enable attempt for a feature this operating system does not offer is refused BEFORE any
+     * disclosure or consent, so no consent is recorded and nothing can be collected. Linux: never refuses.
+     */
+    static boolean refuseUnsupported(String feature) {
+        String reason = com.keyring.platform.PlatformCapabilities.refusal(
+                com.keyring.platform.HostOs.current(), feature);
+        if (reason == null) {
+            return false;
+        }
+        System.err.println("error: " + feature + " " + reason + ". Nothing was turned on and no consent was recorded.");
+        return true;
+    }
+
     /** {@code keyring monitor [status|on|off]}: explicit, visible log monitoring. */
     static int monitor(AppContext ctx, AgentClient client, String[] args) throws IOException {
         String sub = args.length >= 2 ? args[1] : "status";
+        if (sub.equals("on") && refuseUnsupported("monitor")) {
+            return 2;
+        }
         boolean running = client.isRunning();
         switch (sub) {
             case "status": {
@@ -305,6 +385,9 @@ public final class Main {
     static int activity(AppContext ctx, AgentClient client, String[] args, String noun, String disclosureCmd,
                         String setCmd) throws IOException {
         String sub = args.length >= 2 ? args[1] : "status";
+        if (sub.equals("on") && refuseUnsupported(noun)) {
+            return 2;
+        }
         boolean apps = noun.equals("apps");
         boolean domains = noun.equals("domains");
         boolean shots = noun.equals("screenshots");
@@ -473,6 +556,14 @@ public final class Main {
         String sub = args.length >= 2 ? args[1] : "status";
         Path home = SessionStore.resolveHome();
         AgentClient client = new AgentClient(home);
+        if (sub.equals("run") || sub.equals("start") || sub.equals("install")) {
+            try {
+                com.keyring.platform.HostOs.Host.current().requireDeclared(System.getenv());
+            } catch (com.keyring.platform.HostOs.UnsupportedPlatformException e) {
+                System.err.println("error: " + e.getMessage());
+                return 2;
+            }
+        }
         switch (sub) {
             case "run":
                 return runAgent();
@@ -889,6 +980,7 @@ public final class Main {
         System.out.println("  live [on|off|status]       send start/break/resume/finish while a session runs, not after (off until you enable it)");
         System.out.println("  live-evidence [on|off|status]     send the evidence you enabled in one-minute batches while a session runs (off until you enable it)");
         System.out.println("  live-screenshots [on|off|status]  also send screenshots while a session runs (a further, separate choice)");
+        System.out.println("  data [status|delete]       local data kept by uninstall; delete it only on request (stops first, asks to confirm, never touches the server)");
         System.out.println("  browser install|uninstall  register the native-messaging host (--extension-id ID [--browser NAME])");
         System.out.println("  rating                     the latest activity-based rating, with its breakdown and coverage");
         System.out.println("  findings                   latest explainable results of log monitoring");

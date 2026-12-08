@@ -14,11 +14,11 @@ public final class AgentLauncher {
     private AgentLauncher() {}
 
     static boolean isWindows() {
-        return System.getProperty("os.name", "").toLowerCase().startsWith("windows");
+        return com.keyring.platform.HostOs.current() == com.keyring.platform.HostOs.WINDOWS;
     }
 
     static boolean isMac() {
-        return System.getProperty("os.name", "").toLowerCase().startsWith("mac");
+        return com.keyring.platform.HostOs.current() == com.keyring.platform.HostOs.MACOS;
     }
 
     /** The command that runs the agent in the foreground (also used by autostart). */

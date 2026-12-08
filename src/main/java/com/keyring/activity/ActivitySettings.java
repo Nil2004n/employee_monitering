@@ -47,7 +47,7 @@ public final class ActivitySettings {
 
     /** Consent for idle time and input recency (separate from app usage). */
     public static ActivitySettings idle(Path home) {
-        return new ActivitySettings(home.resolve("activity.json"), FEATURE_IDLE, DISCLOSURE_VERSION);
+        return new ActivitySettings(home.resolve("activity.json"), FEATURE_IDLE, DISCLOSURE_VERSION + osSuffix());
     }
 
     /** Consent for foreground application usage (separate from idle time). */
@@ -78,7 +78,7 @@ public final class ActivitySettings {
      */
     public static ActivitySettings screenshots(Path home, int intervalSec, int blurPx, boolean autoDisplay) {
         return new ActivitySettings(home.resolve("screenshots.json"), FEATURE_SCREENSHOTS,
-                "screenshots/4:interval=" + intervalSec + ":blur=" + blurPx + ":display=" + (autoDisplay ? "auto" : "chosen"));
+                "screenshots/4:interval=" + intervalSec + ":blur=" + blurPx + ":display=" + (autoDisplay ? "auto" : "chosen") + osSuffix());
     }
 
     /**
@@ -188,13 +188,18 @@ public final class ActivitySettings {
                 version("domain-usage/1", mode, approved));
     }
 
+    /** Consent is per operating system: a Windows opt-in never counts as a Linux one or the other way round. Empty on Linux (existing consents stay valid). */
+    static String osSuffix() {
+        return com.keyring.platform.HostOs.current() == com.keyring.platform.HostOs.WINDOWS ? "+windows-1" : "";
+    }
+
     private static String version(String prefix, String mode, Set<String> approved) {
         if (!"allowlist".equals(mode)) {
-            return prefix + ":named";
+            return prefix + ":named" + osSuffix();
         }
         java.util.zip.CRC32 crc = new java.util.zip.CRC32();
         crc.update(String.join(",", new TreeSet<>(approved)).getBytes(StandardCharsets.UTF_8));
-        return prefix + ":allowlist:" + Long.toHexString(crc.getValue());
+        return prefix + ":allowlist:" + Long.toHexString(crc.getValue()) + osSuffix();
     }
 
     public ActivitySettings(Path file, String feature, String version) {

@@ -22,9 +22,13 @@ public interface Platform {
     Output run(List<String> command, int timeoutSeconds) throws IOException;
 
     static Platform current() {
-        String name = System.getProperty("os.name", "").toLowerCase();
-        Os os = name.startsWith("linux") ? Os.LINUX : name.startsWith("mac") ? Os.MACOS
-                : name.startsWith("windows") ? Os.WINDOWS : Os.OTHER;
+        com.keyring.platform.HostOs host = com.keyring.platform.HostOs.current();
+        Os os = switch (host) {
+            case LINUX -> Os.LINUX;
+            case MACOS -> Os.MACOS;
+            case WINDOWS -> Os.WINDOWS;
+            case OTHER -> Os.OTHER;
+        };
         return new Platform() {
             @Override
             public Os os() {

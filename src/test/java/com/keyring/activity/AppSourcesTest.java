@@ -64,7 +64,7 @@ class AppSourcesTest {
         assertEquals(IdleSource.State.UNSUPPORTED, AppSources.detect("Linux",
                 Map.of("XDG_SESSION_TYPE", "wayland", "DISPLAY", ":0"), never).read().state());
         assertEquals(IdleSource.State.UNSUPPORTED, AppSources.detect("Linux", Map.of(), never).read().state());
-        assertEquals(IdleSource.State.UNSUPPORTED, AppSources.detect("Windows 11", X11, never).read().state());
+        assertEquals("Windows foreground process name", AppSources.detect("Windows 11", X11, never).name()); // own source, no Linux tool
         assertEquals(IdleSource.State.UNSUPPORTED, AppSources.detect("Mac OS X", X11, never).read().state());
     }
 

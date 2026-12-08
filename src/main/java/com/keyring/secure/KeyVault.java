@@ -9,6 +9,11 @@ public interface KeyVault {
 
     void put(String name, String value) throws KeyUnavailableException;
 
+    /** Removes the entry (no error when there is none). Used only by the explicit local-data deletion. */
+    default void delete(String name) throws KeyUnavailableException {
+        throw new KeyUnavailableException(describe() + " cannot remove entries");
+    }
+
     /** Human-readable backend name for status and errors. */
     String describe();
 }

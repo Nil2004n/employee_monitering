@@ -25,6 +25,12 @@ public final class FakeVault implements KeyVault {
         values.put(name, value);
     }
 
+    @Override
+    public void delete(String name) throws KeyUnavailableException {
+        check();
+        values.remove(name);
+    }
+
     private void check() throws KeyUnavailableException {
         calls++;
         if (locked) {

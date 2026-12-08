@@ -189,28 +189,9 @@ public final class AgentDaemon implements AutoCloseable {
         }
     }
 
-    /** Owner-only profile directory: POSIX mode, or a single-owner ACL on Windows. */
+    /** Owner-only profile directory: POSIX mode, or a verified single-owner ACL on Windows. */
     private static void protectDirectory(Path home) throws IOException {
-        Files.createDirectories(home);
-        try {
-            Files.setPosixFilePermissions(home, EnumSet.of(
-                    PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE,
-                    PosixFilePermission.OWNER_EXECUTE));
-            return;
-        } catch (UnsupportedOperationException ignored) {
-            // Not POSIX; fall through to ACLs.
-        }
-        AclFileAttributeView acl = Files.getFileAttributeView(home, AclFileAttributeView.class);
-        if (acl != null) {
-            AclEntry ownerOnly = AclEntry.newBuilder()
-                    .setType(java.nio.file.attribute.AclEntryType.ALLOW)
-                    .setPrincipal(Files.getOwner(home))
-                    .setPermissions(EnumSet.allOf(AclEntryPermission.class))
-                    .setFlags(java.nio.file.attribute.AclEntryFlag.FILE_INHERIT,
-                            java.nio.file.attribute.AclEntryFlag.DIRECTORY_INHERIT)
-                    .build();
-            acl.setAcl(List.of(ownerOnly));
-        }
+        com.keyring.platform.ProfileAccess.secureDirectory(home);
     }
 
     public void awaitShutdown() throws InterruptedException {
@@ -300,6 +281,15 @@ public final class AgentDaemon implements AutoCloseable {
     private Map<String, Object> dispatch(String cmd, Map<String, Object> req)
             throws AgentException, ConfigException, AuthException, IOException,
             CollectorBusyException {
+        if (cmd.endsWith("-set") && Boolean.TRUE.equals(req.get("enabled"))) {
+            // Same refusal as the CLI, for every client of the control channel (window included).
+            String feature = cmd.substring(0, cmd.length() - "-set".length());
+            String reason = com.keyring.platform.PlatformCapabilities.refusal(
+                    com.keyring.platform.HostOs.current(), feature);
+            if (reason != null) {
+                return fail(2, feature + " " + reason + ". Nothing was turned on and no consent was recorded.");
+            }
+        }
         switch (cmd) {
             case "ping":
                 return ok("running", Map.of("pid", ProcessHandle.current().pid(),

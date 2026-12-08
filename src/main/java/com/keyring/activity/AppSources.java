@@ -59,6 +59,9 @@ public final class AppSources {
 
     public static AppSource detect(String osName, Map<String, String> env, IdleSources.Runner runner) {
         String os = osName == null ? "" : osName.toLowerCase(Locale.ROOT);
+        if (os.startsWith("windows")) {
+            return WindowsProbe.appSource(WindowsProbe.shared());
+        }
         if (!os.startsWith("linux")) {
             return unsupported("none", "foreground application is not implemented on this operating system yet");
         }

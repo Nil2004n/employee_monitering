@@ -1,8 +1,21 @@
 # KeyRing web portal (Phase 3, local)
 
 A static web app: **sign in, workspace landing page, People, announcements, sessions and timesheets, charts and probes, screenshots, findings, activity and ratings, tasks with private reviews, a private profile and an opt-in portfolio**, with workspace-scoped roles.
-Plain ES modules, no build step, no dependencies. Synthetic data and local verification only; **nothing here is
-deployed, and no live monitoring data is read.** The agent (`src/`) is untouched.
+Plain ES modules, no build step, no dependencies. **Nothing here is deployed.** The local demo uses synthetic data only; the hosted dev server (`npm run dev`) talks to the real project, so use real accounts deliberately. The agent (`src/`) is untouched.
+
+## Run it from this folder (hosted frontend)
+This folder is self-contained for running the portal: nothing the commands below use reads a file outside `web/`, so it can be moved to its own repository. Needs Node 22+ and nothing else (no `npm install`, no dependencies).
+```sh
+cd web
+npm run dev                   # http://127.0.0.1:8787/  (PORT=8795 npm run dev for another port)
+npm run build:hosted-test     # renders the static files with the pinned CSP into .local/hosted-test
+npm run test:unit             # the checks that need nothing outside this folder
+```
+`npm run dev` serves the static app only. The **browser** talks directly to the one pinned hosted project using the public settings in `supabase.public.js` (project URL and `sb_publishable_` key; never a secret or service-role key). The dev server has no database, proxy or gateway, so accounts are real and confirmation emails are really sent. The same command also works from the repository root (`npm run dev`).
+
+**Deploying from a separate repository:** the files to publish are the ones listed in `FILES` in `dev/render.mjs` plus the generated `config.js`. `npm run build:hosted-test` writes them with `build.json` and `csp-header.txt`. The host must send the Content-Security-Policy **header** from that file (the meta tag cannot carry `frame-ancestors`). This README describes the checks, not a deployment: the hosting target is still an owner decision and nothing has been deployed.
+
+**What still needs the main repository** (these stay there if `web/` is split out): the local-database demo (`npm run dev:local`, `db:*`, `dev/localdb.mjs`, `dev/local-server.mjs`, which apply `supabase/migrations`), `dev/run_checks.sh` (also runs the `extension/` tests and the SQL fixtures), `dev/hosted_rehearsal.sh`, and the tests under `test/` that read `supabase/` or `extension/`. The SQL migrations are applied only by a person, never by this portal.
 
 | File | Purpose |
 |---|---|

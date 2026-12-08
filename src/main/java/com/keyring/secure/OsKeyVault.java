@@ -48,9 +48,9 @@ public final class OsKeyVault implements KeyVault {
     }
 
     public static OsKeyVault forCurrentOs(Path home) {
-        String name = System.getProperty("os.name", "").toLowerCase();
-        Os os = name.startsWith("windows") ? Os.WINDOWS
-                : name.startsWith("mac") ? Os.MACOS : Os.LINUX;
+        com.keyring.platform.HostOs host = com.keyring.platform.HostOs.current();
+        Os os = host == com.keyring.platform.HostOs.WINDOWS ? Os.WINDOWS
+                : host == com.keyring.platform.HostOs.MACOS ? Os.MACOS : Os.LINUX;
         return new OsKeyVault(os, home, processRunner(20));
     }
 
@@ -137,6 +137,32 @@ public final class OsKeyVault implements KeyVault {
                 } catch (IOException e) {
                     throw new KeyUnavailableException("cannot store protected key: "
                             + e.getMessage());
+                }
+            }
+        }
+    }
+
+    @Override
+    public void delete(String name) throws KeyUnavailableException {
+        check(name);
+        switch (os) {
+            case LINUX -> {
+                Output o = run(List.of("secret-tool", "clear", "service", SERVICE, "account", name), null);
+                if (o.exit() != 0 && !o.stderr().isBlank()) {
+                    throw failed("remove", o);
+                }
+            }
+            case MACOS -> {
+                Output o = run(List.of("security", "delete-generic-password", "-s", SERVICE, "-a", name), null);
+                if (o.exit() != 0 && o.exit() != MAC_NOT_FOUND) {
+                    throw failed("remove", o);
+                }
+            }
+            default -> {
+                try {
+                    Files.deleteIfExists(blob(name));
+                } catch (IOException e) {
+                    throw new KeyUnavailableException("cannot remove protected key: " + e.getMessage());
                 }
             }
         }

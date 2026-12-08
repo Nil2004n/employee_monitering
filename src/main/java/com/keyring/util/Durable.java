@@ -35,16 +35,73 @@ public final class Durable {
                 writeFully(ch, content);
                 ch.force(true);
             }
-            try {
-                Files.move(tmp, file, StandardCopyOption.ATOMIC_MOVE,
-                        StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException e) {
-                Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
-            }
+            replace(tmp, file, Durable::moveAtomically,
+                    com.keyring.platform.HostOs.current() == com.keyring.platform.HostOs.WINDOWS,
+                    Thread::sleep);
             syncDirectory(parent);
         } finally {
             Files.deleteIfExists(tmp); // only present when the write failed
         }
+    }
+
+    /** One atomic replace, with the non-atomic fallback this class always had. */
+    private static void moveAtomically(Path tmp, Path file) throws IOException {
+        try {
+            Files.move(tmp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (AtomicMoveNotSupportedException e) {
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    interface Mover {
+        void move(Path from, Path to) throws IOException;
+    }
+
+    interface Sleeper {
+        void sleep(long millis) throws InterruptedException;
+    }
+
+    /** Windows: at most this many extra attempts, 20+40+80+160+320 ms in total (about 0.6 s). */
+    static final int WINDOWS_RETRIES = 5;
+
+    /**
+     * Replaces {@code file} with {@code tmp}. On Windows ONLY, a file-sharing violation (another process,
+     * typically a scanner or a reader, briefly holds the target) is retried a bounded number of times.
+     * Everything else (access denied, a missing directory, a full disk) is thrown at once, and a sharing
+     * violation that persists is thrown after the last attempt: a permanent failure is never masked and the
+     * replace is never made non-atomic by retrying.
+     * STATUS: unit-tested with a fake mover; whether real antivirus interference surfaces as a sharing
+     * violation or as access-denied is open until check F2.
+     */
+    static void replace(Path tmp, Path file, Mover mover, boolean windows, Sleeper sleeper) throws IOException {
+        long delay = 20;
+        for (int attempt = 0; ; attempt++) {
+            try {
+                mover.move(tmp, file);
+                return;
+            } catch (IOException e) {
+                if (!windows || attempt >= WINDOWS_RETRIES || !isSharingViolation(e)) {
+                    throw e;
+                }
+                try {
+                    sleeper.sleep(delay);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+                delay *= 2;
+            }
+        }
+    }
+
+    /** Windows ERROR_SHARING_VIOLATION / ERROR_LOCK_VIOLATION, as the JDK words them. */
+    static boolean isSharingViolation(IOException e) {
+        if (e instanceof java.nio.file.AccessDeniedException) {
+            return false; // permission problems are permanent
+        }
+        String m = String.valueOf(e.getMessage()).toLowerCase(java.util.Locale.ROOT);
+        return e instanceof java.nio.file.FileSystemException
+                && (m.contains("being used by another process") || m.contains("locked a portion"));
     }
 
     /**

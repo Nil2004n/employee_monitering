@@ -84,7 +84,6 @@ public final class AppContext {
         }
     }
 
-    public DataProtector protector() { return protector; }
 
     private com.keyring.analysis.MonitoringSettings monitoring;
 
@@ -303,6 +302,7 @@ public final class AppContext {
     }
 
     public SessionStore store() { return store; }
+    public DataProtector protector() { return protector; }
     public AuthStore auth() { return auth; }
     public Outbox outbox() { return outbox; }
     public Uploader uploader() { return uploader; }

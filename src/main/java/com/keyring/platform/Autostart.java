@@ -47,17 +47,13 @@ public final class Autostart {
     }
 
     public static Os currentOs() throws IOException {
-        String name = System.getProperty("os.name", "").toLowerCase();
-        if (name.startsWith("linux")) {
-            return Os.LINUX;
-        }
-        if (name.startsWith("mac")) {
-            return Os.MACOS;
-        }
-        if (name.startsWith("windows")) {
-            return Os.WINDOWS;
-        }
-        throw new IOException("startup integration is not supported on " + name);
+        return switch (HostOs.current()) {
+            case LINUX -> Os.LINUX;
+            case MACOS -> Os.MACOS;
+            case WINDOWS -> Os.WINDOWS;
+            case OTHER -> throw new IOException("startup integration is not supported on "
+                    + System.getProperty("os.name", "").toLowerCase());
+        };
     }
 
     public static Runner processRunner() {

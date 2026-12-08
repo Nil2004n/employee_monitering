@@ -58,17 +58,8 @@ public final class SessionStore {
     public Path dir() { return dir; }
 
     private void ensureDir() throws IOException {
-        if (!Files.exists(dir)) {
-            Files.createDirectories(dir);
-        }
-        try {
-            Files.setPosixFilePermissions(dir, EnumSet.of(
-                    PosixFilePermission.OWNER_READ,
-                    PosixFilePermission.OWNER_WRITE,
-                    PosixFilePermission.OWNER_EXECUTE));
-        } catch (UnsupportedOperationException ignored) {
-            // Non-POSIX filesystem (Windows): skip.
-        }
+        // POSIX 0700 as before; on Windows an owner-only ACL that is read back (fails closed).
+        com.keyring.platform.ProfileAccess.secureDirectory(dir);
     }
 
     private void restrictFile(Path p) {
