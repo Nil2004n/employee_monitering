@@ -54,6 +54,17 @@ class WindowsPortTest {
         assertEquals(IdleSource.State.FAILED, WindowsProbe.idleSource(probe("FAIL", "FAIL")).read().state());
     }
 
+    @Test void theFirstAskAfterAStartWaitsLongerThanLaterOnes() throws Exception {
+        java.util.List<Long> waits = new java.util.ArrayList<>();
+        WindowsProbe p = new WindowsProbe(() -> new WindowsProbe.Exchange() {
+            @Override public String ask(long t) { waits.add(t); return "1|x"; }
+            @Override public void close() {}
+        });
+        p.sample(8000);
+        p.sample(8000);
+        assertEquals(List.of(WindowsProbe.COLD_START_MS, 8000L), waits);
+    }
+
     @Test void helperNeverAsksForATitleOrCommandLine() {
         String s = WindowsProbe.SCRIPT.toLowerCase();
         assertFalse(s.contains("getwindowtext"));
@@ -92,5 +103,12 @@ class WindowsPortTest {
         assertTrue(cmd.contains("set \"KEYRING_HOME=C:\\h\""));
         assertTrue(cmd.contains("\"a b\""));
         assertFalse(cmd.toLowerCase().contains("javaw"));
+    }
+
+    @Test void aConfiguredIdleCommandIsHonouredOnWindowsToo() {
+        IdleSources.Runner r = (c, t) -> new IdleSources.Runner.Output(0, "42");
+        IdleSource src = IdleSources.detect("Windows 11", Map.of(), "mycmd", r);
+        assertEquals("configured idle command", src.name());
+        assertEquals(42, src.read().idleMs());
     }
 }

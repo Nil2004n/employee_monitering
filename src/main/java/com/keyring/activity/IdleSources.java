@@ -69,6 +69,9 @@ public final class IdleSources {
     public static IdleSource detect(String osName, Map<String, String> env, String command, Runner runner) {
         String os = osName == null ? "" : osName.toLowerCase();
         if (os.startsWith("windows")) {
+            if (command != null && !command.isBlank()) {
+                return new CommandSource("configured idle command", List.of(command.trim()), runner);
+            }
             return WindowsProbe.idleSource(WindowsProbe.shared());
         }
         if (!os.startsWith("linux")) {

@@ -53,6 +53,8 @@ public final class WindowsProbe {
     /** One parsed answer. {@code idleMs} is -1 and {@code process} empty when unknown (for example a locked desktop). */
     public record Sample(long idleMs, String process) {}
 
+    static final long COLD_START_MS = 30_000;
+
     private final java.util.function.Supplier<Exchange> factory;
     private Exchange exchange;
 
@@ -81,10 +83,13 @@ public final class WindowsProbe {
         IOException last = null;
         for (int attempt = 0; attempt < 2; attempt++) {
             try {
-                if (exchange == null) {
+                boolean fresh = exchange == null;
+                if (fresh) {
                     exchange = factory.get();
                 }
-                return parse(exchange.ask(timeoutMs));
+                // The first answer waits for PowerShell to start and compile the Win32 binding (slow under Defender); a short
+                // timeout would kill the helper again and again so that it never produced a reading.
+                return parse(exchange.ask(fresh ? Math.max(timeoutMs, COLD_START_MS) : timeoutMs));
             } catch (IOException e) {
                 last = e;
                 close();

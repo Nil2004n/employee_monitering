@@ -19,7 +19,25 @@ public final class AgentSocket {
     private AgentSocket() {}
 
     public static Path path(Path home) throws IOException {
-        return path(home, System.getenv("XDG_RUNTIME_DIR"));
+        return path(home, runtimeDir(System.getenv(), com.keyring.platform.HostOs.current()));
+    }
+
+    /**
+     * The per-user directory used when the profile path is too long for a socket. Linux: XDG_RUNTIME_DIR. Windows has none, so a
+     * folder under the user's own LOCALAPPDATA is created and restricted to the owner (fails closed if that cannot be done).
+     */
+    static String runtimeDir(java.util.Map<String, String> env, com.keyring.platform.HostOs os) throws IOException {
+        if (os != com.keyring.platform.HostOs.WINDOWS) {
+            return env.get("XDG_RUNTIME_DIR");
+        }
+        String local = env.get("LOCALAPPDATA");
+        if (local == null || local.isBlank()) {
+            return null;
+        }
+        Path dir = Path.of(local, "keyring-run");
+        Files.createDirectories(dir);
+        com.keyring.platform.ProfileAccess.secureDirectory(dir);
+        return dir.toString();
     }
 
     static Path path(Path home, String runtimeDir) throws IOException {
