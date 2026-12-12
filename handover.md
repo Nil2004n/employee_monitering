@@ -4,8 +4,8 @@ State: IMPLEMENTATION COMPLETE; LINUX AND LIVE UPLOAD PATH VERIFIED; REAL-ACCOUN
 SIGN-IN, WINDOWS/macOS AND THE LISTED LIVE GAPS PENDING. The **log-monitoring and
 on-device analysis milestone is closed** (2026-12-02): Linux local/mock tests and
 executed live upload, isolation and replay checks passed, with the remaining gaps in
-`status.md`. Branch `main`, local commits only, nothing pushed. `.mcp.json` is
-intentionally untracked. **Phase 2B (remaining endpoint features) is in progress (work-activity evidence, `plan.md`); Phase 3 has not been started.**
+`status.md`. Branch `main`, pushed to `origin/main` (GitHub Actions CI runs Linux and Windows; see `status.md`). `.mcp.json` is
+intentionally untracked. **Windows is experimental** (runner evidence only, not a real desktop): `installation.md` section 7 and `cross_platform_implementation_status.md`. **Phase 2B (remaining endpoint features) is in progress (work-activity evidence, `plan.md`); Phase 3 has not been started.**
 
 ## Blockers
 Before real employees use it:

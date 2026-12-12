@@ -1,5 +1,7 @@
 # KeyRing Windows port: scope and plan (PLAN ONLY)
 
+> **Update 2026-12-12:** this is the original scope document and is kept as written. A first experimental Windows implementation now exists (agent core, collectors including Windows Event Log monitoring, per-user setup, browser-host registration) and passes CI on GitHub Actions Windows runners, but it has **not been run on a real Windows desktop** and Windows is **not supported**. Current status and evidence: `cross_platform_implementation_status.md` (section 10 onwards); how to try it: `installation.md` section 7.
+
 **Status: not implemented, not supported, not advertised.** The release and the hosted pilot stay **Linux/X11 only**. macOS is out of this milestone. This document changes no code, no hosted Supabase object and no deployment. Windows is marked supported only after the acceptance tests below pass on a real Windows machine; compiling or unit tests are not evidence.
 
 Written from a read of the current sources. Anything marked *(verify)* was not tested here (no Windows machine was available).

@@ -4,9 +4,10 @@ A Java employee application: a background agent that records work sessions and
 evidence inside the employee's own desktop session, with a CLI and a JavaFX
 window as its clients, and automatic upload to Supabase.
 
-**Status:** Phase 2 and the log-monitoring milestone are closed (`status.md`); Phase 2B and Phase 3 are planned, not started. Verified on Linux/X11, including live uploads and tenant isolation
-against the Supabase project. Sign-in with a real (non-test) account, Windows and macOS verification
-are pending (see `status.md`).
+**Status:** Linux/X11 is the only **supported** platform: Phase 2 and the log-monitoring milestone are closed (`status.md`), verified on Linux/X11 including live uploads and tenant isolation
+against the Supabase project. **Windows is experimental:** setup, the agent, the optional collectors (including Windows Event Log monitoring) and browser-host registration run green on
+GitHub Actions Windows runners (Windows Server 2022 and 2025), but **not yet on a real Windows desktop**, so no Windows collector is verified and Windows is not supported
+(`installation.md` section 7, `cross_platform_implementation_status.md`). macOS is unverified. Sign-in with a real (non-test) account and Windows/macOS verification on real machines are pending (see `status.md`).
 
 ## 1. Requirements
 
@@ -17,7 +18,8 @@ are pending (see `status.md`).
 | Run (packaged) | nothing else; the Java runtime is bundled |
 | Linux key store | `libsecret-tools` (`secret-tool`) and an unlocked Secret Service keyring |
 | Linux desktop | Xorg session (Wayland screenshots are reported unsupported) |
-| Windows / macOS | code and packaging present, **not run** |
+| Windows 11 x64 (experimental) | JDK 21 with `jpackage`, Maven, GNU make, PowerShell 5.1+ (`make install-win` installs the build tools); runs from a per-user folder, no administrator rights. CI-runner evidence only; Windows 10 x64 untested |
+| macOS | code and packaging present, **not run** |
 
 On Debian-like systems: `sudo apt install libsecret-tools`. Without a usable
 key store the agent still records session times, but stores no evidence and
@@ -27,10 +29,22 @@ cannot keep a sign-in; it says so in `keyring status`.
 
 ```sh
 export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64   # any JDK 21+
-mvn test                       # 186 tests
+mvn test                       # 392 tests (Linux: 5 skipped, the real-Windows ones; the Windows CI jobs skip the 19 Linux-only ones)
 sh scripts/dist.sh             # Linux/macOS package with bundled runtime
-java scripts\Package.java      # the same on Windows
+java scripts\Package.java      # the same on Windows (experimental: see below)
 ```
+
+**Windows (experimental, from PowerShell; details in `installation.md` section 7):**
+```powershell
+winget install --id Git.Git -e ; winget install --id ezwinports.make -e   # once; then open a new terminal
+make install-win      # JDK 21, Maven, Firefox if missing; changes nothing in your user environment
+make setup-win        # builds the package, adds keyring and keyring-ui to your user PATH, creates the settings
+make login you@example.com ; make start ; keyring-ui        # make ui if the terminal is stale
+make windows-collectors-on ; make stop ; make start ; make consents   # collectors are off until you allow them and consent
+make browser          # registers the browser host (Chrome, Edge, Firefox); load the extension once
+```
+The Windows collectors (foreground application, idle time, screenshots, browser domains, Event Log monitoring) are implemented but **unverified on a real desktop** and sit behind
+`make windows-collectors-on` plus the usual per-collector consent. There is no Windows installer or uninstaller yet.
 
 Output: `dist/keyring-agent-<version>-<os>-<arch>/` and an archive of it. Packages
 are unsigned development builds, not installers. Build on the OS you target.

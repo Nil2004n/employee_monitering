@@ -1,5 +1,7 @@
 # KeyRing cross-platform desktop agent plan (Linux, Windows, macOS)
 
+> **Update 2026-12-12:** the body below is the plan as written. Implementation status is in `cross_platform_implementation_status.md`. Decision D3 (system logs on Windows) was taken on request: an **experimental** Windows Event Log reader (Application and System logs through `wevtutil.exe`, no message text, Security log never read) now exists behind the experimental switch; macOS logs remain unsupported. Windows and macOS are still **not supported**; nothing is verified on a real Windows 11 or Mac machine.
+
 **Status: PLAN ONLY.** Nothing in this document is implemented. The current agent and the hosted pilot are **Linux/X11 only**. Windows and macOS are *targets*, not supported platforms, and nothing here may be copied into user-facing docs (`installation.md`, README) until the evidence in section 11.4 exists.
 
 It generalises `windows_port_plan.md` (commit `709f5d9`, preserved unchanged) to three operating systems; that plan's Windows findings and open decisions are carried over in sections 6 and 12.

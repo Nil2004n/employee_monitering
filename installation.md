@@ -1,6 +1,6 @@
 # KeyRing installation
 
-Linux (X11) is the only supported platform for the agent. Windows and macOS are not supported (section 7 describes an **experimental, unverified** Windows setup for testing only). Nothing here is verified against the hosted project unless it says so; see `status.md` and `supabase/HOSTED_RELEASE_PACKET_LIVE_EVIDENCE.md`.
+Linux (X11) is the only supported platform for the agent. Windows and macOS are not supported (section 7 describes an **experimental** Windows setup for testing: it runs green on GitHub Actions Windows runners but has not been run on a real Windows desktop). Nothing here is verified against the hosted project unless it says so; see `status.md` and `supabase/HOSTED_RELEASE_PACKET_LIVE_EVIDENCE.md`.
 
 Every collector is **off until you consent to it**, one by one, with a text you read. Nothing in this guide turns a collector on for you. Do not enable anything for another person.
 
@@ -13,6 +13,14 @@ make setup
 It installs missing tools (asks for your sudo password), builds the package, adds the `keyring` command, creates the settings file in `~/.keyring-agent/`, registers the browser native host, and creates a starter rating policy. A running agent is stopped for the build and started again; nothing is clocked out.
 
 Needs: JDK 21+ with `jpackage`, Maven, `secret-tool` (libsecret) with an unlocked desktop keyring, `xprop` (application usage) and `xprintidle` (idle time). `make deps-check` reports what is missing without changing anything; `make deps` installs it.
+
+### Update an existing install
+```
+git pull
+make stop               # setup refuses while an agent from this package runs
+make setup-win          # rebuilds; your settings, sign-in and records are kept
+make start
+```
 
 ### Sign in and work
 ```
@@ -108,11 +116,14 @@ Tests use synthetic accounts and data on a separate port (8795), never your prof
 Use **PowerShell** for every command below (not Git Bash), with a normal (non-admin) account on Windows 11 x64.
 
 ### Install Git and GNU make (once)
-`make` must exist before `make install-win` can run. Open a new PowerShell afterwards so PATH updates.
+`make` must exist before `make install-win` can run. Open a new PowerShell afterwards so PATH updates, then check `git --version` and `make --version`.
 ```
+winget --version                        # prints a version if winget exists
 winget install --id Git.Git -e
 winget install --id ezwinports.make -e
 ```
+No `winget` (some Windows 10 builds): install **App Installer** from the Microsoft Store and run the two commands, or, from an **administrator** PowerShell with Chocolatey, `choco install git make -y`.
+Windows 10 x64 is untested (the CI stand-in is Windows Server 2022, build 20348, which is **not** Windows 10); Windows ARM and 32-bit Windows are refused.
 
 ### Get the code, install the tools, build
 ```
@@ -122,7 +133,7 @@ cd keyring
 make install-win       # JDK 21 (Temurin), Maven and Firefox if missing; may show one administrator prompt for the JDK; changes nothing in your user environment
 make setup-win         # builds dist\keyring-agent-<version>-windows-x86_64\, adds keyring and keyring-ui to your USER PATH (one entry, no duplicates), creates %USERPROFILE%\.keyring-agent locked to your account
 ```
-Keep the clone under your user profile, not `Program Files`. Open a **new terminal** after `make setup-win`; closing only a tab is not always enough, because a new tab in an already-running Windows Terminal or VS Code inherits the old environment, so close every terminal window (or sign out and in) if `keyring` or `keyring-ui` says "not recognized". `make ui` starts the window by its full path and works either way; setup prints that path and tells you whether the current terminal already sees the commands. If an agent from this package is running, setup refuses and says so: run `make stop`, close `keyring-ui`, and run it again; a failed build leaves the previous package usable.
+Keep the clone under your user profile, not `Program Files`. `make setup-win` replaces an existing package safely: it keeps the old one until the new one is validated, refuses while an agent from it runs, and copes with a terminal or Explorer window sitting inside the old folder. Open a **new terminal** after `make setup-win`; closing only a tab is not always enough, because a new tab in an already-running Windows Terminal or VS Code inherits the old environment, so close every terminal window (or sign out and in) if `keyring` or `keyring-ui` says "not recognized". `make ui` starts the window by its full path and works either way; setup prints that path and tells you whether the current terminal already sees the commands. If an agent from this package is running, setup refuses and says so: run `make stop`, close `keyring-ui`, and run it again; a failed build leaves the previous package usable.
 
 ### Sign in and work
 ```

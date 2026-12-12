@@ -58,6 +58,7 @@ exists only as the transparent, versioned, coverage-gated "activity-based rating
 - Pending evidence is encrypted by the existing storage; ids are stable and uploads retry-safe. No weakened
   RLS and no service-role credentials.
 - No claim for Windows, macOS or Wayland until run there.
+  (Update 2026-12-12: an experimental Windows implementation exists and passes CI on GitHub Actions Windows runners, but nothing is claimed for Windows until it runs on a real desktop; see `cross_platform_implementation_status.md`.)
 - Ratings and findings are device-reported and owner-editable, not tamper-proof.
 
 | # | Feature | Why | Dependencies | Acceptance check | Blocks Phase 3? |

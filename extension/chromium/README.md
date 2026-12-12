@@ -39,8 +39,9 @@ Google Chrome uses the same extension as Chromium (`keyring browser install --br
 - Remove the registration: `keyring browser uninstall [--browser ...]`, then remove the extension in `chrome://extensions`.
 
 ## Limits
-- Verified only with Chromium 149 on Linux/X11 against synthetic browsing. Edge, Brave, macOS and Windows are **not** implemented or tested; Firefox and Chrome are
-  implemented but not verified in the real browsers.
+- Verified with real Chromium 149 and Firefox ESR on Linux/X11 against synthetic browsing (`node extension/test/journey.mjs`), including the popup. Windows: the per-user registry
+  registration (Chrome, Edge, Firefox) and the `.cmd` host launcher are tested on a CI Windows runner, but the extension has **not** been loaded in a real Chrome, Edge or Firefox on Windows.
+  Google Chrome, Edge, Brave and macOS are not verified in a real browser.
 - The extension id of an unpacked build depends on its key; always register the id you actually loaded.
 - Domains are named only if listed in `activity.approved-domains` (default); otherwise recorded as `OTHER`.
 
