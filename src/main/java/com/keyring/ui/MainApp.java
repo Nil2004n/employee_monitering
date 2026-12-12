@@ -52,6 +52,8 @@ public final class MainApp extends Application {
     private Label stateLabel;
     private Label elapsedLabel;
     private TextField breakField;
+    private AgentLifecycle lifecycle;
+    private boolean busy;   // a clock-in or clock-out is in progress (FX thread only)
     private Button clockInBtn;
     private Button clockOutBtn;
     private Button breakBtn;
@@ -124,9 +126,15 @@ public final class MainApp extends Application {
         lastUploadLabel = wrapped();
         errorLabel = wrapped();
 
-        clockInBtn.setOnAction(e -> send("clock-in",
-                Collections.singletonMap("workspace", workspaceField.getText())));
-        clockOutBtn.setOnAction(e -> send("clock-out", Map.of()));
+        lifecycle = new AgentLifecycle(new AgentLifecycle.Control() {
+            @Override public boolean isRunning() { return agent.isRunning(); }
+            @Override public void start() throws java.io.IOException { AgentLauncher.startDetached(home); }
+            @Override public AgentClient.Reply call(String command, Map<String, ?> args, java.time.Duration timeout) throws java.io.IOException {
+                return agent.call(command, args, timeout);
+            }
+        });
+        clockInBtn.setOnAction(e -> clockIn());
+        clockOutBtn.setOnAction(e -> clockOut());
         breakBtn.setOnAction(e -> send("break",
                 Collections.singletonMap("reason", breakField.getText())));
         resumeBtn.setOnAction(e -> send("resume", Map.of()));
@@ -262,6 +270,51 @@ public final class MainApp extends Application {
                 poll();
             });
         });
+    }
+
+    /** Clock in starts the background agent first if it is not running, then clocks in. */
+    private void clockIn() {
+        busy = true;
+        errorLabel.setText(agentUp ? "" : "Starting the agent ...");
+        render();
+        String workspace = workspaceField.getText();
+        Thread t = new Thread(() -> {
+            AgentLifecycle.Outcome o = lifecycle.clockIn(workspace);
+            Platform.runLater(() -> {
+                busy = false;
+                errorLabel.setText(o.message());
+                poll();
+            });
+        }, "keyring-clock-in");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    /** Clock out, let this session's evidence upload (bounded), then stop the background agent. Nothing is deleted by stopping. */
+    private void clockOut() {
+        busy = true;
+        errorLabel.setText("Clocking out ...");
+        render();
+        Thread t = new Thread(() -> {
+            AgentLifecycle.Outcome o = lifecycle.clockOut(java.time.Duration.ofSeconds(60),
+                    progress -> Platform.runLater(() -> errorLabel.setText(progress)));
+            Platform.runLater(() -> {
+                busy = false;
+                if (o.ok()) {
+                    // the agent may be gone, so show the clocked-out state at once instead of a stale "active" snapshot
+                    Map<String, Object> cleared = new java.util.LinkedHashMap<>(snapshot);
+                    cleared.put("active", false);
+                    cleared.put("state", "CLOCKED_OUT");
+                    cleared.put("clockOut", System.currentTimeMillis());   // so the elapsed time stops instead of showing "ongoing"
+                    snapshot = cleared;
+                    agentUp = !o.agentStopped();
+                }
+                errorLabel.setText(o.message());
+                poll();
+            });
+        }, "keyring-clock-out");
+        t.setDaemon(true);
+        t.start();
     }
 
     private void send(String command, Map<String, ?> args) {
@@ -493,8 +546,8 @@ public final class MainApp extends Application {
                 + (s.get("lastFailure") == null ? "" : " · FAILED: " + s.get("lastFailure"))
                 + (s.get("nextAction") == null ? "" : " · Next: " + s.get("nextAction")));
 
-        clockInBtn.setDisable(!up || active);
-        clockOutBtn.setDisable(!up || !active);
+        clockInBtn.setDisable(busy || active);                 // enabled even when the agent is down: Clock in starts it
+        clockOutBtn.setDisable(busy || !up || !active);
         breakBtn.setDisable(!up || !running);
         resumeBtn.setDisable(!up || !onBreak);
         uploadBtn.setDisable(!up);

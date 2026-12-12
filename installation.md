@@ -138,9 +138,10 @@ Keep the clone under your user profile, not `Program Files`. `make setup-win` re
 ### Sign in and work
 ```
 make login you@example.com        # prompts for your password
-make start                        # starts the background agent
+make start                        # starts the background agent (keyring-ui also starts it when it opens)
 make status
 make ui                           # opens the window (also: keyring-ui, once your terminal sees the new PATH)
+                                  # in the window: Clock in starts the agent if it is not running; Clock out uploads (up to 60 s), then stops it
 make clock-in WS=<workspace code> # also: make break MSG="reason", make resume, make clock-out
 ```
 
@@ -155,6 +156,9 @@ Then add the extension once in each browser (a browser rule, not ours):
 |---|---|
 | Chrome / Edge | `chrome://extensions` (Edge: `edge://extensions`) -> turn on **Developer mode** -> **Load unpacked** -> select the `extension\chromium` folder of your clone. The id shown must equal the one in `extension\chromium\DEV_EXTENSION_ID.txt`. The browser may show a developer-mode notice at start-up. |
 | Firefox | `about:debugging#/runtime/this-firefox` -> **Load Temporary Add-on** -> select `dist\firefox-extension\manifest.json` (built by `make browser`). Temporary: repeat after every Firefox restart. A permanent install needs a signed build, which does not exist yet. |
+
+### What the window's Clock in and Clock out do
+Opening `keyring-ui` starts the background agent if it is not running (so sign-in and consents work). **Clock in** starts the agent first if it was stopped, then clocks in. **Clock out** clocks out, waits up to 60 seconds for that session's evidence to upload (only when you are signed in and the upload is going), and then **stops the agent**. Anything that has not uploaded (offline, signed out, a failure) stays on this computer and uploads the next time the agent runs; stopping never deletes it. The window says what happened, for example "Everything has been uploaded", "N session(s) are kept on this computer (not signed in)", or that the agent did not stop. Clock in again starts the agent again. The command-line `keyring clock-out` does **not** stop the agent.
 
 ### Collectors (optional; each is your own consent)
 Nothing is collected until you agree to each item, one by one, at a real terminal (a piped answer is refused). While the Windows collectors are unverified they are also behind an extra switch:
