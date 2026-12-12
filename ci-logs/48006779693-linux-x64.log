@@ -1,0 +1,369 @@
+[Set up job] 2026-12-08T06:59:37.2862946Z Current runner version: '2.338.2'
+[Set up job] 2026-12-08T06:59:37.2942473Z ##[group]Runner Image Provisioner
+[Set up job] 2026-12-08T06:59:37.2944156Z Hosted Compute Agent
+[Set up job] 2026-12-08T06:59:37.2945217Z Version: 20261111.635
+[Set up job] 2026-12-08T06:59:37.2946347Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+[Set up job] 2026-12-08T06:59:37.2947706Z Build Date: 2026-11-11T01:49:01Z
+[Set up job] 2026-12-08T06:59:37.2949021Z Worker ID: {5b771b1c-8b5c-45a1-a67c-4e4810bfbf02}
+[Set up job] 2026-12-08T06:59:37.2950570Z Region: eastus
+[Set up job] 2026-12-08T06:59:37.2951751Z Cloud: Azure
+[Set up job] 2026-12-08T06:59:37.2952682Z ##[endgroup]
+[Set up job] 2026-12-08T06:59:37.2955296Z ##[group]Operating System
+[Set up job] 2026-12-08T06:59:37.2956422Z Ubuntu
+[Set up job] 2026-12-08T06:59:37.2957290Z 26.04.1
+[Set up job] 2026-12-08T06:59:37.2958943Z LTS
+[Set up job] 2026-12-08T06:59:37.2959855Z ##[endgroup]
+[Set up job] 2026-12-08T06:59:37.2981234Z ##[group]Runner Image
+[Set up job] 2026-12-08T06:59:37.2982376Z Image: ubuntu-26.04
+[Set up job] 2026-12-08T06:59:37.2983463Z Version: 20261129.15.1
+[Set up job] 2026-12-08T06:59:37.2985396Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+[Set up job] 2026-12-08T06:59:37.2988885Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+[Set up job] 2026-12-08T06:59:37.2990951Z ##[endgroup]
+[Set up job] 2026-12-08T06:59:37.2994053Z ##[group]GITHUB_TOKEN Permissions
+[Set up job] 2026-12-08T06:59:37.2997371Z Contents: read
+[Set up job] 2026-12-08T06:59:37.2998605Z Metadata: read
+[Set up job] 2026-12-08T06:59:37.2999558Z ##[endgroup]
+[Set up job] 2026-12-08T06:59:37.3023286Z Secret source: Actions
+[Set up job] 2026-12-08T06:59:37.3025446Z Cache mode: write
+[Set up job] 2026-12-08T06:59:37.3027078Z Prepare workflow directory
+[Set up job] 2026-12-08T06:59:37.4163870Z Prepare all required actions
+[Set up job] 2026-12-08T06:59:37.4241063Z Getting action download info
+[Set up job] 2026-12-08T06:59:37.6182705Z Download action repository 'actions/checkout@v5' (SHA:fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09)
+[Set up job] 2026-12-08T06:59:37.8192869Z Download action repository 'actions/setup-java@v5' (SHA:b6effb05e454b25005698d916606bdc6ffcbf961)
+[Set up job] 2026-12-08T06:59:38.1465628Z Complete job name: Linux x64 build and test
+[Run actions/checkout@v5] 2026-12-08T06:59:38.2514267Z ##[group]Run actions/checkout@v5
+[Run actions/checkout@v5] 2026-12-08T06:59:38.2515787Z with:
+[Run actions/checkout@v5] 2026-12-08T06:59:38.2516606Z   repository: Nil2004n/employee_monitering
+[Run actions/checkout@v5] 2026-12-08T06:59:38.2525616Z   token: ***
+[Run actions/checkout@v5] 2026-12-08T06:59:38.2526489Z   ssh-strict: true
+[Run actions/checkout@v5] 2026-12-08T06:59:38.2527312Z   ssh-user: git
+[Run actions/checkout@v5] 2026-12-08T06:59:38.2528107Z   persist-credentials: true
+[Run actions/checkout@v5] 2026-12-08T06:59:38.2528983Z   clean: true
+[Run actions/checkout@v5] 2026-12-08T06:59:38.2529861Z   sparse-checkout-cone-mode: true
+[Run actions/checkout@v5] 2026-12-08T06:59:38.2531105Z   fetch-depth: 1
+[Run actions/checkout@v5] 2026-12-08T06:59:38.2531949Z   fetch-tags: false
+[Run actions/checkout@v5] 2026-12-08T06:59:38.2532805Z   show-progress: true
+[Run actions/checkout@v5] 2026-12-08T06:59:38.2533678Z   lfs: false
+[Run actions/checkout@v5] 2026-12-08T06:59:38.2534477Z   submodules: false
+[Run actions/checkout@v5] 2026-12-08T06:59:38.2535352Z   set-safe-directory: true
+[Run actions/checkout@v5] 2026-12-08T06:59:38.2536305Z   allow-unsafe-pr-checkout: false
+[Run actions/checkout@v5] 2026-12-08T06:59:38.2537997Z ##[endgroup]
+[Run actions/checkout@v5] 2026-12-08T06:59:38.5472630Z Syncing repository: Nil2004n/employee_monitering
+[Run actions/checkout@v5] 2026-12-08T06:59:38.5476033Z ##[group]Getting Git version info
+[Run actions/checkout@v5] 2026-12-08T06:59:38.5477702Z Working directory is '/home/runner/work/employee_monitering/employee_monitering'
+[Run actions/checkout@v5] 2026-12-08T06:59:38.5541020Z [command]/usr/bin/git version
+[Run actions/checkout@v5] 2026-12-08T06:59:38.5570879Z git version 2.56.1
+[Run actions/checkout@v5] 2026-12-08T06:59:38.5588425Z ##[endgroup]
+[Run actions/checkout@v5] 2026-12-08T06:59:38.5627888Z Temporarily overriding HOME='/home/runner/work/_temp/23e0b90b-3f98-4cbc-9d43-945338517dbe' before making global git config changes
+[Run actions/checkout@v5] 2026-12-08T06:59:38.5631291Z Adding repository directory to the temporary git global config as a safe directory
+[Run actions/checkout@v5] 2026-12-08T06:59:38.5658754Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/employee_monitering/employee_monitering
+[Run actions/checkout@v5] 2026-12-08T06:59:38.5771671Z Deleting the contents of '/home/runner/work/employee_monitering/employee_monitering'
+[Run actions/checkout@v5] 2026-12-08T06:59:38.5782941Z ##[group]Initializing the repository
+[Run actions/checkout@v5] 2026-12-08T06:59:38.5791547Z [command]/usr/bin/git init /home/runner/work/employee_monitering/employee_monitering
+[Run actions/checkout@v5] 2026-12-08T06:59:38.5915572Z hint: Using 'master' as the name for the initial branch. This default branch name
+[Run actions/checkout@v5] 2026-12-08T06:59:38.5918687Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+[Run actions/checkout@v5] 2026-12-08T06:59:38.5941970Z hint: to use in all of your new repositories, which will suppress this warning,
+[Run actions/checkout@v5] 2026-12-08T06:59:38.5943330Z hint: call:
+[Run actions/checkout@v5] 2026-12-08T06:59:38.5943930Z hint:
+[Run actions/checkout@v5] 2026-12-08T06:59:38.5944635Z hint: 	git config --global init.defaultBranch <name>
+[Run actions/checkout@v5] 2026-12-08T06:59:38.5945620Z hint:
+[Run actions/checkout@v5] 2026-12-08T06:59:38.5946606Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+[Run actions/checkout@v5] 2026-12-08T06:59:38.5948230Z hint: 'development'. The just-created branch can be renamed via this command:
+[Run actions/checkout@v5] 2026-12-08T06:59:38.5949517Z hint:
+[Run actions/checkout@v5] 2026-12-08T06:59:38.5950468Z hint: 	git branch -m <name>
+[Run actions/checkout@v5] 2026-12-08T06:59:38.5951296Z hint:
+[Run actions/checkout@v5] 2026-12-08T06:59:38.5952340Z hint: Disable this message with "git config set advice.defaultBranchName false"
+[Run actions/checkout@v5] 2026-12-08T06:59:38.5954357Z Initialized empty Git repository in /home/runner/work/employee_monitering/employee_monitering/.git/
+[Run actions/checkout@v5] 2026-12-08T06:59:38.5958061Z [command]/usr/bin/git remote add origin https://github.com/Nil2004n/employee_monitering
+[Run actions/checkout@v5] 2026-12-08T06:59:38.6095866Z ##[endgroup]
+[Run actions/checkout@v5] 2026-12-08T06:59:38.6111356Z ##[group]Disabling automatic garbage collection
+[Run actions/checkout@v5] 2026-12-08T06:59:38.6149584Z [command]/usr/bin/git config --local gc.auto 0
+[Run actions/checkout@v5] 2026-12-08T06:59:38.6228722Z ##[endgroup]
+[Run actions/checkout@v5] 2026-12-08T06:59:38.6234897Z ##[group]Setting up auth
+[Run actions/checkout@v5] 2026-12-08T06:59:38.6236729Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+[Run actions/checkout@v5] 2026-12-08T06:59:38.6251510Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+[Run actions/checkout@v5] 2026-12-08T06:59:38.6922360Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+[Run actions/checkout@v5] 2026-12-08T06:59:38.6966501Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+[Run actions/checkout@v5] 2026-12-08T06:59:38.7302815Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+[Run actions/checkout@v5] 2026-12-08T06:59:38.7321054Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+[Run actions/checkout@v5] 2026-12-08T06:59:38.7626769Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+[Run actions/checkout@v5] 2026-12-08T06:59:38.7797007Z ##[endgroup]
+[Run actions/checkout@v5] 2026-12-08T06:59:38.7800666Z ##[group]Fetching the repository
+[Run actions/checkout@v5] 2026-12-08T06:59:38.7803188Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +49dcef73d282b7150f19480ca0de203b239115ad:refs/remotes/origin/main
+[Run actions/checkout@v5] 2026-12-08T06:59:39.1027460Z From https://github.com/Nil2004n/employee_monitering
+[Run actions/checkout@v5] 2026-12-08T06:59:39.1038726Z  * [new ref]         49dcef73d282b7150f19480ca0de203b239115ad -> origin/main
+[Run actions/checkout@v5] 2026-12-08T06:59:39.1051423Z ##[endgroup]
+[Run actions/checkout@v5] 2026-12-08T06:59:39.1053683Z ##[group]Determining the checkout info
+[Run actions/checkout@v5] 2026-12-08T06:59:39.1056291Z ##[endgroup]
+[Run actions/checkout@v5] 2026-12-08T06:59:39.1058037Z [command]/usr/bin/git sparse-checkout disable
+[Run actions/checkout@v5] 2026-12-08T06:59:39.1125877Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+[Run actions/checkout@v5] 2026-12-08T06:59:39.1161451Z ##[group]Checking out the ref
+[Run actions/checkout@v5] 2026-12-08T06:59:39.1169407Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+[Run actions/checkout@v5] 2026-12-08T06:59:39.1622554Z Switched to a new branch 'main'
+[Run actions/checkout@v5] 2026-12-08T06:59:39.1631337Z branch 'main' set up to track 'origin/main'.
+[Run actions/checkout@v5] 2026-12-08T06:59:39.1638664Z ##[endgroup]
+[Run actions/checkout@v5] 2026-12-08T06:59:39.1693835Z [command]/usr/bin/git log -1 --format=%H
+[Run actions/checkout@v5] 2026-12-08T06:59:39.1726994Z 49dcef73d282b7150f19480ca0de203b239115ad
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.2241296Z ##[group]Run actions/setup-java@v5
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.2242585Z with:
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.2243495Z   distribution: temurin
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.2244523Z   java-version: 21
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.2245467Z   cache: maven
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.2246398Z   java-package: jdk
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.2247627Z   check-latest: false
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.2248631Z   set-default: true
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.2249621Z   verify-signature: false
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.2250831Z   server-id: github
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.2251872Z   server-username: GITHUB_ACTOR
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.2253033Z   server-password: GITHUB_TOKEN
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.2254223Z   overwrite-settings: true
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.2255327Z   job-status: success
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.2266483Z   token: ***
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.2267466Z   show-download-progress: false
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.2268594Z ##[endgroup]
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.4202446Z ##[group]Installed distributions
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.4514997Z Resolved Java 21.0.13+2 from tool-cache
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.4547502Z Setting Java 21.0.13+2 as the default
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.4562019Z Creating toolchains.xml for JDK version 21 from temurin
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.4563659Z Writing to /home/runner/.m2/toolchains.xml
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.4610550Z 
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.4633086Z Java configuration:
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.4650725Z   Distribution: temurin
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.4660463Z   Version: 21.0.13+2
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.4680735Z   Path: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.4704034Z 
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.4724840Z ##[endgroup]
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.4798111Z Creating settings.xml with server-id: github
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.4798956Z Writing to /home/runner/.m2/settings.xml
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.4800492Z Configured MAVEN_ARGS to include -ntp to suppress Maven transfer progress logs. Set 'show-download-progress: true' to keep the download progress output.
+[Run actions/setup-java@v5] 2026-12-08T06:59:39.6677018Z Cache hit for: setup-java-Linux-x64-maven-2cdbbe9bebfec49c70cabb8442d760c0ded948107e94cdef971b5c53dad747af
+[Run actions/setup-java@v5] 2026-12-08T06:59:40.0811229Z Received 37697814 of 37697814 (100.0%), 104.2 MBs/sec
+[Run actions/setup-java@v5] 2026-12-08T06:59:40.0821233Z Cache Size: ~36 MB (37697814 B)
+[Run actions/setup-java@v5] 2026-12-08T06:59:40.0894181Z [command]/usr/bin/tar -xf /home/runner/work/_temp/d78fbb59-2135-4ab1-a2ca-b433e7a91b4c/cache.tzst -P -C /home/runner/work/employee_monitering/employee_monitering --use-compress-program unzstd
+[Run actions/setup-java@v5] 2026-12-08T06:59:40.2987508Z Cache restored successfully
+[Run actions/setup-java@v5] 2026-12-08T06:59:40.3025016Z Cache restored from key: setup-java-Linux-x64-maven-2cdbbe9bebfec49c70cabb8442d760c0ded948107e94cdef971b5c53dad747af
+[Scripts parse] 2026-12-08T06:59:40.4062610Z ##[group]Run sh -n scripts/dist.sh scripts/run-cli.sh scripts/run-ui.sh scripts/test-live-consent.sh scripts/test-screenshot-renewal.sh
+[Scripts parse] 2026-12-08T06:59:40.4063809Z ^[[36;1msh -n scripts/dist.sh scripts/run-cli.sh scripts/run-ui.sh scripts/test-live-consent.sh scripts/test-screenshot-renewal.sh^[[0m
+[Scripts parse] 2026-12-08T06:59:40.4064508Z ^[[36;1mmake -n setup-linux >/dev/null^[[0m
+[Scripts parse] 2026-12-08T06:59:40.4064858Z ^[[36;1mmake help >/dev/null^[[0m
+[Scripts parse] 2026-12-08T06:59:40.4106591Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+[Scripts parse] 2026-12-08T06:59:40.4107056Z env:
+[Scripts parse] 2026-12-08T06:59:40.4107464Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+[Scripts parse] 2026-12-08T06:59:40.4108045Z   JAVA_HOME_21_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+[Scripts parse] 2026-12-08T06:59:40.4108549Z   MAVEN_ARGS: -ntp
+[Scripts parse] 2026-12-08T06:59:40.4108814Z ##[endgroup]
+[Unit tests] 2026-12-08T06:59:40.7139364Z ##[group]Run mvn -B -ntp test
+[Unit tests] 2026-12-08T06:59:40.7139753Z ^[[36;1mmvn -B -ntp test^[[0m
+[Unit tests] 2026-12-08T06:59:40.7178234Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+[Unit tests] 2026-12-08T06:59:40.7178619Z env:
+[Unit tests] 2026-12-08T06:59:40.7178941Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+[Unit tests] 2026-12-08T06:59:40.7179604Z   JAVA_HOME_21_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+[Unit tests] 2026-12-08T06:59:40.7180282Z   MAVEN_ARGS: -ntp
+[Unit tests] 2026-12-08T06:59:40.7180518Z ##[endgroup]
+[Unit tests] 2026-12-08T06:59:45.4081370Z [INFO] Scanning for projects...
+[Unit tests] 2026-12-08T06:59:45.5161257Z [INFO] 
+[Unit tests] 2026-12-08T06:59:45.5181188Z [INFO] ---------------------< com.keyring:keyring-agent >----------------------
+[Unit tests] 2026-12-08T06:59:45.5182713Z [INFO] Building KeyRing employee agent (Phase 2) 0.2.0-phase2
+[Unit tests] 2026-12-08T06:59:45.5200736Z [INFO]   from pom.xml
+[Unit tests] 2026-12-08T06:59:45.5207662Z [INFO] --------------------------------[ jar ]---------------------------------
+[Unit tests] 2026-12-08T06:59:45.8380862Z [INFO] 
+[Unit tests] 2026-12-08T06:59:45.8401200Z [INFO] --- resources:3.4.0:resources (default-resources) @ keyring-agent ---
+[Unit tests] 2026-12-08T06:59:46.2337971Z [INFO] skip non existing resourceDirectory /home/runner/work/employee_monitering/employee_monitering/src/main/resources
+[Unit tests] 2026-12-08T06:59:46.2371319Z [INFO] 
+[Unit tests] 2026-12-08T06:59:46.2411251Z [INFO] --- compiler:3.13.0:compile (default-compile) @ keyring-agent ---
+[Unit tests] 2026-12-08T06:59:46.6302125Z [INFO] Recompiling the module because of changed source code.
+[Unit tests] 2026-12-08T06:59:46.6552071Z [INFO] Compiling 102 source files with javac [debug release 21] to target/classes
+[Unit tests] 2026-12-08T06:59:53.1733320Z [INFO] /home/runner/work/employee_monitering/employee_monitering/src/main/java/com/keyring/daemon/StatusReport.java: /home/runner/work/employee_monitering/employee_monitering/src/main/java/com/keyring/daemon/StatusReport.java uses unchecked or unsafe operations.
+[Unit tests] 2026-12-08T06:59:53.1741541Z [INFO] /home/runner/work/employee_monitering/employee_monitering/src/main/java/com/keyring/daemon/StatusReport.java: Recompile with -Xlint:unchecked for details.
+[Unit tests] 2026-12-08T06:59:53.1781040Z [INFO] 
+[Unit tests] 2026-12-08T06:59:53.1803953Z [INFO] --- resources:3.4.0:testResources (default-testResources) @ keyring-agent ---
+[Unit tests] 2026-12-08T06:59:53.1861450Z [INFO] skip non existing resourceDirectory /home/runner/work/employee_monitering/employee_monitering/src/test/resources
+[Unit tests] 2026-12-08T06:59:53.1869848Z [INFO] 
+[Unit tests] 2026-12-08T06:59:53.1910948Z [INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ keyring-agent ---
+[Unit tests] 2026-12-08T06:59:53.2051493Z [INFO] Recompiling the module because of changed dependency.
+[Unit tests] 2026-12-08T06:59:53.2081282Z [INFO] Compiling 57 source files with javac [debug release 21] to target/test-classes
+[Unit tests] 2026-12-08T06:59:55.6841479Z [INFO] 
+[Unit tests] 2026-12-08T06:59:55.6860717Z [INFO] --- surefire:3.5.2:test (default-test) @ keyring-agent ---
+[Unit tests] 2026-12-08T06:59:55.9956018Z [INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[Unit tests] 2026-12-08T06:59:56.0431293Z [INFO] 
+[Unit tests] 2026-12-08T06:59:56.0460813Z [INFO] -------------------------------------------------------
+[Unit tests] 2026-12-08T06:59:56.0462094Z [INFO]  T E S T S
+[Unit tests] 2026-12-08T06:59:56.0593533Z [INFO] -------------------------------------------------------
+[Unit tests] 2026-12-08T06:59:57.4164852Z [INFO] Running com.keyring.util.ProcessLockTest
+[Unit tests] 2026-12-08T06:59:57.8556743Z [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.338 s -- in com.keyring.util.ProcessLockTest
+[Unit tests] 2026-12-08T06:59:57.8558289Z [INFO] Running com.keyring.util.DurableRetryTest
+[Unit tests] 2026-12-08T06:59:57.8561401Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.019 s -- in com.keyring.util.DurableRetryTest
+[Unit tests] 2026-12-08T06:59:57.8562511Z [INFO] Running com.keyring.secure.ProtectedStorageTest
+[Unit tests] 2026-12-08T06:59:58.3449392Z [INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.544 s -- in com.keyring.secure.ProtectedStorageTest
+[Unit tests] 2026-12-08T06:59:58.3450660Z [INFO] Running com.keyring.secure.OsKeyVaultTest
+[Unit tests] 2026-12-08T06:59:58.4033158Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.050 s -- in com.keyring.secure.OsKeyVaultTest
+[Unit tests] 2026-12-08T06:59:58.4048933Z [INFO] Running com.keyring.analysis.JournalSourceTest
+[Unit tests] 2026-12-08T06:59:58.5311745Z [INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.145 s -- in com.keyring.analysis.JournalSourceTest
+[Unit tests] 2026-12-08T06:59:58.5330837Z [INFO] Running com.keyring.analysis.AnalysisEngineTest
+[Unit tests] 2026-12-08T06:59:58.6131634Z [INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.080 s -- in com.keyring.analysis.AnalysisEngineTest
+[Unit tests] 2026-12-08T06:59:58.6150974Z [INFO] Running com.keyring.analysis.AnalysisWorkerTest
+[Unit tests] 2026-12-08T06:59:59.4254283Z [INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.807 s -- in com.keyring.analysis.AnalysisWorkerTest
+[Unit tests] 2026-12-08T06:59:59.4255820Z [INFO] Running com.keyring.activity.RatingEngineTest
+[Unit tests] 2026-12-08T06:59:59.4783845Z [INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.050 s -- in com.keyring.activity.RatingEngineTest
+[Unit tests] 2026-12-08T06:59:59.4800987Z [INFO] Running com.keyring.activity.RatingServiceTest
+[Unit tests] 2026-12-08T06:59:59.6155066Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.135 s -- in com.keyring.activity.RatingServiceTest
+[Unit tests] 2026-12-08T06:59:59.6182504Z [INFO] Running com.keyring.activity.DomainTrackerTest
+[Unit tests] 2026-12-08T06:59:59.6290309Z [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in com.keyring.activity.DomainTrackerTest
+[Unit tests] 2026-12-08T06:59:59.6309832Z [INFO] Running com.keyring.activity.ActivitySettingsTest
+[Unit tests] 2026-12-08T06:59:59.6628970Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.026 s -- in com.keyring.activity.ActivitySettingsTest
+[Unit tests] 2026-12-08T06:59:59.6650578Z [INFO] Running com.keyring.activity.WindowsNativeTest
+[Unit tests] 2026-12-08T06:59:59.6721857Z [WARNING] Tests run: 4, Failures: 0, Errors: 0, Skipped: 4, Time elapsed: 0.003 s -- in com.keyring.activity.WindowsNativeTest
+[Unit tests] 2026-12-08T06:59:59.6750835Z [INFO] Running com.keyring.activity.BrowserInstallerTest
+[Unit tests] 2026-12-08T06:59:59.7081517Z [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.028 s -- in com.keyring.activity.BrowserInstallerTest
+[Unit tests] 2026-12-08T06:59:59.7105644Z [INFO] Running com.keyring.activity.ActivityWorkerTest
+[Unit tests] 2026-12-08T07:00:00.1702929Z [ERROR] Tests run: 23, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 0.450 s <<< FAILURE! -- in com.keyring.activity.ActivityWorkerTest
+[Unit tests] 2026-12-08T07:00:00.1713940Z [ERROR] com.keyring.activity.ActivityWorkerTest.anUnsupportedAppSourceIsReportedAndNeverGuessed -- Time elapsed: 0.049 s <<< FAILURE!
+[Unit tests] 2026-12-08T07:00:00.1741394Z org.opentest4j.AssertionFailedError: expected: <unsupported> but was: <none>
+[Unit tests] 2026-12-08T07:00:00.1772761Z 	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+[Unit tests] 2026-12-08T07:00:00.1790912Z 	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+[Unit tests] 2026-12-08T07:00:00.1808749Z 	at org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+[Unit tests] 2026-12-08T07:00:00.1830992Z 	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:182)
+[Unit tests] 2026-12-08T07:00:00.1879156Z 	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:177)
+[Unit tests] 2026-12-08T07:00:00.1891277Z 	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1145)
+[Unit tests] 2026-12-08T07:00:00.1921461Z 	at com.keyring.activity.ActivityWorkerTest.anUnsupportedAppSourceIsReportedAndNeverGuessed(ActivityWorkerTest.java:358)
+[Unit tests] 2026-12-08T07:00:00.2257730Z 	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+[Unit tests] 2026-12-08T07:00:00.2301196Z 	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+[Unit tests] 2026-12-08T07:00:00.2331350Z 	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+[Unit tests] 2026-12-08T07:00:00.2370231Z 
+[Unit tests] 2026-12-08T07:00:00.2391120Z [INFO] Running com.keyring.activity.AppSourcesTest
+[Unit tests] 2026-12-08T07:00:00.2561826Z [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.029 s -- in com.keyring.activity.AppSourcesTest
+[Unit tests] 2026-12-08T07:00:00.2590753Z [INFO] Running com.keyring.activity.IdleSourcesTest
+[Unit tests] 2026-12-08T07:00:00.2737206Z [INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.025 s -- in com.keyring.activity.IdleSourcesTest
+[Unit tests] 2026-12-08T07:00:00.2738988Z [INFO] Running com.keyring.activity.ActivityEngineTest
+[Unit tests] 2026-12-08T07:00:00.2741265Z [INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.039 s -- in com.keyring.activity.ActivityEngineTest
+[Unit tests] 2026-12-08T07:00:00.2742920Z [INFO] Running com.keyring.activity.NativeHostTest
+[Unit tests] 2026-12-08T07:00:00.2744723Z [INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in com.keyring.activity.NativeHostTest
+[Unit tests] 2026-12-08T07:00:00.2746144Z [INFO] Running com.keyring.activity.RatingPolicyTest
+[Unit tests] 2026-12-08T07:00:00.2748015Z [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in com.keyring.activity.RatingPolicyTest
+[Unit tests] 2026-12-08T07:00:00.2750325Z [INFO] Running com.keyring.activity.WindowsPortTest
+[Unit tests] 2026-12-08T07:00:00.3162393Z [INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.021 s -- in com.keyring.activity.WindowsPortTest
+[Unit tests] 2026-12-08T07:00:00.3163981Z [INFO] Running com.keyring.ui.CloseMessagesTest
+[Unit tests] 2026-12-08T07:00:00.3372996Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.020 s -- in com.keyring.ui.CloseMessagesTest
+[Unit tests] 2026-12-08T07:00:00.3380646Z [INFO] Running com.keyring.platform.ProfileAccessTest
+[Unit tests] 2026-12-08T07:00:00.3622978Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.022 s -- in com.keyring.platform.ProfileAccessTest
+[Unit tests] 2026-12-08T07:00:00.3626930Z [INFO] Running com.keyring.platform.HostOsTest
+[Unit tests] 2026-12-08T07:00:00.3627965Z [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.021 s -- in com.keyring.platform.HostOsTest
+[Unit tests] 2026-12-08T07:00:00.4171774Z [INFO] Running com.keyring.platform.WindowsStarterConfigTest
+[Unit tests] 2026-12-08T07:00:00.4201310Z [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in com.keyring.platform.WindowsStarterConfigTest
+[Unit tests] 2026-12-08T07:00:00.4555891Z [INFO] Running com.keyring.platform.PlatformCapabilitiesTest
+[Unit tests] 2026-12-08T07:00:00.4711632Z [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in com.keyring.platform.PlatformCapabilitiesTest
+[Unit tests] 2026-12-08T07:00:00.4730730Z [INFO] Running com.keyring.platform.LocalDataTest
+[Unit tests] 2026-12-08T07:00:00.4751093Z [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.024 s -- in com.keyring.platform.LocalDataTest
+[Unit tests] 2026-12-08T07:00:00.4752626Z [INFO] Running com.keyring.platform.LinuxSelectionTest
+[Unit tests] 2026-12-08T07:00:00.4754333Z [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.016 s -- in com.keyring.platform.LinuxSelectionTest
+[Unit tests] 2026-12-08T07:00:00.4755802Z [INFO] Running com.keyring.platform.AutostartTest
+[Unit tests] 2026-12-08T07:00:00.4757596Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.024 s -- in com.keyring.platform.AutostartTest
+[Unit tests] 2026-12-08T07:00:00.4759093Z [INFO] Running com.keyring.sync.AnalysisSyncTest
+[Unit tests] 2026-12-08T07:00:04.8562303Z [INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.385 s -- in com.keyring.sync.AnalysisSyncTest
+[Unit tests] 2026-12-08T07:00:04.8582555Z [INFO] Running com.keyring.sync.MilestoneDTest
+[Unit tests] 2026-12-08T07:00:06.7743979Z [INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.918 s -- in com.keyring.sync.MilestoneDTest
+[Unit tests] 2026-12-08T07:00:06.7761277Z [INFO] Running com.keyring.sync.ActivitySyncTest
+[Unit tests] 2026-12-08T07:00:10.1464480Z [INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.368 s -- in com.keyring.sync.ActivitySyncTest
+[Unit tests] 2026-12-08T07:00:10.1492448Z [INFO] Running com.keyring.sync.UploadCTest
+[Unit tests] 2026-12-08T07:00:13.9024107Z [INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.751 s -- in com.keyring.sync.UploadCTest
+[Unit tests] 2026-12-08T07:00:13.9034696Z [INFO] Running com.keyring.sync.ConsecutiveSessionsTest
+[Unit tests] 2026-12-08T07:00:14.7741953Z [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.871 s -- in com.keyring.sync.ConsecutiveSessionsTest
+[Unit tests] 2026-12-08T07:00:14.7744901Z [INFO] Running com.keyring.sync.SyncWorkerTest
+[Unit tests] 2026-12-08T07:00:18.3263368Z [INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.552 s -- in com.keyring.sync.SyncWorkerTest
+[Unit tests] 2026-12-08T07:00:18.3264650Z [INFO] Running com.keyring.sync.UploadTest
+[Unit tests] 2026-12-08T07:00:19.6661577Z [INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.336 s -- in com.keyring.sync.UploadTest
+[Unit tests] 2026-12-08T07:00:19.6671021Z [INFO] Running com.keyring.sync.LiveEvidenceTest
+[Unit tests] 2026-12-08T07:00:25.4191672Z [INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.747 s -- in com.keyring.sync.LiveEvidenceTest
+[Unit tests] 2026-12-08T07:00:25.4210729Z [INFO] Running com.keyring.sync.LiveSyncTest
+[Unit tests] 2026-12-08T07:00:28.5613146Z [INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.145 s -- in com.keyring.sync.LiveSyncTest
+[Unit tests] 2026-12-08T07:00:28.5615805Z [INFO] Running com.keyring.auth.AuthFlowTest
+[Unit tests] 2026-12-08T07:00:28.5837095Z [INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.023 s -- in com.keyring.auth.AuthFlowTest
+[Unit tests] 2026-12-08T07:00:28.5838400Z [INFO] Running com.keyring.auth.ConfigTest
+[Unit tests] 2026-12-08T07:00:28.6116809Z [INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.026 s -- in com.keyring.auth.ConfigTest
+[Unit tests] 2026-12-08T07:00:28.6118179Z [INFO] Running com.keyring.collect.CollectorTest
+[Unit tests] 2026-12-08T07:00:28.9567804Z [INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.347 s -- in com.keyring.collect.CollectorTest
+[Unit tests] 2026-12-08T07:00:28.9576421Z [INFO] Running com.keyring.collect.ProbeEngineTest
+[Unit tests] 2026-12-08T07:00:29.1316969Z [INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.173 s -- in com.keyring.collect.ProbeEngineTest
+[Unit tests] 2026-12-08T07:00:29.1318907Z [INFO] Running com.keyring.collect.ScreenshotReliabilityTest
+[Unit tests] 2026-12-08T07:00:29.4152428Z [INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.279 s -- in com.keyring.collect.ScreenshotReliabilityTest
+[Unit tests] 2026-12-08T07:00:29.4154130Z [INFO] Running com.keyring.collect.RecoveryBoundaryTest
+[Unit tests] 2026-12-08T07:00:29.4990567Z [INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.085 s -- in com.keyring.collect.RecoveryBoundaryTest
+[Unit tests] 2026-12-08T07:00:29.5010750Z [INFO] Running com.keyring.collect.EvidenceStoreTest
+[Unit tests] 2026-12-08T07:00:29.5155183Z [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.017 s -- in com.keyring.collect.EvidenceStoreTest
+[Unit tests] 2026-12-08T07:00:29.5157652Z [INFO] Running com.keyring.collect.probe.ProbeTest
+[Unit tests] 2026-12-08T07:00:29.5366222Z [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.020 s -- in com.keyring.collect.probe.ProbeTest
+[Unit tests] 2026-12-08T07:00:29.5389214Z [INFO] Running com.keyring.agent.AgentServiceTest
+[Unit tests] 2026-12-08T07:00:29.6785923Z [INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.140 s -- in com.keyring.agent.AgentServiceTest
+[Unit tests] 2026-12-08T07:00:29.6787325Z [INFO] Running com.keyring.daemon.AgentActivityTest
+[Unit tests] 2026-12-08T07:00:29.8076667Z storage: encryption is not configured
+[Unit tests] 2026-12-08T07:00:36.4113307Z [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.726 s -- in com.keyring.daemon.AgentActivityTest
+[Unit tests] 2026-12-08T07:00:36.4141142Z [INFO] Running com.keyring.daemon.AgentLauncherLogTest
+[Unit tests] 2026-12-08T07:00:36.4211369Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in com.keyring.daemon.AgentLauncherLogTest
+[Unit tests] 2026-12-08T07:00:36.4231217Z [INFO] Running com.keyring.daemon.AgentSocketRuntimeDirTest
+[Unit tests] 2026-12-08T07:00:36.4301269Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in com.keyring.daemon.AgentSocketRuntimeDirTest
+[Unit tests] 2026-12-08T07:00:36.4315909Z [INFO] Running com.keyring.daemon.AgentDaemonTest
+[Unit tests] 2026-12-08T07:00:36.4450956Z storage: encryption is not configured
+[Unit tests] 2026-12-08T07:00:36.4667063Z storage: encryption is not configured
+[Unit tests] 2026-12-08T07:00:36.4668534Z storage: encryption is not configured
+[Unit tests] 2026-12-08T07:00:36.6168593Z storage: encryption is not configured
+[Unit tests] 2026-12-08T07:00:39.5206143Z storage: encryption is not configured
+[Unit tests] 2026-12-08T07:00:45.7288654Z storage: encryption is not configured
+[Unit tests] 2026-12-08T07:00:45.7289291Z storage: encryption is not configured
+[Unit tests] 2026-12-08T07:00:45.8285912Z storage: encryption is not configured
+[Unit tests] 2026-12-08T07:00:46.8302130Z storage: encryption is not configured
+[Unit tests] 2026-12-08T07:00:47.8313799Z storage: encryption is not configured
+[Unit tests] 2026-12-08T07:00:50.3350277Z storage: encryption is not configured
+[Unit tests] 2026-12-08T07:00:50.8358246Z storage: encryption is not configured
+[Unit tests] 2026-12-08T07:00:54.8089554Z [INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 18.37 s -- in com.keyring.daemon.AgentDaemonTest
+[Unit tests] 2026-12-08T07:00:54.8091507Z [INFO] Running com.keyring.daemon.AgentAnalysisTest
+[Unit tests] 2026-12-08T07:00:54.8411216Z storage: encryption is not configured
+[Unit tests] 2026-12-08T07:01:11.4412415Z [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 16.63 s -- in com.keyring.daemon.AgentAnalysisTest
+[Unit tests] 2026-12-08T07:01:11.4414178Z [INFO] Running com.keyring.daemon.ScreenshotRenewalTest
+[Unit tests] 2026-12-08T07:01:11.4645919Z storage: encryption is not configured
+[Unit tests] 2026-12-08T07:01:11.4843839Z [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.039 s -- in com.keyring.daemon.ScreenshotRenewalTest
+[Unit tests] 2026-12-08T07:01:11.4863249Z [INFO] Running com.keyring.daemon.LiveConsentTest
+[Unit tests] 2026-12-08T07:01:11.5177472Z storage: encryption is not configured
+[Unit tests] 2026-12-08T07:01:11.5447761Z storage: encryption is not configured
+[Unit tests] 2026-12-08T07:01:11.5496919Z [INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.066 s -- in com.keyring.daemon.LiveConsentTest
+[Unit tests] 2026-12-08T07:01:11.8892355Z [INFO] 
+[Unit tests] 2026-12-08T07:01:11.8893165Z [INFO] Results:
+[Unit tests] 2026-12-08T07:01:11.8906069Z [INFO] 
+[Unit tests] 2026-12-08T07:01:11.8907843Z [ERROR] Failures: 
+[Unit tests] 2026-12-08T07:01:11.8910816Z [ERROR]   ActivityWorkerTest.anUnsupportedAppSourceIsReportedAndNeverGuessed:358 expected: <unsupported> but was: <none>
+[Unit tests] 2026-12-08T07:01:11.8930565Z [INFO] 
+[Unit tests] 2026-12-08T07:01:11.8950800Z [ERROR] Tests run: 377, Failures: 1, Errors: 0, Skipped: 4
+[Unit tests] 2026-12-08T07:01:11.8956208Z [INFO] 
+[Unit tests] 2026-12-08T07:01:11.8980808Z [INFO] ------------------------------------------------------------------------
+[Unit tests] 2026-12-08T07:01:11.8984804Z [INFO] BUILD FAILURE
+[Unit tests] 2026-12-08T07:01:11.8987283Z [INFO] ------------------------------------------------------------------------
+[Unit tests] 2026-12-08T07:01:11.8988175Z [INFO] Total time:  01:26 min
+[Unit tests] 2026-12-08T07:01:11.8988824Z [INFO] Finished at: 2026-12-08T07:01:11Z
+[Unit tests] 2026-12-08T07:01:11.8989643Z [INFO] ------------------------------------------------------------------------
+[Unit tests] 2026-12-08T07:01:11.8992730Z [ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.5.2:test (default-test) on project keyring-agent: There are test failures.
+[Unit tests] 2026-12-08T07:01:11.8994210Z [ERROR] 
+[Unit tests] 2026-12-08T07:01:11.8995405Z [ERROR] See /home/runner/work/employee_monitering/employee_monitering/target/surefire-reports for the individual test results.
+[Unit tests] 2026-12-08T07:01:11.8997077Z [ERROR] See dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[Unit tests] 2026-12-08T07:01:11.8998094Z [ERROR] -> [Help 1]
+[Unit tests] 2026-12-08T07:01:11.8998665Z [ERROR] 
+[Unit tests] 2026-12-08T07:01:11.8999502Z [ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[Unit tests] 2026-12-08T07:01:11.9000928Z [ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[Unit tests] 2026-12-08T07:01:11.9001821Z [ERROR] 
+[Unit tests] 2026-12-08T07:01:11.9002848Z [ERROR] For more information about the errors and possible solutions, please read the following articles:
+[Unit tests] 2026-12-08T07:01:11.9004354Z [ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException
+[Unit tests] 2026-12-08T07:01:11.9360962Z ##[error]Process completed with exit code 1.
+[Post Run actions/setup-java@v5] 2026-12-08T07:01:11.9557852Z Post job cleanup.
+[Post Run actions/checkout@v5] 2026-12-08T07:01:12.1265816Z Post job cleanup.
+[Post Run actions/checkout@v5] 2026-12-08T07:01:12.2797138Z [command]/usr/bin/git version
+[Post Run actions/checkout@v5] 2026-12-08T07:01:12.2948222Z git version 2.56.1
+[Post Run actions/checkout@v5] 2026-12-08T07:01:12.2982046Z Temporarily overriding HOME='/home/runner/work/_temp/5775edab-ac00-466f-a4fb-a4e0b91648c4' before making global git config changes
+[Post Run actions/checkout@v5] 2026-12-08T07:01:12.2983507Z Adding repository directory to the temporary git global config as a safe directory
+[Post Run actions/checkout@v5] 2026-12-08T07:01:12.2984836Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/employee_monitering/employee_monitering
+[Post Run actions/checkout@v5] 2026-12-08T07:01:12.3004640Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+[Post Run actions/checkout@v5] 2026-12-08T07:01:12.3072569Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+[Post Run actions/checkout@v5] 2026-12-08T07:01:12.3557202Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+[Post Run actions/checkout@v5] 2026-12-08T07:01:12.3620939Z http.https://github.com/.extraheader
+[Post Run actions/checkout@v5] 2026-12-08T07:01:12.3626840Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+[Post Run actions/checkout@v5] 2026-12-08T07:01:12.3697752Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+[Post Run actions/checkout@v5] 2026-12-08T07:01:12.4282677Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+[Post Run actions/checkout@v5] 2026-12-08T07:01:12.4346549Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+[Complete job] 2026-12-08T07:01:12.5162183Z Cleaning up orphan processes

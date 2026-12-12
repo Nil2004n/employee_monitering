@@ -1,0 +1,1059 @@
+[Set up job] 2026-12-08T06:59:38.0751767Z Current runner version: '2.338.2'
+[Set up job] 2026-12-08T06:59:38.0809694Z ##[group]Runner Image Provisioner
+[Set up job] 2026-12-08T06:59:38.0811035Z Hosted Compute Agent
+[Set up job] 2026-12-08T06:59:38.0812050Z Version: 20261111.635
+[Set up job] 2026-12-08T06:59:38.0813245Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+[Set up job] 2026-12-08T06:59:38.0814628Z Build Date: 2026-11-11T01:49:01Z
+[Set up job] 2026-12-08T06:59:38.0815838Z Worker ID: {98819c9e-2215-4a13-bdf7-685814ee8ccb}
+[Set up job] 2026-12-08T06:59:38.0817057Z Region: westus
+[Set up job] 2026-12-08T06:59:38.0817906Z Cloud: Azure
+[Set up job] 2026-12-08T06:59:38.0818778Z ##[endgroup]
+[Set up job] 2026-12-08T06:59:38.0821135Z ##[group]Operating System
+[Set up job] 2026-12-08T06:59:38.0822556Z Microsoft Windows Server 2025
+[Set up job] 2026-12-08T06:59:38.0823729Z 10.0.26100
+[Set up job] 2026-12-08T06:59:38.0824533Z Datacenter
+[Set up job] 2026-12-08T06:59:38.0825399Z ##[endgroup]
+[Set up job] 2026-12-08T06:59:38.0826422Z ##[group]Runner Image
+[Set up job] 2026-12-08T06:59:38.0827420Z Image: windows-2025-vs2026
+[Set up job] 2026-12-08T06:59:38.0828464Z Version: 20261129.326.1
+[Set up job] 2026-12-08T06:59:38.0830468Z Included Software: https://github.com/actions/runner-images/blob/win25-vs2026/20261129.326/images/windows/Windows2025-VS2026-Readme.md
+[Set up job] 2026-12-08T06:59:38.0834046Z Image Release: https://github.com/actions/runner-images/releases/tag/win25-vs2026%2F20261129.326
+[Set up job] 2026-12-08T06:59:38.0835778Z ##[endgroup]
+[Set up job] 2026-12-08T06:59:38.0837689Z ##[group]GITHUB_TOKEN Permissions
+[Set up job] 2026-12-08T06:59:38.0840163Z Contents: read
+[Set up job] 2026-12-08T06:59:38.0841136Z Metadata: read
+[Set up job] 2026-12-08T06:59:38.0842436Z ##[endgroup]
+[Set up job] 2026-12-08T06:59:38.0845413Z Secret source: Actions
+[Set up job] 2026-12-08T06:59:38.0846913Z Cache mode: write
+[Set up job] 2026-12-08T06:59:38.0848023Z Prepare workflow directory
+[Set up job] 2026-12-08T06:59:38.1514046Z Prepare all required actions
+[Set up job] 2026-12-08T06:59:38.1590520Z Getting action download info
+[Set up job] 2026-12-08T06:59:38.5270546Z Download action repository 'actions/checkout@v5' (SHA:fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09)
+[Set up job] 2026-12-08T06:59:38.6647966Z Download action repository 'actions/setup-java@v5' (SHA:b6effb05e454b25005698d916606bdc6ffcbf961)
+[Set up job] 2026-12-08T06:59:39.3272721Z Complete job name: Windows x64 build, PowerShell flow and checks (informational)
+[Throwaway profile folder, and the user settings this job may change (saved so they can be restored)] 2026-12-08T06:59:39.4865713Z ##[group]Run "KEYRING_HOME=$env:RUNNER_TEMP\keyring-ci" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+[Throwaway profile folder, and the user settings this job may change (saved so they can be restored)] 2026-12-08T06:59:39.4867491Z ^[[36;1m"KEYRING_HOME=$env:RUNNER_TEMP\keyring-ci" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8^[[0m
+[Throwaway profile folder, and the user settings this job may change (saved so they can be restored)] 2026-12-08T06:59:39.4868888Z ^[[36;1m$prev = [Environment]::GetEnvironmentVariable('KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS', 'User')^[[0m
+[Throwaway profile folder, and the user settings this job may change (saved so they can be restored)] 2026-12-08T06:59:39.4870399Z ^[[36;1m"KR_PREV_COLLECTORS=$(if ($null -eq $prev) { '__unset__' } else { $prev })" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8^[[0m
+[Throwaway profile folder, and the user settings this job may change (saved so they can be restored)] 2026-12-08T06:59:39.4871899Z ^[[36;1m$pathNow = (Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames')^[[0m
+[Throwaway profile folder, and the user settings this job may change (saved so they can be restored)] 2026-12-08T06:59:39.4873166Z ^[[36;1mSet-Content -Path "$env:RUNNER_TEMP\user-path.saved" -Value $pathNow -Encoding utf8^[[0m
+[Throwaway profile folder, and the user settings this job may change (saved so they can be restored)] 2026-12-08T06:59:39.5165304Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[Throwaway profile folder, and the user settings this job may change (saved so they can be restored)] 2026-12-08T06:59:39.5166599Z ##[endgroup]
+[Run actions/checkout@v5] 2026-12-08T06:59:40.3667743Z ##[group]Run actions/checkout@v5
+[Run actions/checkout@v5] 2026-12-08T06:59:40.3669058Z with:
+[Run actions/checkout@v5] 2026-12-08T06:59:40.3669966Z   repository: Nil2004n/employee_monitering
+[Run actions/checkout@v5] 2026-12-08T06:59:40.3679097Z   token: ***
+[Run actions/checkout@v5] 2026-12-08T06:59:40.3680038Z   ssh-strict: true
+[Run actions/checkout@v5] 2026-12-08T06:59:40.3680938Z   ssh-user: git
+[Run actions/checkout@v5] 2026-12-08T06:59:40.3681924Z   persist-credentials: true
+[Run actions/checkout@v5] 2026-12-08T06:59:40.3682931Z   clean: true
+[Run actions/checkout@v5] 2026-12-08T06:59:40.3683842Z   sparse-checkout-cone-mode: true
+[Run actions/checkout@v5] 2026-12-08T06:59:40.3684933Z   fetch-depth: 1
+[Run actions/checkout@v5] 2026-12-08T06:59:40.3685822Z   fetch-tags: false
+[Run actions/checkout@v5] 2026-12-08T06:59:40.3686760Z   show-progress: true
+[Run actions/checkout@v5] 2026-12-08T06:59:40.3687689Z   lfs: false
+[Run actions/checkout@v5] 2026-12-08T06:59:40.3688523Z   submodules: false
+[Run actions/checkout@v5] 2026-12-08T06:59:40.3689506Z   set-safe-directory: true
+[Run actions/checkout@v5] 2026-12-08T06:59:40.3690560Z   allow-unsafe-pr-checkout: false
+[Run actions/checkout@v5] 2026-12-08T06:59:40.3691691Z env:
+[Run actions/checkout@v5] 2026-12-08T06:59:40.3692548Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[Run actions/checkout@v5] 2026-12-08T06:59:40.3695989Z   KR_PREV_COLLECTORS: __unset__
+[Run actions/checkout@v5] 2026-12-08T06:59:40.3697096Z ##[endgroup]
+[Run actions/checkout@v5] 2026-12-08T06:59:41.4148418Z Syncing repository: Nil2004n/employee_monitering
+[Run actions/checkout@v5] 2026-12-08T06:59:41.4152217Z ##[group]Getting Git version info
+[Run actions/checkout@v5] 2026-12-08T06:59:41.4153914Z Working directory is 'D:\a\employee_monitering\employee_monitering'
+[Run actions/checkout@v5] 2026-12-08T06:59:41.4155634Z [command]"C:\Program Files\Git\bin\git.exe" version
+[Run actions/checkout@v5] 2026-12-08T06:59:41.4156524Z git version 2.56.1.windows.1
+[Run actions/checkout@v5] 2026-12-08T06:59:41.4159119Z ##[endgroup]
+[Run actions/checkout@v5] 2026-12-08T06:59:41.4165159Z Temporarily overriding HOME='D:\a\_temp\ad635b2c-6c4d-406a-ac67-1779162d29bd' before making global git config changes
+[Run actions/checkout@v5] 2026-12-08T06:59:41.4167240Z Adding repository directory to the temporary git global config as a safe directory
+[Run actions/checkout@v5] 2026-12-08T06:59:41.4268895Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\employee_monitering\employee_monitering
+[Run actions/checkout@v5] 2026-12-08T06:59:41.4273862Z Deleting the contents of 'D:\a\employee_monitering\employee_monitering'
+[Run actions/checkout@v5] 2026-12-08T06:59:41.4275806Z ##[group]Initializing the repository
+[Run actions/checkout@v5] 2026-12-08T06:59:41.4276858Z [command]"C:\Program Files\Git\bin\git.exe" init D:\a\employee_monitering\employee_monitering
+[Run actions/checkout@v5] 2026-12-08T06:59:41.4278067Z Initialized empty Git repository in D:/a/employee_monitering/employee_monitering/.git/
+[Run actions/checkout@v5] 2026-12-08T06:59:41.4280262Z [command]"C:\Program Files\Git\bin\git.exe" remote add origin https://github.com/Nil2004n/employee_monitering
+[Run actions/checkout@v5] 2026-12-08T06:59:41.4282373Z ##[endgroup]
+[Run actions/checkout@v5] 2026-12-08T06:59:41.4283207Z ##[group]Disabling automatic garbage collection
+[Run actions/checkout@v5] 2026-12-08T06:59:41.4284074Z [command]"C:\Program Files\Git\bin\git.exe" config --local gc.auto 0
+[Run actions/checkout@v5] 2026-12-08T06:59:41.4285872Z ##[endgroup]
+[Run actions/checkout@v5] 2026-12-08T06:59:41.4286656Z ##[group]Setting up auth
+[Run actions/checkout@v5] 2026-12-08T06:59:41.4287661Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+[Run actions/checkout@v5] 2026-12-08T06:59:41.4291403Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+[Run actions/checkout@v5] 2026-12-08T06:59:42.9030868Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+[Run actions/checkout@v5] 2026-12-08T06:59:42.9463797Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+[Run actions/checkout@v5] 2026-12-08T06:59:43.6251395Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+[Run actions/checkout@v5] 2026-12-08T06:59:43.6841738Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+[Run actions/checkout@v5] 2026-12-08T06:59:44.3724918Z [command]"C:\Program Files\Git\bin\git.exe" config --local http.https://github.com/.extraheader "AUTHORIZATION: basic ***"
+[Run actions/checkout@v5] 2026-12-08T06:59:44.4143626Z ##[endgroup]
+[Run actions/checkout@v5] 2026-12-08T06:59:44.4144669Z ##[group]Fetching the repository
+[Run actions/checkout@v5] 2026-12-08T06:59:44.4162061Z [command]"C:\Program Files\Git\bin\git.exe" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +49dcef73d282b7150f19480ca0de203b239115ad:refs/remotes/origin/main
+[Run actions/checkout@v5] 2026-12-08T06:59:45.5931281Z From https://github.com/Nil2004n/employee_monitering
+[Run actions/checkout@v5] 2026-12-08T06:59:45.5934112Z  * [new ref]         49dcef73d282b7150f19480ca0de203b239115ad -> origin/main
+[Run actions/checkout@v5] 2026-12-08T06:59:45.6188446Z ##[endgroup]
+[Run actions/checkout@v5] 2026-12-08T06:59:45.6207418Z ##[group]Determining the checkout info
+[Run actions/checkout@v5] 2026-12-08T06:59:45.6364559Z ##[endgroup]
+[Run actions/checkout@v5] 2026-12-08T06:59:45.6366689Z [command]"C:\Program Files\Git\bin\git.exe" sparse-checkout disable
+[Run actions/checkout@v5] 2026-12-08T06:59:45.6665078Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all extensions.worktreeConfig
+[Run actions/checkout@v5] 2026-12-08T06:59:45.7225720Z ##[group]Checking out the ref
+[Run actions/checkout@v5] 2026-12-08T06:59:45.7239603Z [command]"C:\Program Files\Git\bin\git.exe" checkout --progress --force -B main refs/remotes/origin/main
+[Run actions/checkout@v5] 2026-12-08T06:59:45.9071332Z Switched to a new branch 'main'
+[Run actions/checkout@v5] 2026-12-08T06:59:45.9095574Z branch 'main' set up to track 'origin/main'.
+[Run actions/checkout@v5] 2026-12-08T06:59:45.9147954Z ##[endgroup]
+[Run actions/checkout@v5] 2026-12-08T06:59:45.9628897Z [command]"C:\Program Files\Git\bin\git.exe" log -1 --format=%H
+[Run actions/checkout@v5] 2026-12-08T06:59:45.9989516Z 49dcef73d282b7150f19480ca0de203b239115ad
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.0446247Z ##[group]Run actions/setup-java@v5
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.0446628Z with:
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.0446813Z   distribution: temurin
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.0447025Z   java-version: 21
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.0447208Z   cache: maven
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.0447396Z   java-package: jdk
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.0447595Z   check-latest: false
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.0447819Z   set-default: true
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.0448036Z   verify-signature: false
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.0448242Z   server-id: github
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.0448434Z   server-username: GITHUB_ACTOR
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.0448663Z   server-password: GITHUB_TOKEN
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.0448927Z   overwrite-settings: true
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.0449145Z   job-status: success
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.0451515Z   token: ***
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.0451774Z   show-download-progress: false
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.0452005Z env:
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.0452183Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.0452447Z   KR_PREV_COLLECTORS: __unset__
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.0452663Z ##[endgroup]
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.2751788Z ##[group]Installed distributions
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.2887031Z Resolved Java 21.0.13+100000002.0 from tool-cache
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.2908587Z Setting Java 21.0.13+100000002.0 as the default
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.2932546Z Creating toolchains.xml for JDK version 21 from temurin
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.3015668Z Writing to C:\Users\runneradmin\.m2\toolchains.xml
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.3023854Z 
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.3049949Z Java configuration:
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.3077915Z   Distribution: temurin
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.3100633Z   Version: 21.0.13+100000002.0
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.3133410Z   Path: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.3156731Z 
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.3159077Z ##[endgroup]
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.3238534Z Creating settings.xml with server-id: github
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.3239164Z Writing to C:\Users\runneradmin\.m2\settings.xml
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.3241062Z Configured MAVEN_ARGS to include -ntp to suppress Maven transfer progress logs. Set 'show-download-progress: true' to keep the download progress output.
+[Run actions/setup-java@v5] 2026-12-08T06:59:46.9507798Z maven cache is not found
+[PowerShell scripts parse] 2026-12-08T06:59:47.0720708Z ##[group]Run foreach ($f in 'scripts/windows/keyring.ps1', 'scripts/windows/common.ps1', 'scripts/windows/test-common.ps1', 'scripts/windows/ci-helpers.ps1', 'scripts/package-windows.ps1') {
+[PowerShell scripts parse] 2026-12-08T06:59:47.0722148Z ^[[36;1mforeach ($f in 'scripts/windows/keyring.ps1', 'scripts/windows/common.ps1', 'scripts/windows/test-common.ps1', 'scripts/windows/ci-helpers.ps1', 'scripts/package-windows.ps1') {^[[0m
+[PowerShell scripts parse] 2026-12-08T06:59:47.0722932Z ^[[36;1m  $errs = $null^[[0m
+[PowerShell scripts parse] 2026-12-08T06:59:47.0723442Z ^[[36;1m  [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f), [ref]$null, [ref]$errs)^[[0m
+[PowerShell scripts parse] 2026-12-08T06:59:47.0724119Z ^[[36;1m  if ($errs) { $errs | ForEach-Object { Write-Error "${f}: $($_.Message)" }; exit 1 }^[[0m
+[PowerShell scripts parse] 2026-12-08T06:59:47.0724507Z ^[[36;1m}^[[0m
+[PowerShell scripts parse] 2026-12-08T06:59:47.1082805Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[PowerShell scripts parse] 2026-12-08T06:59:47.1083178Z env:
+[PowerShell scripts parse] 2026-12-08T06:59:47.1083372Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[PowerShell scripts parse] 2026-12-08T06:59:47.1083625Z   KR_PREV_COLLECTORS: __unset__
+[PowerShell scripts parse] 2026-12-08T06:59:47.1084080Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[PowerShell scripts parse] 2026-12-08T06:59:47.1084654Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[PowerShell scripts parse] 2026-12-08T06:59:47.1085080Z   MAVEN_ARGS: -ntp
+[PowerShell scripts parse] 2026-12-08T06:59:47.1085271Z ##[endgroup]
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:47.6914648Z ##[group]Run pwsh -NoProfile -File scripts/windows/test-common.ps1
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:47.6915439Z ^[[36;1mpwsh -NoProfile -File scripts/windows/test-common.ps1^[[0m
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:47.6915999Z ^[[36;1mif ($LASTEXITCODE -ne 0) { throw "test-common.ps1 failed under PowerShell 7 (exit $LASTEXITCODE)" }^[[0m
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:47.6989014Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:47.6989369Z env:
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:47.6989558Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:47.6989817Z   KR_PREV_COLLECTORS: __unset__
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:47.6990215Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:47.6990805Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:47.6991243Z   MAVEN_ARGS: -ntp
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:47.6991431Z ##[endgroup]
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:48.5841642Z PowerShell 7.6.10 on Windows
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:48.5996410Z PASS  native x64 (OS query)
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:48.6004241Z PASS  x86 process on x64 (OS query)
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:48.6011833Z PASS  ARM64 (OS query)
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:48.6019284Z PASS  x86 (OS query)
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:48.6041685Z PASS  fallback: native x64
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:48.6058133Z PASS  fallback: 32-bit process on x64
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:48.6066236Z PASS  fallback: x64 emulated on ARM64 is NOT x64
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:48.6074044Z PASS  fallback: native ARM64
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:48.6081714Z PASS  fallback: actual x86
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:48.6089706Z PASS  fallback: missing
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:48.6095615Z PASS  fallback: unexpected value
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:48.6101866Z PASS  fallback: ambiguous pair
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:48.6109884Z PASS  OS query garbage falls to env, then unknown
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:48.7468494Z PASS  java 21 accepted
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:48.7767963Z PASS  java 25 accepted
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:48.8105063Z PASS  java 17 rejected
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:48.8379646Z PASS  java 1.8 is Java 8, rejected
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:48.8642485Z PASS  garbage banner rejected
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:48.9361721Z PASS  empty output rejected
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:48.9701446Z PASS  valid banner + nonzero exit rejected
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:48.9740626Z PASS  nonzero exit is named in the detail
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:48.9768503Z PASS  missing executable rejected
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:48.9780045Z PASS  missing executable is named in the detail
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:48.9931536Z PASS  process-only entries are kept
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:48.9944471Z PASS  registry-only entries are appended
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:48.9955528Z PASS  duplicates are dropped, case-insensitive
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:48.9983319Z PASS  empty parts are ignored
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:50.3752295Z PASS  Find-Jdk leaves PATH alone (process)
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:50.3760949Z PASS  Find-Jdk leaves JAVA_HOME alone (process)
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:50.3871044Z PASS  adds the entry once
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:50.3891014Z PASS  repeat setup does not grow PATH
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:50.3904973Z PASS  obsolete owned entry is replaced
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:50.3993260Z PASS  duplicates collapse to one
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:50.4008223Z PASS  unrelated and look-alike entries kept
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:50.4022185Z PASS  look-alike non-package folder kept
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:50.4034985Z PASS  unexpanded variables kept
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:50.4058457Z PASS  case-insensitive match of the same entry
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:50.4189935Z PASS  finds the agent by path and by command line
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:50.4203774Z PASS  ignores this process
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:50.4954216Z PASS  build failure is reported
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:50.4998976Z PASS  build failure keeps the old executable
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:50.5017411Z PASS  no stray previous folder after a failure
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:50.5311837Z PASS  validation failure is reported
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:50.5328515Z PASS  validation failure keeps the old executable
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:50.5340384Z PASS  validation failure removes the new output
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:50.5924374Z PASS  success installs the new package
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:50.5934834Z PASS  success removes the old package
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:50.5947691Z PASS  success leaves no previous folder
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:50.6281043Z PASS  an interrupted earlier run is recovered
+[Setup-script logic self-test in PowerShell 7 (architecture, Java detection, PATH entries, safe replacement)] 2026-12-08T06:59:50.6387391Z 49 passed, 0 failed
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:50.8219174Z ##[group]Run powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/test-common.ps1
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:50.8220000Z ^[[36;1mpowershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/test-common.ps1^[[0m
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:50.8220728Z ^[[36;1mif ($LASTEXITCODE -ne 0) { throw "test-common.ps1 failed under Windows PowerShell 5.1 (exit $LASTEXITCODE)" }^[[0m
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:50.8293096Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:50.8293455Z env:
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:50.8293648Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:50.8293925Z   KR_PREV_COLLECTORS: __unset__
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:50.8294321Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:50.8294905Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:50.8295349Z   MAVEN_ARGS: -ntp
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:50.8295540Z ##[endgroup]
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.1104473Z PowerShell 5.1.26100.33822 on Windows
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.1348520Z PASS  native x64 (OS query)
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.1362185Z PASS  x86 process on x64 (OS query)
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.1376402Z PASS  ARM64 (OS query)
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.1389459Z PASS  x86 (OS query)
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.1421013Z PASS  fallback: native x64
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.1465198Z PASS  fallback: 32-bit process on x64
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.1478758Z PASS  fallback: x64 emulated on ARM64 is NOT x64
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.1492330Z PASS  fallback: native ARM64
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.1505349Z PASS  fallback: actual x86
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.1519178Z PASS  fallback: missing
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.1532894Z PASS  fallback: unexpected value
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.1547140Z PASS  fallback: ambiguous pair
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.1560130Z PASS  OS query garbage falls to env, then unknown
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.4191322Z PASS  java 21 accepted
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.4451461Z PASS  java 25 accepted
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.4744713Z PASS  java 17 rejected
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.5034217Z PASS  java 1.8 is Java 8, rejected
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.5302724Z PASS  garbage banner rejected
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.5570952Z PASS  empty output rejected
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.5838937Z PASS  valid banner + nonzero exit rejected
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.5867531Z PASS  nonzero exit is named in the detail
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.5916813Z PASS  missing executable rejected
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.5929122Z PASS  missing executable is named in the detail
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.6150937Z PASS  process-only entries are kept
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.6169018Z PASS  registry-only entries are appended
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.6185578Z PASS  duplicates are dropped, case-insensitive
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.6204390Z PASS  empty parts are ignored
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.7773828Z PASS  Find-Jdk leaves PATH alone (process)
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.7785367Z PASS  Find-Jdk leaves JAVA_HOME alone (process)
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.7876708Z PASS  adds the entry once
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.7897099Z PASS  repeat setup does not grow PATH
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.8166100Z PASS  obsolete owned entry is replaced
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.8167492Z PASS  duplicates collapse to one
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.8168305Z PASS  unrelated and look-alike entries kept
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.8169142Z PASS  look-alike non-package folder kept
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.8169865Z PASS  unexpanded variables kept
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.8180260Z PASS  case-insensitive match of the same entry
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.8267243Z PASS  finds the agent by path and by command line
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.8387659Z PASS  ignores this process
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.9753981Z PASS  build failure is reported
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.9755341Z PASS  build failure keeps the old executable
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.9756678Z PASS  no stray previous folder after a failure
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.9820289Z PASS  validation failure is reported
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.9839280Z PASS  validation failure keeps the old executable
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.9855101Z PASS  validation failure removes the new output
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:54.9989022Z PASS  success installs the new package
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:55.0006281Z PASS  success removes the old package
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:55.0022224Z PASS  success leaves no previous folder
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:55.0199146Z PASS  an interrupted earlier run is recovered
+[The same self-test in Windows PowerShell 5.1 (the shell GNU make starts)] 2026-12-08T06:59:55.0302710Z 49 passed, 0 failed
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T06:59:55.2076356Z ##[group]Run mvn -B -ntp test
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T06:59:55.2076880Z ^[[36;1mmvn -B -ntp test^[[0m
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T06:59:55.2180135Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T06:59:55.2180494Z env:
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T06:59:55.2180682Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T06:59:55.2180952Z   KR_PREV_COLLECTORS: __unset__
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T06:59:55.2181332Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T06:59:55.2181910Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T06:59:55.2182346Z   MAVEN_ARGS: -ntp
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T06:59:55.2182525Z ##[endgroup]
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:00.1557496Z [INFO] Scanning for projects...
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:00.2933858Z [INFO] 
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:00.2934847Z [INFO] ---------------------< com.keyring:keyring-agent >----------------------
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:00.2935916Z [INFO] Building KeyRing employee agent (Phase 2) 0.2.0-phase2
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:00.2936733Z [INFO]   from pom.xml
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:00.2989784Z [INFO] --------------------------------[ jar ]---------------------------------
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:04.9606273Z [INFO] 
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:04.9607595Z [INFO] --- resources:3.4.0:resources (default-resources) @ keyring-agent ---
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:06.3650597Z [INFO] skip non existing resourceDirectory D:\a\employee_monitering\employee_monitering\src\main\resources
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:07.3843600Z [INFO] 
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:07.3844182Z [INFO] --- compiler:3.13.0:compile (default-compile) @ keyring-agent ---
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:08.1803770Z [INFO] Recompiling the module because of changed dependency.
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:08.2032949Z [INFO] Compiling 102 source files with javac [debug release 21] to target\classes
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:15.6961390Z [INFO] /D:/a/employee_monitering/employee_monitering/src/main/java/com/keyring/daemon/StatusReport.java: D:\a\employee_monitering\employee_monitering\src\main\java\com\keyring\daemon\StatusReport.java uses unchecked or unsafe operations.
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:15.6976870Z [INFO] /D:/a/employee_monitering/employee_monitering/src/main/java/com/keyring/daemon/StatusReport.java: Recompile with -Xlint:unchecked for details.
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:15.6985762Z [INFO] 
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:15.7002519Z [INFO] --- resources:3.4.0:testResources (default-testResources) @ keyring-agent ---
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:15.7012178Z [INFO] skip non existing resourceDirectory D:\a\employee_monitering\employee_monitering\src\test\resources
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:15.7058607Z [INFO] 
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:15.7069979Z [INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ keyring-agent ---
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:15.7227360Z [INFO] Recompiling the module because of changed dependency.
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:15.7316031Z [INFO] Compiling 57 source files with javac [debug release 21] to target\test-classes
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:19.3572449Z [INFO] 
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:19.3666303Z [INFO] --- surefire:3.5.2:test (default-test) @ keyring-agent ---
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:20.9954260Z [INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:21.2480277Z [INFO] 
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:21.2487830Z [INFO] -------------------------------------------------------
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:21.2507470Z [INFO]  T E S T S
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:21.2524673Z [INFO] -------------------------------------------------------
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:22.8843089Z [INFO] Running com.keyring.activity.ActivityEngineTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:24.0207422Z [INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.321 s -- in com.keyring.activity.ActivityEngineTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:24.0209077Z [INFO] Running com.keyring.activity.ActivitySettingsTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:24.0210219Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.198 s -- in com.keyring.activity.ActivitySettingsTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:24.0211386Z [INFO] Running com.keyring.activity.ActivityWorkerTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:25.1380846Z [INFO] Tests run: 23, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.665 s -- in com.keyring.activity.ActivityWorkerTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:25.1594407Z [INFO] Running com.keyring.activity.AppSourcesTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:25.1708858Z [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.057 s -- in com.keyring.activity.AppSourcesTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:25.1710260Z [INFO] Running com.keyring.activity.BrowserInstallerTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:25.3922766Z [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.055 s -- in com.keyring.activity.BrowserInstallerTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:25.3924426Z [INFO] Running com.keyring.activity.DomainTrackerTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:25.3952115Z [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.026 s -- in com.keyring.activity.DomainTrackerTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:25.3956641Z [INFO] Running com.keyring.activity.IdleSourcesTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:25.3957840Z [INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.101 s -- in com.keyring.activity.IdleSourcesTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:25.3959342Z [INFO] Running com.keyring.activity.NativeHostTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:25.4091937Z [INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.026 s -- in com.keyring.activity.NativeHostTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:25.4093354Z [INFO] Running com.keyring.activity.RatingEngineTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:25.4562109Z [INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.035 s -- in com.keyring.activity.RatingEngineTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:25.4577308Z [INFO] Running com.keyring.activity.RatingPolicyTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:25.4680608Z [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in com.keyring.activity.RatingPolicyTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:25.4684418Z [INFO] Running com.keyring.activity.RatingServiceTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:25.7169322Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.243 s -- in com.keyring.activity.RatingServiceTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:25.7171803Z [INFO] Running com.keyring.activity.WindowsNativeTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:27.7327975Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.009 s -- in com.keyring.activity.WindowsNativeTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:27.7329778Z [INFO] Running com.keyring.activity.WindowsPortTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:27.8017475Z [INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.045 s -- in com.keyring.activity.WindowsPortTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:27.8019408Z [INFO] Running com.keyring.agent.AgentServiceTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:29.1131123Z [INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.306 s -- in com.keyring.agent.AgentServiceTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:29.1225426Z [INFO] Running com.keyring.analysis.AnalysisEngineTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:29.2156658Z [INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.091 s -- in com.keyring.analysis.AnalysisEngineTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:29.2158197Z [INFO] Running com.keyring.analysis.AnalysisWorkerTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:30.4923847Z [INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.301 s -- in com.keyring.analysis.AnalysisWorkerTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:30.4925556Z [INFO] Running com.keyring.analysis.JournalSourceTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:30.5691633Z [INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.071 s -- in com.keyring.analysis.JournalSourceTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:30.5693036Z [INFO] Running com.keyring.auth.AuthFlowTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:31.2683211Z [INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.654 s -- in com.keyring.auth.AuthFlowTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:31.2696559Z [INFO] Running com.keyring.auth.ConfigTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:31.4282615Z [INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.074 s -- in com.keyring.auth.ConfigTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:31.4418178Z [INFO] Running com.keyring.collect.CollectorTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:33.8683277Z [INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.424 s -- in com.keyring.collect.CollectorTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:33.8684490Z [INFO] Running com.keyring.collect.EvidenceStoreTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:33.9870144Z [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.118 s -- in com.keyring.collect.EvidenceStoreTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:33.9871927Z [INFO] Running com.keyring.collect.probe.ProbeTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:34.0220260Z [WARNING] Tests run: 5, Failures: 0, Errors: 0, Skipped: 2, Time elapsed: 0.029 s -- in com.keyring.collect.probe.ProbeTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:34.0221369Z [INFO] Running com.keyring.collect.ProbeEngineTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:34.3520369Z [INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.329 s -- in com.keyring.collect.ProbeEngineTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:34.3521965Z [INFO] Running com.keyring.collect.RecoveryBoundaryTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:34.8312650Z [INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.478 s -- in com.keyring.collect.RecoveryBoundaryTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:34.8314188Z [INFO] Running com.keyring.collect.ScreenshotReliabilityTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:36.3824385Z [INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.542 s -- in com.keyring.collect.ScreenshotReliabilityTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:36.3827766Z [INFO] Running com.keyring.daemon.AgentActivityTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:36.3829281Z [WARNING] Tests run: 1, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0 s -- in com.keyring.daemon.AgentActivityTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:36.3834517Z [INFO] Running com.keyring.daemon.AgentAnalysisTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:36.3835923Z [WARNING] Tests run: 1, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0 s -- in com.keyring.daemon.AgentAnalysisTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:36.3874296Z [INFO] Running com.keyring.daemon.AgentDaemonTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:36.4545074Z storage: encryption is not configured
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:36.5335417Z storage: encryption is not configured
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:36.5337170Z storage: encryption is not configured
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:36.5836071Z storage: encryption is not configured
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:39.7715288Z storage: encryption is not configured
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:46.1402313Z storage: encryption is not configured
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:46.1403291Z storage: encryption is not configured
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:46.1404085Z storage: encryption is not configured
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:47.3554497Z storage: encryption is not configured
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:48.4511529Z storage: encryption is not configured
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:50.9730242Z storage: encryption is not configured
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:51.5148786Z storage: encryption is not configured
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:55.6466531Z [INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 19.17 s -- in com.keyring.daemon.AgentDaemonTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:55.6501205Z [INFO] Running com.keyring.daemon.AgentLauncherLogTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:55.6505304Z [WARNING] Tests run: 4, Failures: 0, Errors: 0, Skipped: 4, Time elapsed: 0.030 s -- in com.keyring.daemon.AgentLauncherLogTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:55.6506920Z [INFO] Running com.keyring.daemon.AgentSocketRuntimeDirTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:55.6508508Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.057 s -- in com.keyring.daemon.AgentSocketRuntimeDirTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:55.6510967Z [INFO] Running com.keyring.daemon.LiveConsentTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:55.6512909Z [WARNING] Tests run: 3, Failures: 0, Errors: 0, Skipped: 3, Time elapsed: 0 s -- in com.keyring.daemon.LiveConsentTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:55.6514289Z [INFO] Running com.keyring.daemon.ScreenshotRenewalTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:55.6516102Z [WARNING] Tests run: 5, Failures: 0, Errors: 0, Skipped: 5, Time elapsed: 0.002 s -- in com.keyring.daemon.ScreenshotRenewalTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:55.6517511Z [INFO] Running com.keyring.platform.AutostartTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:55.8586933Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.042 s -- in com.keyring.platform.AutostartTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:55.8596744Z [INFO] Running com.keyring.platform.HostOsTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:55.8887301Z [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in com.keyring.platform.HostOsTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:55.8890675Z [INFO] Running com.keyring.platform.LinuxSelectionTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:55.8935025Z [WARNING] Tests run: 5, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0.149 s -- in com.keyring.platform.LinuxSelectionTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:55.8936992Z [INFO] Running com.keyring.platform.LocalDataTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:55.9312871Z [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.055 s -- in com.keyring.platform.LocalDataTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:55.9315778Z [INFO] Running com.keyring.platform.PlatformCapabilitiesTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:55.9437856Z [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in com.keyring.platform.PlatformCapabilitiesTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:55.9442015Z [INFO] Running com.keyring.platform.ProfileAccessTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:55.9637472Z [WARNING] Tests run: 4, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0.018 s -- in com.keyring.platform.ProfileAccessTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:55.9638982Z [INFO] Running com.keyring.platform.WindowsStarterConfigTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:55.9828377Z [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in com.keyring.platform.WindowsStarterConfigTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:55.9829848Z [INFO] Running com.keyring.secure.OsKeyVaultTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:56.0174920Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.040 s -- in com.keyring.secure.OsKeyVaultTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:56.0175936Z [INFO] Running com.keyring.secure.ProtectedStorageTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:56.2937169Z [INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.269 s -- in com.keyring.secure.ProtectedStorageTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:56.2950074Z [INFO] Running com.keyring.sync.ActivitySyncTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:57.6729986Z [INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.386 s -- in com.keyring.sync.ActivitySyncTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:57.6737571Z [INFO] Running com.keyring.sync.AnalysisSyncTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:58.9674921Z [INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.284 s -- in com.keyring.sync.AnalysisSyncTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:58.9685107Z [INFO] Running com.keyring.sync.ConsecutiveSessionsTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:59.5762416Z [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.562 s -- in com.keyring.sync.ConsecutiveSessionsTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:00:59.5766777Z [INFO] Running com.keyring.sync.LiveEvidenceTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:01:01.3465547Z [INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.813 s -- in com.keyring.sync.LiveEvidenceTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:01:01.3471400Z [INFO] Running com.keyring.sync.LiveSyncTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:01:02.1955014Z [INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.852 s -- in com.keyring.sync.LiveSyncTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:01:02.1955920Z [INFO] Running com.keyring.sync.MilestoneDTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:01:03.1817282Z [INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.982 s -- in com.keyring.sync.MilestoneDTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:01:03.1823454Z [INFO] Running com.keyring.sync.SyncWorkerTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:01:04.9882901Z [INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.810 s -- in com.keyring.sync.SyncWorkerTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:01:04.9888857Z [INFO] Running com.keyring.sync.UploadCTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:01:06.3204735Z [WARNING] Tests run: 13, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 1.325 s -- in com.keyring.sync.UploadCTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:01:06.3215145Z [INFO] Running com.keyring.sync.UploadTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:01:06.8246103Z [INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.507 s -- in com.keyring.sync.UploadTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:01:06.8249216Z [INFO] Running com.keyring.ui.CloseMessagesTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:01:06.8250480Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in com.keyring.ui.CloseMessagesTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:01:06.8251801Z [INFO] Running com.keyring.util.DurableRetryTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:01:06.8335004Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.008 s -- in com.keyring.util.DurableRetryTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:01:06.8337680Z [INFO] Running com.keyring.util.ProcessLockTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:01:07.1478099Z [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.317 s -- in com.keyring.util.ProcessLockTest
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:01:07.8395397Z [INFO] 
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:01:07.8415425Z [INFO] Results:
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:01:07.8416077Z [INFO] 
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:01:07.8416810Z [WARNING] Tests run: 377, Failures: 0, Errors: 0, Skipped: 19
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:01:07.8417532Z [INFO] 
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:01:07.8453383Z [INFO] ------------------------------------------------------------------------
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:01:07.8454269Z [INFO] BUILD SUCCESS
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:01:07.8454958Z [INFO] ------------------------------------------------------------------------
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:01:07.8474801Z [INFO] Total time:  01:07 min
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:01:07.8475516Z [INFO] Finished at: 2026-12-08T07:01:07Z
+[Unit tests (include the real-Windows tests - PowerShell probe, DPAPI, NTFS ACL, per-user registry)] 2026-12-08T07:01:07.8476324Z [INFO] ------------------------------------------------------------------------
+[Install GNU make (the entry point a Windows user runs)] 2026-12-08T07:01:08.0038977Z ##[group]Run choco install make -y --no-progress
+[Install GNU make (the entry point a Windows user runs)] 2026-12-08T07:01:08.0039533Z ^[[36;1mchoco install make -y --no-progress^[[0m
+[Install GNU make (the entry point a Windows user runs)] 2026-12-08T07:01:08.0040006Z ^[[36;1mif ($LASTEXITCODE -ne 0) { throw "choco install make failed (exit $LASTEXITCODE)" }^[[0m
+[Install GNU make (the entry point a Windows user runs)] 2026-12-08T07:01:08.0040642Z ^[[36;1m"C:\ProgramData\chocolatey\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8^[[0m
+[Install GNU make (the entry point a Windows user runs)] 2026-12-08T07:01:08.0116780Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[Install GNU make (the entry point a Windows user runs)] 2026-12-08T07:01:08.0117436Z env:
+[Install GNU make (the entry point a Windows user runs)] 2026-12-08T07:01:08.0117671Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[Install GNU make (the entry point a Windows user runs)] 2026-12-08T07:01:08.0117944Z   KR_PREV_COLLECTORS: __unset__
+[Install GNU make (the entry point a Windows user runs)] 2026-12-08T07:01:08.0118551Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[Install GNU make (the entry point a Windows user runs)] 2026-12-08T07:01:08.0119133Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[Install GNU make (the entry point a Windows user runs)] 2026-12-08T07:01:08.0119553Z   MAVEN_ARGS: -ntp
+[Install GNU make (the entry point a Windows user runs)] 2026-12-08T07:01:08.0119736Z ##[endgroup]
+[Install GNU make (the entry point a Windows user runs)] 2026-12-08T07:01:10.3681053Z Chocolatey v2.7.5
+[Install GNU make (the entry point a Windows user runs)] 2026-12-08T07:01:10.6237990Z Installing the following packages:
+[Install GNU make (the entry point a Windows user runs)] 2026-12-08T07:01:10.6244555Z make
+[Install GNU make (the entry point a Windows user runs)] 2026-12-08T07:01:10.6249044Z By installing, you accept licenses for the packages.
+[Install GNU make (the entry point a Windows user runs)] 2026-12-08T07:01:13.5713140Z Downloading package from source 'https://community.chocolatey.org/api/v2/'
+[Install GNU make (the entry point a Windows user runs)] 2026-12-08T07:01:14.0176630Z 
+[Install GNU make (the entry point a Windows user runs)] 2026-12-08T07:01:14.0177404Z make v4.4.1 [Approved]
+[Install GNU make (the entry point a Windows user runs)] 2026-12-08T07:01:14.0394493Z make package files install completed. Performing other installation steps.
+[Install GNU make (the entry point a Windows user runs)] 2026-12-08T07:01:14.6559748Z  ShimGen has successfully created a shim for make.exe
+[Install GNU make (the entry point a Windows user runs)] 2026-12-08T07:01:14.6886838Z  The install of make was successful.
+[Install GNU make (the entry point a Windows user runs)] 2026-12-08T07:01:14.6890570Z   Deployed to 'C:\ProgramData\chocolatey\lib\make'
+[Install GNU make (the entry point a Windows user runs)] 2026-12-08T07:01:14.6980202Z 
+[Install GNU make (the entry point a Windows user runs)] 2026-12-08T07:01:14.6980846Z Chocolatey installed 1/1 packages. 
+[Install GNU make (the entry point a Windows user runs)] 2026-12-08T07:01:14.6981793Z  See the log for details (C:\ProgramData\chocolatey\logs\chocolatey.log).
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:14.9121227Z ##[group]Run . scripts/windows/ci-helpers.ps1
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:14.9121727Z ^[[36;1m. scripts/windows/ci-helpers.ps1^[[0m
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:14.9122033Z ^[[36;1m$savedPath = $env:Path^[[0m
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:14.9122269Z ^[[36;1mtry {^[[0m
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:14.9122517Z ^[[36;1m  foreach ($sh in 'default shell', 'cmd.exe') {^[[0m
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:14.9122826Z ^[[36;1m    if ($sh -eq 'cmd.exe') {^[[0m
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:14.9123313Z ^[[36;1m      # GNU make on Windows uses cmd.exe when it finds no sh/bash on PATH: hide the directories that hold one.^[[0m
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:14.9124427Z ^[[36;1m      $env:Path = (($savedPath -split ';') | Where-Object { $_ -and -not ((Test-Path (Join-Path $_ 'sh.exe')) -or (Test-Path (Join-Path $_ 'bash.exe'))) }) -join ';'^[[0m
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:14.9125593Z ^[[36;1m      Assert-That ($null -eq (Get-Command sh.exe, bash.exe -ErrorAction SilentlyContinue)) 'sh or bash is still on PATH'^[[0m
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:14.9126130Z ^[[36;1m    }^[[0m
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:14.9126480Z ^[[36;1m    Assert-Success (Invoke-Capture { make help }) "make help ($sh)" 'make setup-win'^[[0m
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:14.9127185Z ^[[36;1m    Assert-Result (Invoke-Capture { make clock-in }) "make clock-in without WS ($sh)" 2 'usage: make clock-in'^[[0m
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:14.9127890Z ^[[36;1m    Assert-Result (Invoke-Capture { make break }) "make break without MSG ($sh)" 2 'usage: make break'^[[0m
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:14.9128643Z ^[[36;1m    Assert-Result (Invoke-Capture { make setup-linux }) "make setup-linux on Windows ($sh)" -1 'setup-linux is for Linux'^[[0m
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:14.9129170Z ^[[36;1m  }^[[0m
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:14.9129379Z ^[[36;1m} finally { $env:Path = $savedPath }^[[0m
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:14.9207678Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:14.9208056Z env:
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:14.9208256Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:14.9208521Z   KR_PREV_COLLECTORS: __unset__
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:14.9208921Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:14.9209517Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:14.9210169Z   MAVEN_ARGS: -ntp
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:14.9210360Z ##[endgroup]
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:21.4025958Z --- make help (default shell) (exit 0)
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:21.4041035Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 help
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:21.4042063Z KeyRing agent (Windows, experimental, unverified)
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:21.4042982Z   make install-win  install JDK 21, Maven, Firefox if missing (changes nothing in your user environment)
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:21.4044352Z   make setup-win    build the package, add the keyring command for your user, create the settings file (same as make setup)
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:21.4045350Z   make start | stop | status
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:21.4045785Z   make login you@example.com
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:21.4046448Z   make clock-in WS=workspace-code | break MSG="reason" | resume | clock-out
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:21.4047163Z   make upload | recover | test
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:21.4048038Z   make browser      register the browser host (Chrome, Edge, Firefox) and print the one step each browser needs
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:21.4049513Z   make windows-collectors-on | windows-collectors-off   allow or disallow the UNVERIFIED Windows collectors (off by default)
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:21.4050787Z   make consents     review and accept apps, domains, screenshots one by one
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:21.4051345Z 
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:22.2010777Z --- make clock-in without WS (default shell) (exit 2)
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:22.2014567Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 clock-in
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:22.2015480Z usage: make clock-in WS=<workspace code>
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:22.2015968Z make: *** [mk/windows.mk:45: clock-in] Error 2
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:22.2016327Z 
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:22.8714201Z --- make break without MSG (default shell) (exit 2)
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:22.8719635Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 break
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:22.8724126Z usage: make break MSG="reason"
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:22.8724621Z make: *** [mk/windows.mk:45: break] Error 2
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:22.8724963Z 
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:22.9392200Z --- make setup-linux on Windows (default shell) (exit 2)
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:22.9396199Z Makefile:39: *** setup-linux is for Linux; this is windows. Use: make setup.  Stop.
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:22.9396831Z 
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:24.0273181Z --- make help (cmd.exe) (exit 0)
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:24.0279710Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 help
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:24.0281032Z KeyRing agent (Windows, experimental, unverified)
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:24.0282224Z   make install-win  install JDK 21, Maven, Firefox if missing (changes nothing in your user environment)
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:24.0284202Z   make setup-win    build the package, add the keyring command for your user, create the settings file (same as make setup)
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:24.0285692Z   make start | stop | status
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:24.0286597Z   make login you@example.com
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:24.0287623Z   make clock-in WS=workspace-code | break MSG="reason" | resume | clock-out
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:24.0288755Z   make upload | recover | test
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:24.0290059Z   make browser      register the browser host (Chrome, Edge, Firefox) and print the one step each browser needs
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:24.0302776Z   make windows-collectors-on | windows-collectors-off   allow or disallow the UNVERIFIED Windows collectors (off by default)
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:24.0306810Z   make consents     review and accept apps, domains, screenshots one by one
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:24.0307830Z 
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:24.7766747Z --- make clock-in without WS (cmd.exe) (exit 2)
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:24.7770209Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 clock-in
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:24.7771059Z usage: make clock-in WS=<workspace code>
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:24.7771562Z make: *** [mk/windows.mk:45: clock-in] Error 2
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:24.7771936Z 
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:25.4544215Z --- make break without MSG (cmd.exe) (exit 2)
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:25.4547202Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 break
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:25.4548054Z usage: make break MSG="reason"
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:25.4548520Z make: *** [mk/windows.mk:45: break] Error 2
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:25.4548849Z 
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:25.5223067Z --- make setup-linux on Windows (cmd.exe) (exit 2)
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:25.5226004Z Makefile:39: *** setup-linux is for Linux; this is windows. Use: make setup.  Stop.
+[make help, argument validation and OS dispatch (default shell, then cmd.exe)] 2026-12-08T07:01:25.5226628Z 
+[make setup-win (primary check - build, validate, user PATH, owner-only profile, settings, starter policy)] 2026-12-08T07:01:25.6074987Z ##[group]Run make setup-win
+[make setup-win (primary check - build, validate, user PATH, owner-only profile, settings, starter policy)] 2026-12-08T07:01:25.6075375Z ^[[36;1mmake setup-win^[[0m
+[make setup-win (primary check - build, validate, user PATH, owner-only profile, settings, starter policy)] 2026-12-08T07:01:25.6075762Z ^[[36;1mif ($LASTEXITCODE -ne 0) { throw "make setup-win failed (exit $LASTEXITCODE)" }^[[0m
+[make setup-win (primary check - build, validate, user PATH, owner-only profile, settings, starter policy)] 2026-12-08T07:01:25.6149281Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[make setup-win (primary check - build, validate, user PATH, owner-only profile, settings, starter policy)] 2026-12-08T07:01:25.6149627Z env:
+[make setup-win (primary check - build, validate, user PATH, owner-only profile, settings, starter policy)] 2026-12-08T07:01:25.6149819Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[make setup-win (primary check - build, validate, user PATH, owner-only profile, settings, starter policy)] 2026-12-08T07:01:25.6150086Z   KR_PREV_COLLECTORS: __unset__
+[make setup-win (primary check - build, validate, user PATH, owner-only profile, settings, starter policy)] 2026-12-08T07:01:25.6150469Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[make setup-win (primary check - build, validate, user PATH, owner-only profile, settings, starter policy)] 2026-12-08T07:01:25.6151227Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[make setup-win (primary check - build, validate, user PATH, owner-only profile, settings, starter policy)] 2026-12-08T07:01:25.6151843Z   MAVEN_ARGS: -ntp
+[make setup-win (primary check - build, validate, user PATH, owner-only profile, settings, starter policy)] 2026-12-08T07:01:25.6152037Z ##[endgroup]
+[make setup-win (primary check - build, validate, user PATH, owner-only profile, settings, starter policy)] 2026-12-08T07:01:26.0609938Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 setup
+[make setup-win (primary check - build, validate, user PATH, owner-only profile, settings, starter policy)] 2026-12-08T07:01:26.5406106Z == 1/5 tools (nothing is installed or changed here)
+[make setup-win (primary check - build, validate, user PATH, owner-only profile, settings, starter policy)] 2026-12-08T07:01:26.8111121Z == 2/5 nothing from this package may be running
+[make setup-win (primary check - build, validate, user PATH, owner-only profile, settings, starter policy)] 2026-12-08T07:01:27.2843393Z == 3/5 build (unsigned test package); the previous package is kept until the new one is validated
+[make setup-win (primary check - build, validate, user PATH, owner-only profile, settings, starter policy)] 2026-12-08T07:02:21.9233251Z package ready: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64
+[make setup-win (primary check - build, validate, user PATH, owner-only profile, settings, starter policy)] 2026-12-08T07:02:22.2731227Z == 4/5 the keyring command (your user PATH only) and the settings file
+[make setup-win (primary check - build, validate, user PATH, owner-only profile, settings, starter policy)] 2026-12-08T07:02:22.3770653Z your user PATH now has exactly one KeyRing entry: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring (open a new terminal)
+[make setup-win (primary check - build, validate, user PATH, owner-only profile, settings, starter policy)] 2026-12-08T07:02:22.4647541Z created D:\a\_temp\keyring-ci\keyring.properties
+[make setup-win (primary check - build, validate, user PATH, owner-only profile, settings, starter policy)] 2026-12-08T07:02:22.4657651Z == 5/5 starter rating policy and approved names
+[make setup-win (primary check - build, validate, user PATH, owner-only profile, settings, starter policy)] 2026-12-08T07:02:23.0981394Z created a starter rating policy: D:\a\_temp\keyring-ci\policy.json (edit it; anything not listed stays uncategorized)
+[make setup-win (primary check - build, validate, user PATH, owner-only profile, settings, starter policy)] 2026-12-08T07:02:23.3940314Z Done. Open a NEW terminal, then:  make login you@example.com   ->   keyring-ui   (or: make start, make clock-in WS=<workspace code>)
+[make setup-win (primary check - build, validate, user PATH, owner-only profile, settings, starter policy)] 2026-12-08T07:02:23.3951107Z Optional collectors are OFF and unverified on Windows. To try them: make windows-collectors-on, restart the agent, then: keyring apps|activity|screenshots|domains on (each asks for your consent).
+[make setup-win (primary check - build, validate, user PATH, owner-only profile, settings, starter policy)] 2026-12-08T07:02:23.3960974Z Browser domains: make browser (registers the host), then load the extension once (printed by make browser).
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:23.5581172Z ##[group]Run . scripts/windows/ci-helpers.ps1
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:23.5581641Z ^[[36;1m. scripts/windows/ci-helpers.ps1^[[0m
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:23.5582233Z ^[[36;1m$img = Get-ChildItem dist -Directory -Filter 'keyring-agent-*-windows-*' | Select-Object -First 1^[[0m
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:23.5582968Z ^[[36;1mAssert-That ($null -ne $img) 'no package folder under dist'^[[0m
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:23.5583364Z ^[[36;1m$dir = Join-Path $img.FullName 'keyring'^[[0m
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:23.5583942Z ^[[36;1mforeach ($f in 'keyring.exe', 'keyring-ui.exe') { Assert-That (Test-Path (Join-Path $dir $f)) "$f is missing in $dir" }^[[0m
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:23.5584779Z ^[[36;1mAssert-That ($null -ne (Get-ChildItem dist -Filter 'keyring-agent-*-windows-*.zip')) 'the zip was not produced'^[[0m
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:23.5585593Z ^[[36;1mAssert-That (-not (Test-Path 'dist\.previous')) 'a previous-package folder was left behind after a successful setup'^[[0m
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:23.5586155Z ^[[36;1m$exe = Join-Path $dir 'keyring.exe'^[[0m
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:23.5586574Z ^[[36;1mAssert-Success (Invoke-Capture { & $exe help }) 'keyring help' '^usage: keyring'^[[0m
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:23.5587117Z ^[[36;1m$owned = @(Get-OwnedPathEntries (Join-Path $PWD 'dist'))^[[0m
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:23.5587675Z ^[[36;1mAssert-That ($owned.Count -eq 1) "expected exactly one KeyRing PATH entry, found $($owned.Count)"^[[0m
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:23.5588375Z ^[[36;1mAssert-That ($owned[0].TrimEnd('\') -ieq $dir.TrimEnd('\')) 'the PATH entry does not point at the new package'^[[0m
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:23.5589183Z ^[[36;1mforeach ($f in 'keyring.properties', 'policy.json') { Assert-That (Test-Path (Join-Path $env:KEYRING_HOME $f)) "$f was not created" }^[[0m
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:23.5590233Z ^[[36;1mAssert-That ($null -ne (Select-String -Path (Join-Path $env:KEYRING_HOME 'keyring.properties') -Pattern '^supabase\.url=https://')) 'supabase.url was not filled in'^[[0m
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:23.5590996Z ^[[36;1m$acl = (& icacls.exe $env:KEYRING_HOME) -join "`n"^[[0m
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:23.5591297Z ^[[36;1mWrite-Host $acl^[[0m
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:23.5591907Z ^[[36;1mforeach ($bad in 'Everyone', 'Authenticated Users', 'BUILTIN\Users') { Assert-That ($acl -notmatch [regex]::Escape($bad)) "the profile grants access to $bad" }^[[0m
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:23.5592696Z ^[[36;1m"KEYRING_EXE=$exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8^[[0m
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:23.5593216Z ^[[36;1m"KR_PKG_DIR=$dir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8^[[0m
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:23.5667291Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:23.5667661Z env:
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:23.5667858Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:23.5668123Z   KR_PREV_COLLECTORS: __unset__
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:23.5668524Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:23.5669105Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:23.5669525Z   MAVEN_ARGS: -ntp
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:23.5669714Z ##[endgroup]
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.5646375Z --- keyring help (exit 0)
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.5667860Z usage: keyring <command>
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.5668716Z   start | stop | restart     the background agent that records
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.5669401Z   login [EMAIL]              sign in with email and password
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.5670005Z   logout                     remove the sign-in
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.5670601Z   status | logs | ui         what is happening; the window
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.5671276Z   clock-in CODE              start work in workspace CODE
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.5672445Z   break REASON | resume      pause and continue collection
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.5673153Z   clock-out                  finish; upload follows automatically
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.5673927Z   recover                    acknowledge an interrupted session
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.5674669Z   monitor [on|off|status]    log monitoring (off until you enable it)
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.5675529Z   activity [on|off|status]   idle time and input recency (off until you enable it)
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.5681249Z   apps [on|off|status]       foreground application usage (off until you enable it)
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.5682653Z   screenshots [on|off|status] screen images of one display (off until you enable it)
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.5683897Z   screenshots display auto|N  auto (default): the primary display, detected at every capture; N: one display you choose
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.5685170Z   domains [on|off|status]    browser domains via the Chromium extension (off until you enable it)
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.5686406Z   live [on|off|status]       send start/break/resume/finish while a session runs, not after (off until you enable it)
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.5687907Z   live-evidence [on|off|status]     send the evidence you enabled in one-minute batches while a session runs (off until you enable it)
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.5689446Z   live-screenshots [on|off|status]  also send screenshots while a session runs (a further, separate choice)
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.5690956Z   data [status|delete]       local data kept by uninstall; delete it only on request (stops first, asks to confirm, never touches the server)
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.5692481Z   browser install|uninstall  register the native-messaging host (--extension-id ID [--browser NAME])
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.5693524Z   rating                     the latest activity-based rating, with its breakdown and coverage
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.5694366Z   findings                   latest explainable results of log monitoring
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.5695059Z   upload [session-id]        retry pending uploads now
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.5695740Z   shots | fetch-shot ID      local and uploaded screenshots
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.5696343Z   agent install | uninstall  start at login
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.5696969Z   collect                    foreground diagnostic collector (no agent)
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.5697424Z 
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.6490070Z D:\a\_temp\keyring-ci BUILTIN\Administrators:(F)
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.6492180Z                       runnervmadfh8\runneradmin:(OI)(CI)(F)
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.6493251Z 
+[The package exists and KEYRING_EXE resolves to it] 2026-12-08T07:02:24.6493958Z Successfully processed 1 files; Failed processing 0 files
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:24.7381621Z ##[group]Run . scripts/windows/ci-helpers.ps1
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:24.7382080Z ^[[36;1m. scripts/windows/ci-helpers.ps1^[[0m
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:24.7382378Z ^[[36;1m$canary = 'C:\kr-ci-canary'^[[0m
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:24.7382771Z ^[[36;1m$lookalike = 'C:\other-repo\dist\keyring-agent-9.9-windows-x86_64\keyring'^[[0m
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:24.7383353Z ^[[36;1m$raw = (Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames')^[[0m
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:24.7384095Z ^[[36;1mSet-ItemProperty -Path 'HKCU:\Environment' -Name 'Path' -Value ($raw + ';' + $canary + ';' + $lookalike) -Type ExpandString^[[0m
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:24.7384783Z ^[[36;1m"KR_PATH_TOUCHED=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8^[[0m
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:24.7385186Z ^[[36;1mforeach ($i in 1, 2) {^[[0m
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:24.7385420Z ^[[36;1m  make setup-win^[[0m
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:24.7385782Z ^[[36;1m  if ($LASTEXITCODE -ne 0) { throw "repeat setup $i failed (exit $LASTEXITCODE)" }^[[0m
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:24.7386181Z ^[[36;1m}^[[0m
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:24.7386614Z ^[[36;1m$after = (Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames') -split ';'^[[0m
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:24.7387368Z ^[[36;1mAssert-That (@(Get-OwnedPathEntries (Join-Path $PWD 'dist')).Count -eq 1) 'repeat setup grew the KeyRing PATH entries'^[[0m
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:24.7388041Z ^[[36;1mAssert-That ($after -contains $canary) 'an unrelated PATH entry was removed'^[[0m
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:24.7388871Z ^[[36;1mAssert-That ($after -contains $lookalike) 'a look-alike entry from another location was removed'^[[0m
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:24.7464183Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:24.7464559Z env:
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:24.7464758Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:24.7465027Z   KR_PREV_COLLECTORS: __unset__
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:24.7465415Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:24.7465987Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:24.7466421Z   MAVEN_ARGS: -ntp
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:24.7466922Z   KEYRING_EXE: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring\keyring.exe
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:24.7467718Z   KR_PKG_DIR: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:24.7468210Z ##[endgroup]
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:25.3167146Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 setup
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:25.7913810Z == 1/5 tools (nothing is installed or changed here)
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:25.9679061Z == 2/5 nothing from this package may be running
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:02:26.1128853Z == 3/5 build (unsigned test package); the previous package is kept until the new one is validated
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:03:03.2806348Z package ready: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:03:03.6598187Z == 4/5 the keyring command (your user PATH only) and the settings file
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:03:03.6764949Z your user PATH already has the KeyRing entry: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:03:03.6948806Z config exists, left unchanged: D:\a\_temp\keyring-ci\keyring.properties
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:03:03.6958086Z == 5/5 starter rating policy and approved names
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:03:03.9938331Z Done. Open a NEW terminal, then:  make login you@example.com   ->   keyring-ui   (or: make start, make clock-in WS=<workspace code>)
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:03:04.0040756Z Optional collectors are OFF and unverified on Windows. To try them: make windows-collectors-on, restart the agent, then: keyring apps|activity|screenshots|domains on (each asks for your consent).
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:03:04.0104077Z Browser domains: make browser (registers the host), then load the extension once (printed by make browser).
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:03:04.0739719Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 setup
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:03:04.5386157Z == 1/5 tools (nothing is installed or changed here)
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:03:04.7012295Z == 2/5 nothing from this package may be running
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:03:04.8411654Z == 3/5 build (unsigned test package); the previous package is kept until the new one is validated
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:03:41.4962787Z package ready: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:03:41.8770631Z == 4/5 the keyring command (your user PATH only) and the settings file
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:03:41.8811965Z your user PATH already has the KeyRing entry: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:03:41.8933356Z config exists, left unchanged: D:\a\_temp\keyring-ci\keyring.properties
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:03:41.8934400Z == 5/5 starter rating policy and approved names
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:03:42.1729533Z Done. Open a NEW terminal, then:  make login you@example.com   ->   keyring-ui   (or: make start, make clock-in WS=<workspace code>)
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:03:42.1738637Z Optional collectors are OFF and unverified on Windows. To try them: make windows-collectors-on, restart the agent, then: keyring apps|activity|screenshots|domains on (each asks for your consent).
+[Repeat setup keeps one PATH entry and preserves unrelated entries (including look-alikes)] 2026-12-08T07:03:42.1748012Z Browser domains: make browser (registers the host), then load the extension once (printed by make browser).
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:42.2965804Z ##[group]Run . scripts/windows/ci-helpers.ps1
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:42.2966296Z ^[[36;1m. scripts/windows/ci-helpers.ps1^[[0m
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:42.2966695Z ^[[36;1m$before = (Get-FileHash $env:KEYRING_EXE -Algorithm SHA256).Hash^[[0m
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:42.2967305Z ^[[36;1m$pathBefore = (Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames')^[[0m
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:42.2967984Z ^[[36;1mAssert-Success (Invoke-Capture { & $env:KEYRING_EXE agent start }) 'keyring agent start'^[[0m
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:42.2968588Z ^[[36;1m"KR_AGENT_STARTED=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8^[[0m
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:42.2969006Z ^[[36;1mStart-Sleep -Seconds 5^[[0m
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:42.2969443Z ^[[36;1mAssert-Success (Invoke-Capture { & $env:KEYRING_EXE status }) 'keyring status while running'^[[0m
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:42.2969935Z ^[[36;1m$r = Invoke-Capture { make setup-win }^[[0m
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:42.2970334Z ^[[36;1mAssert-Result $r 'make setup-win while the agent runs' -1 'is running'^[[0m
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:42.2970963Z ^[[36;1mAssert-That (Test-Path $env:KEYRING_EXE) 'the executable disappeared after the refused setup'^[[0m
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:42.2971734Z ^[[36;1mAssert-That ((Get-FileHash $env:KEYRING_EXE -Algorithm SHA256).Hash -eq $before) 'the executable changed after the refused setup'^[[0m
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:42.2972519Z ^[[36;1mAssert-That (-not (Test-Path 'dist\.previous')) 'a refused setup left a previous-package folder'^[[0m
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:42.2973390Z ^[[36;1mAssert-That ((Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames') -eq $pathBefore) 'a refused setup changed the user PATH'^[[0m
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:42.2974230Z ^[[36;1mAssert-Success (Invoke-Capture { & $env:KEYRING_EXE agent stop }) 'keyring agent stop'^[[0m
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:42.2974691Z ^[[36;1mStart-Sleep -Seconds 3^[[0m
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:42.2975083Z ^[[36;1m"KR_AGENT_STARTED=0" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8^[[0m
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:42.3050897Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:42.3051297Z env:
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:42.3051497Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:42.3051762Z   KR_PREV_COLLECTORS: __unset__
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:42.3052146Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:42.3052720Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:42.3053150Z   MAVEN_ARGS: -ntp
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:42.3053653Z   KEYRING_EXE: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring\keyring.exe
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:42.3054446Z   KR_PKG_DIR: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:42.3054945Z   KR_PATH_TOUCHED: 1
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:42.3055135Z ##[endgroup]
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:44.5459765Z --- keyring agent start (exit 0)
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:44.5476483Z agent started (log: D:\a\_temp\keyring-ci\agent.log)
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:44.5476994Z 
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:49.9965019Z --- keyring status while running (exit 0)
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:49.9968405Z agent: running (pid 2008)
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:49.9969126Z supabase: peicgddznzeumuftieok.supabase.co
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:49.9969610Z identity: not signed in
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:49.9969970Z state: CLOCKED_OUT
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:49.9970318Z no session on this machine yet.
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:49.9970724Z pending uploads: 0
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:49.9971053Z sync: IDLE - not signed in
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:49.9971463Z upload state: idle (nothing confirmed yet)
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:49.9971914Z last upload: n/a
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:49.9972369Z collector: running (pid 2008, last tick 2026-12-08T07:03:48.448Z)
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:49.9973185Z log monitoring: OFF (enable: keyring monitor on) - DISABLED, monitoring is off
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:49.9973881Z encryption: on (key in Windows DPAPI)
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:49.9975088Z telemetry: 0 pending samples � last: none yet
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:49.9976157Z screenshots: 0/0 pending � last: none yet � provider ok
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:49.9984753Z evidence storage: 0 / 268435456 bytes
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:49.9985061Z 
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:51.2730276Z --- make setup-win while the agent runs (exit 2)
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:51.2734887Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 setup
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:51.2735901Z == 1/5 tools (nothing is installed or changed here)
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:51.2736405Z == 2/5 nothing from this package may be running
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:51.2737334Z a KeyRing agent or window from D:\a\employee_monitering\employee_monitering\dist is running (process 2008). Run "make 
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:51.2738446Z stop" (and close keyring-ui), then run make setup-win again. Nothing was changed.
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:51.2739321Z At D:\a\employee_monitering\employee_monitering\scripts\windows\keyring.ps1:108 char:7
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:51.2740224Z +       throw "a KeyRing agent or window from $distRoot is running (pro ...
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:51.2741364Z +       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:51.2742335Z     + CategoryInfo          : OperationStopped: (a KeyRing agent...ng was changed.:String) [], RuntimeException
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:51.2743782Z     + FullyQualifiedErrorId : a KeyRing agent or window from D:\a\employee_monitering\employee_monitering\dist is runn 
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:51.2745221Z    ing (process 2008). Run "make stop" (and close keyring-ui), then run make setup-win again. Nothing was changed.
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:51.2746129Z  
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:51.2746510Z make: *** [mk/windows.mk:27: setup] Error 1
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:51.2746866Z 
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:52.3974600Z --- keyring agent stop (exit 0)
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:52.3978537Z agent stopping
+[Setup refuses while an agent runs from the package, and the old executable is untouched] 2026-12-08T07:03:52.3978814Z 
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:55.4648324Z ##[group]Run . scripts/windows/ci-helpers.ps1
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:55.4648794Z ^[[36;1m. scripts/windows/ci-helpers.ps1^[[0m
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:55.4649200Z ^[[36;1m$before = (Get-FileHash $env:KEYRING_EXE -Algorithm SHA256).Hash^[[0m
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:55.4650027Z ^[[36;1m$pathBefore = (Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames')^[[0m
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:55.4650519Z ^[[36;1m$savedMvn = $env:MVN^[[0m
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:55.4650963Z ^[[36;1m$env:MVN = 'C:\does-not-exist\mvn.cmd'          # makes the real build fail, with no test hook in the script^[[0m
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:55.4651863Z ^[[36;1mtry { $r = Invoke-Capture { make setup-win } } finally { if ($null -eq $savedMvn) { Remove-Item Env:MVN -ErrorAction SilentlyContinue } else { $env:MVN = $savedMvn } }^[[0m
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:55.4652718Z ^[[36;1mAssert-Result $r 'make setup-win with a failing build' -1 'build failed|Maven|mvn'^[[0m
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:55.4653420Z ^[[36;1mAssert-That (Test-Path $env:KEYRING_EXE) 'the previous executable is gone after a failed build'^[[0m
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:55.4654381Z ^[[36;1mAssert-That ((Get-FileHash $env:KEYRING_EXE -Algorithm SHA256).Hash -eq $before) 'the previous executable changed after a failed build'^[[0m
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:55.4655255Z ^[[36;1mAssert-Success (Invoke-Capture { & $env:KEYRING_EXE help }) 'the previous keyring.exe still runs' '^usage: keyring'^[[0m
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:55.4655980Z ^[[36;1mAssert-That (-not (Test-Path 'dist\.previous')) 'a failed build left a previous-package folder'^[[0m
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:55.4656854Z ^[[36;1mAssert-That ((Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames') -eq $pathBefore) 'a failed build changed the user PATH'^[[0m
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:55.4737222Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:55.4737585Z env:
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:55.4737779Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:55.4738040Z   KR_PREV_COLLECTORS: __unset__
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:55.4738419Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:55.4739000Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:55.4739414Z   MAVEN_ARGS: -ntp
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:55.4740735Z   KEYRING_EXE: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring\keyring.exe
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:55.4741560Z   KR_PKG_DIR: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:55.4742052Z   KR_PATH_TOUCHED: 1
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:55.4742243Z   KR_AGENT_STARTED: 0
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:55.4742430Z ##[endgroup]
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9009841Z --- make setup-win with a failing build (exit 2)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9024747Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 setup
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9025693Z == 1/5 tools (nothing is installed or changed here)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9026283Z == 2/5 nothing from this package may be running
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9027146Z == 3/5 build (unsigned test package); the previous package is kept until the new one is validated
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9061119Z ##[error]Exception in thread "main" java.io.IOException: Cannot run program "C:\does-not-exist\mvn.cmd" (in directory "D:\a\employee_monitering\employee_monitering"): CreateProcess error=2, The system cannot find the file specified
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9073139Z 	at java.base/java.lang.ProcessBuilder.start(ProcessBuilder.java:1170)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9074086Z 	at java.base/java.lang.ProcessBuilder.start(ProcessBuilder.java:1089)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9074801Z 	at Package.run(Package.java:151)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9075265Z 	at Package.main(Package.java:41)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9076063Z Caused by: java.io.IOException: CreateProcess error=2, The system cannot find the file specified
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9077006Z 	at java.base/java.lang.ProcessImpl.create(Native Method)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9077719Z 	at java.base/java.lang.ProcessImpl.<init>(ProcessImpl.java:506)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9082648Z 	at java.base/java.lang.ProcessImpl.start(ProcessImpl.java:159)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9083503Z 	at java.base/java.lang.ProcessBuilder.start(ProcessBuilder.java:1126)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9084384Z 	at java.base/java.lang.ProcessBuilder.start(ProcessBuilder.java:1089)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9085047Z 	at Package.run(Package.java:151)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9085473Z 	at Package.main(Package.java:41)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9086361Z 	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9087416Z 	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9088255Z 	at jdk.compiler/com.sun.tools.javac.launcher.Main.execute(Main.java:484)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9089136Z 	at jdk.compiler/com.sun.tools.javac.launcher.Main.run(Main.java:208)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9090029Z 	at jdk.compiler/com.sun.tools.javac.launcher.Main.main(Main.java:135)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9090842Z package build failed (java scripts\Package.java exited with 1)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9091793Z At D:\a\employee_monitering\employee_monitering\scripts\windows\keyring.ps1:113 char:34
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9092768Z + ... DE -ne 0) { throw "package build failed (java scripts\Package.java ex ...
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9093572Z +                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9094552Z     + CategoryInfo          : OperationStopped: (package build f... exited with 1):String) [], RuntimeException
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9095778Z     + FullyQualifiedErrorId : package build failed (java scripts\Package.java exited with 1)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9096559Z  
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9096859Z make: *** [mk/windows.mk:27: setup] Error 1
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:58.9097188Z 
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:59.2821454Z --- the previous keyring.exe still runs (exit 0)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:59.2826688Z usage: keyring <command>
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:59.2827278Z   start | stop | restart     the background agent that records
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:59.2828509Z   login [EMAIL]              sign in with email and password
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:59.2829307Z   logout                     remove the sign-in
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:59.2830138Z   status | logs | ui         what is happening; the window
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:59.2831371Z   clock-in CODE              start work in workspace CODE
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:59.2832144Z   break REASON | resume      pause and continue collection
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:59.2832928Z   clock-out                  finish; upload follows automatically
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:59.2833724Z   recover                    acknowledge an interrupted session
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:59.2834549Z   monitor [on|off|status]    log monitoring (off until you enable it)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:59.2835532Z   activity [on|off|status]   idle time and input recency (off until you enable it)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:59.2836566Z   apps [on|off|status]       foreground application usage (off until you enable it)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:59.2837716Z   screenshots [on|off|status] screen images of one display (off until you enable it)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:59.2839113Z   screenshots display auto|N  auto (default): the primary display, detected at every capture; N: one display you choose
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:59.2840651Z   domains [on|off|status]    browser domains via the Chromium extension (off until you enable it)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:59.2842035Z   live [on|off|status]       send start/break/resume/finish while a session runs, not after (off until you enable it)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:59.2843602Z   live-evidence [on|off|status]     send the evidence you enabled in one-minute batches while a session runs (off until you enable it)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:59.2845201Z   live-screenshots [on|off|status]  also send screenshots while a session runs (a further, separate choice)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:59.2846768Z   data [status|delete]       local data kept by uninstall; delete it only on request (stops first, asks to confirm, never touches the server)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:59.2848658Z   browser install|uninstall  register the native-messaging host (--extension-id ID [--browser NAME])
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:59.2857371Z   rating                     the latest activity-based rating, with its breakdown and coverage
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:59.2858483Z   findings                   latest explainable results of log monitoring
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:59.2859371Z   upload [session-id]        retry pending uploads now
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:59.2860119Z   shots | fetch-shot ID      local and uploaded screenshots
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:59.2860799Z   agent install | uninstall  start at login
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:59.2861523Z   collect                    foreground diagnostic collector (no agent)
+[A failed build leaves the previous package usable and the PATH unchanged] 2026-12-08T07:03:59.2862063Z 
+[The agent starts, answers status and stops] 2026-12-08T07:03:59.3909550Z ##[group]Run . scripts/windows/ci-helpers.ps1
+[The agent starts, answers status and stops] 2026-12-08T07:03:59.3909987Z ^[[36;1m. scripts/windows/ci-helpers.ps1^[[0m
+[The agent starts, answers status and stops] 2026-12-08T07:03:59.3910463Z ^[[36;1mAssert-Success (Invoke-Capture { & $env:KEYRING_EXE agent start }) 'keyring agent start'^[[0m
+[The agent starts, answers status and stops] 2026-12-08T07:03:59.3911063Z ^[[36;1m"KR_AGENT_STARTED=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8^[[0m
+[The agent starts, answers status and stops] 2026-12-08T07:03:59.3911478Z ^[[36;1mStart-Sleep -Seconds 5^[[0m
+[The agent starts, answers status and stops] 2026-12-08T07:03:59.3911866Z ^[[36;1mAssert-Success (Invoke-Capture { & $env:KEYRING_EXE status }) 'keyring status'^[[0m
+[The agent starts, answers status and stops] 2026-12-08T07:03:59.3912645Z ^[[36;1mAssert-Success (Invoke-Capture { & $env:KEYRING_EXE agent stop }) 'keyring agent stop'^[[0m
+[The agent starts, answers status and stops] 2026-12-08T07:03:59.3913283Z ^[[36;1m"KR_AGENT_STARTED=0" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8^[[0m
+[The agent starts, answers status and stops] 2026-12-08T07:03:59.4115012Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[The agent starts, answers status and stops] 2026-12-08T07:03:59.4115910Z env:
+[The agent starts, answers status and stops] 2026-12-08T07:03:59.4116545Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[The agent starts, answers status and stops] 2026-12-08T07:03:59.4117471Z   KR_PREV_COLLECTORS: __unset__
+[The agent starts, answers status and stops] 2026-12-08T07:03:59.4119941Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[The agent starts, answers status and stops] 2026-12-08T07:03:59.4122398Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[The agent starts, answers status and stops] 2026-12-08T07:03:59.4124391Z   MAVEN_ARGS: -ntp
+[The agent starts, answers status and stops] 2026-12-08T07:03:59.4125605Z   KEYRING_EXE: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring\keyring.exe
+[The agent starts, answers status and stops] 2026-12-08T07:03:59.4127170Z   KR_PKG_DIR: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring
+[The agent starts, answers status and stops] 2026-12-08T07:03:59.4128033Z   KR_PATH_TOUCHED: 1
+[The agent starts, answers status and stops] 2026-12-08T07:03:59.4128251Z   KR_AGENT_STARTED: 0
+[The agent starts, answers status and stops] 2026-12-08T07:03:59.4128456Z ##[endgroup]
+[The agent starts, answers status and stops] 2026-12-08T07:04:01.3633671Z --- keyring agent start (exit 0)
+[The agent starts, answers status and stops] 2026-12-08T07:04:01.3649350Z agent started (log: D:\a\_temp\keyring-ci\agent.log)
+[The agent starts, answers status and stops] 2026-12-08T07:04:01.3649802Z 
+[The agent starts, answers status and stops] 2026-12-08T07:04:06.8368573Z --- keyring status (exit 0)
+[The agent starts, answers status and stops] 2026-12-08T07:04:06.8373655Z agent: running (pid 1888)
+[The agent starts, answers status and stops] 2026-12-08T07:04:06.8374875Z supabase: peicgddznzeumuftieok.supabase.co
+[The agent starts, answers status and stops] 2026-12-08T07:04:06.8376081Z identity: not signed in
+[The agent starts, answers status and stops] 2026-12-08T07:04:06.8376625Z state: CLOCKED_OUT
+[The agent starts, answers status and stops] 2026-12-08T07:04:06.8377364Z no session on this machine yet.
+[The agent starts, answers status and stops] 2026-12-08T07:04:06.8378198Z pending uploads: 0
+[The agent starts, answers status and stops] 2026-12-08T07:04:06.8379069Z sync: IDLE - not signed in
+[The agent starts, answers status and stops] 2026-12-08T07:04:06.8380160Z upload state: idle (nothing confirmed yet)
+[The agent starts, answers status and stops] 2026-12-08T07:04:06.8380942Z last upload: n/a
+[The agent starts, answers status and stops] 2026-12-08T07:04:06.8381970Z collector: running (pid 1888, last tick 2026-12-08T07:04:05.659Z)
+[The agent starts, answers status and stops] 2026-12-08T07:04:06.8383313Z log monitoring: OFF (enable: keyring monitor on) - DISABLED, monitoring is off
+[The agent starts, answers status and stops] 2026-12-08T07:04:06.8384488Z encryption: on (key in Windows DPAPI)
+[The agent starts, answers status and stops] 2026-12-08T07:04:06.8385717Z telemetry: 0 pending samples � last: none yet
+[The agent starts, answers status and stops] 2026-12-08T07:04:06.8386351Z screenshots: 0/0 pending � last: none yet � provider ok
+[The agent starts, answers status and stops] 2026-12-08T07:04:06.8386840Z evidence storage: 0 / 268435456 bytes
+[The agent starts, answers status and stops] 2026-12-08T07:04:06.8387139Z 
+[The agent starts, answers status and stops] 2026-12-08T07:04:07.8628642Z --- keyring agent stop (exit 0)
+[The agent starts, answers status and stops] 2026-12-08T07:04:07.8629697Z agent stopping
+[The agent starts, answers status and stops] 2026-12-08T07:04:07.8630160Z 
+[Collectors stay refused by default, for the stated reason, and no consent is recorded] 2026-12-08T07:04:07.9511421Z ##[group]Run . scripts/windows/ci-helpers.ps1
+[Collectors stay refused by default, for the stated reason, and no consent is recorded] 2026-12-08T07:04:07.9512110Z ^[[36;1m. scripts/windows/ci-helpers.ps1^[[0m
+[Collectors stay refused by default, for the stated reason, and no consent is recorded] 2026-12-08T07:04:07.9513287Z ^[[36;1mAssert-That ([string]::IsNullOrEmpty($env:KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS)) 'the experimental switch is set in this process'^[[0m
+[Collectors stay refused by default, for the stated reason, and no consent is recorded] 2026-12-08T07:04:07.9514543Z ^[[36;1m$r = Invoke-Capture { & $env:KEYRING_EXE apps on }^[[0m
+[Collectors stay refused by default, for the stated reason, and no consent is recorded] 2026-12-08T07:04:07.9515489Z ^[[36;1mAssert-Result $r 'keyring apps on (default)' -1 'not available on Windows in this release'^[[0m
+[Collectors stay refused by default, for the stated reason, and no consent is recorded] 2026-12-08T07:04:07.9517168Z ^[[36;1mAssert-That (-not (Test-Path (Join-Path $env:KEYRING_HOME 'apps.json'))) 'a consent file was written'^[[0m
+[Collectors stay refused by default, for the stated reason, and no consent is recorded] 2026-12-08T07:04:07.9633254Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[Collectors stay refused by default, for the stated reason, and no consent is recorded] 2026-12-08T07:04:07.9633620Z env:
+[Collectors stay refused by default, for the stated reason, and no consent is recorded] 2026-12-08T07:04:07.9633806Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[Collectors stay refused by default, for the stated reason, and no consent is recorded] 2026-12-08T07:04:07.9634061Z   KR_PREV_COLLECTORS: __unset__
+[Collectors stay refused by default, for the stated reason, and no consent is recorded] 2026-12-08T07:04:07.9634445Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[Collectors stay refused by default, for the stated reason, and no consent is recorded] 2026-12-08T07:04:07.9635050Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[Collectors stay refused by default, for the stated reason, and no consent is recorded] 2026-12-08T07:04:07.9635457Z   MAVEN_ARGS: -ntp
+[Collectors stay refused by default, for the stated reason, and no consent is recorded] 2026-12-08T07:04:07.9635958Z   KEYRING_EXE: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring\keyring.exe
+[Collectors stay refused by default, for the stated reason, and no consent is recorded] 2026-12-08T07:04:07.9636751Z   KR_PKG_DIR: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring
+[Collectors stay refused by default, for the stated reason, and no consent is recorded] 2026-12-08T07:04:07.9637251Z   KR_PATH_TOUCHED: 1
+[Collectors stay refused by default, for the stated reason, and no consent is recorded] 2026-12-08T07:04:07.9637449Z   KR_AGENT_STARTED: 0
+[Collectors stay refused by default, for the stated reason, and no consent is recorded] 2026-12-08T07:04:07.9637635Z ##[endgroup]
+[Collectors stay refused by default, for the stated reason, and no consent is recorded] 2026-12-08T07:04:08.8268951Z --- keyring apps on (default) (exit 2)
+[Collectors stay refused by default, for the stated reason, and no consent is recorded] 2026-12-08T07:04:08.8285584Z error: apps not available on Windows in this release: foreground-application monitoring is not offered yet, so it cannot be turned on and records nothing (an unverified test build exists: set KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS=1 for the agent to try it). Nothing was turned on and no consent was recorded.
+[Collectors stay refused by default, for the stated reason, and no consent is recorded] 2026-12-08T07:04:08.8287882Z 
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:08.9634580Z ##[group]Run . scripts/windows/ci-helpers.ps1
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:08.9635044Z ^[[36;1m. scripts/windows/ci-helpers.ps1^[[0m
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:08.9635505Z ^[[36;1m"KR_COLLECTORS_TOUCHED=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8^[[0m
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:08.9636147Z ^[[36;1mAssert-Success (Invoke-Capture { make windows-collectors-on }) 'make windows-collectors-on'^[[0m
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:08.9637253Z ^[[36;1mAssert-That ([Environment]::GetEnvironmentVariable('KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS', 'User') -eq '1') 'the user-level switch was not set'^[[0m
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:08.9637958Z ^[[36;1m$env:KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS = '1'^[[0m
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:08.9638344Z ^[[36;1m$r = Invoke-Capture { 'no' | & $env:KEYRING_EXE apps on }^[[0m
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:08.9638669Z ^[[36;1mWrite-Host $r.Output^[[0m
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:08.9639137Z ^[[36;1mAssert-That ($r.Output -notmatch 'not available on Windows') 'the refusal was not lifted by the switch'^[[0m
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:08.9639776Z ^[[36;1mAssert-That ($r.Output -match 'not enabled') 'declining the consent did not say so'^[[0m
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:08.9640445Z ^[[36;1mAssert-That (-not (Test-Path (Join-Path $env:KEYRING_HOME 'apps.json'))) 'declining recorded a consent'^[[0m
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:08.9641248Z ^[[36;1mRemove-Item Env:KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS^[[0m
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:08.9641799Z ^[[36;1mAssert-Success (Invoke-Capture { make windows-collectors-off }) 'make windows-collectors-off'^[[0m
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:08.9642735Z ^[[36;1mAssert-That ([string]::IsNullOrEmpty([Environment]::GetEnvironmentVariable('KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS', 'User'))) 'the user-level switch was not cleared'^[[0m
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:08.9716477Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:08.9716828Z env:
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:08.9717017Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:08.9717273Z   KR_PREV_COLLECTORS: __unset__
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:08.9717662Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:08.9718256Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:08.9718677Z   MAVEN_ARGS: -ntp
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:08.9720933Z   KEYRING_EXE: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring\keyring.exe
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:08.9722428Z   KR_PKG_DIR: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:08.9723675Z   KR_PATH_TOUCHED: 1
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:08.9724000Z   KR_AGENT_STARTED: 0
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:08.9724298Z ##[endgroup]
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:10.0209224Z --- make windows-collectors-on (exit 0)
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:10.0224458Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 collectors-on
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:10.0226063Z experimental Windows collectors allowed for your user. Restart the agent (make stop, make start). Each still needs its own consent. Unverified.
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:10.0227094Z 
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:10.5217683Z Application usage records, ONLY while a work session is RUNNING, which application was in the
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:10.5219438Z foreground, per minute, in seconds. It is not active before you enable it, during breaks, or after
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:10.5220653Z clock-out, and nothing is back-filled.
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:10.5221331Z 
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:10.5222329Z Collected: a normalized application id (for example "firefox") read from Windows foreground process name,
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:10.5225778Z but ONLY for applications you listed in activity.approved-apps (chrome, cmd, code, devenv, excel, explorer, firefox, idea64, ms-teams, msedge, notepad, outlook, powerpnt, powershell, pycharm64, slack, spotify, steam, teams, windowsterminal, winword, zoom); every other application is recorded as OTHER before anything is stored or sent.
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:10.5228884Z NOT collected: window titles, file names, document names, command-line arguments, paths, web
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:10.5230172Z addresses, page or screen contents, keystrokes, clipboard, passwords.
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:10.5259067Z 
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:10.5263444Z If the foreground application cannot be read, that time is reported as unknown. Results stay
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:10.5270792Z encrypted on this computer and upload after clock-out. They are device-reported and editable by
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:10.5272559Z you; they are not tamper-proof. Nothing here is used to rate you unless a workspace policy is later
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:10.5273820Z applied on this computer and you are shown the result. You can turn this off at any time.
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:10.5274612Z 
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:10.5275173Z error: no terminal to confirm in; read the text above and run: keyring apps on --yes
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:10.5275952Z 
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:10.6360808Z ^[[31;1mException: ^[[0mD:\a\employee_monitering\employee_monitering\scripts\windows\ci-helpers.ps1:14^[[0m
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:10.6362055Z ^[[31;1m^[[0m^[[36;1mLine |^[[0m
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:10.6362892Z ^[[31;1m^[[0m^[[36;1m^[[36;1m  14 | ^[[0m   if (-not $Condition) { ^[[36;1mthrow "ASSERTION FAILED: $Message"^[[0m }^[[0m
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:10.6364091Z ^[[31;1m^[[0m^[[36;1m^[[36;1m^[[0m^[[36;1m^[[0m^[[36;1m     | ^[[31;1m                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^[[0m
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:10.6365320Z ^[[31;1m^[[0m^[[36;1m^[[36;1m^[[0m^[[36;1m^[[0m^[[36;1m^[[31;1m^[[31;1m^[[36;1m     | ^[[31;1mASSERTION FAILED: declining the consent did not say so^[[0m
+[The experimental switch lifts the refusal, still needs consent, and is restored afterwards] 2026-12-08T07:04:10.6935451Z ##[error]Process completed with exit code 1.
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:10.7098663Z ##[group]Run . scripts/windows/ci-helpers.ps1
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:10.7099105Z ^[[36;1m. scripts/windows/ci-helpers.ps1^[[0m
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:10.7099555Z ^[[36;1m"KR_BROWSER_TOUCHED=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8^[[0m
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:10.7100093Z ^[[36;1mAssert-Success (Invoke-Capture { make browser }) 'make browser'^[[0m
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:10.7101084Z ^[[36;1m$keys = 'HKCU:\Software\Mozilla\NativeMessagingHosts\com.keyring.domain', 'HKCU:\Software\Google\Chrome\NativeMessagingHosts\com.keyring.domain', 'HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\com.keyring.domain'^[[0m
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:10.7102027Z ^[[36;1m$found = @($keys | Where-Object { Test-Path $_ })^[[0m
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:10.7102375Z ^[[36;1mWrite-Host "registered: $($found -join ', ')"^[[0m
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:10.7102975Z ^[[36;1mAssert-That ($found.Count -gt 0) 'no native-host key was registered (are Firefox, Chrome or Edge installed on the runner?)'^[[0m
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:10.7103943Z ^[[36;1mforeach ($b in 'firefox', 'google-chrome', 'edge') { Assert-Success (Invoke-Capture { & $env:KEYRING_EXE browser uninstall --browser $b }) "browser uninstall $b" }^[[0m
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:10.7104928Z ^[[36;1mAssert-That (@($keys | Where-Object { Test-Path $_ }).Count -eq 0) 'a native-host key is still registered after uninstall'^[[0m
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:10.7178548Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:10.7178894Z env:
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:10.7179075Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:10.7179334Z   KR_PREV_COLLECTORS: __unset__
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:10.7179708Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:10.7180284Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:10.7180724Z   MAVEN_ARGS: -ntp
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:10.7181231Z   KEYRING_EXE: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring\keyring.exe
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:10.7182028Z   KR_PKG_DIR: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:10.7182514Z   KR_PATH_TOUCHED: 1
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:10.7182703Z   KR_AGENT_STARTED: 0
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:10.7182894Z   KR_COLLECTORS_TOUCHED: 1
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:10.7183100Z ##[endgroup]
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:12.3397678Z --- make browser (exit 0)
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:12.3398434Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 browser
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:12.3399855Z registered D:\a\_temp\keyring-ci\native-host\edge-com.keyring.domain.json for chrome-extension://ogjghiepggcibppmpjfoimgkfcflbepp/
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:12.3401190Z It does nothing until you also run: keyring domains on (and keyring apps on).
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:12.3402382Z   Edge: edge://extensions -> Developer mode -> Load unpacked -> D:\a\employee_monitering\employee_monitering\extension\chromium
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:12.3404115Z Then: keyring apps on, keyring domains on (each shows its own consent). Private windows are never reported.
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:12.3404856Z 
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:12.3405270Z registered: HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\com.keyring.domain
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:13.3936977Z --- browser uninstall firefox (exit 0)
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:13.3938561Z nothing to remove at D:\a\_temp\keyring-ci\native-host\firefox-com.keyring.domain.json
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:13.3939639Z Remove the extension itself in chrome://extensions. Disable collection with: keyring domains off
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:13.3940343Z 
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:13.3940614Z --- browser uninstall google-chrome (exit 0)
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:13.3941454Z nothing to remove at D:\a\_temp\keyring-ci\native-host\google-chrome-com.keyring.domain.json
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:13.3942537Z Remove the extension itself in chrome://extensions. Disable collection with: keyring domains off
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:13.3943347Z 
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:13.3943655Z --- browser uninstall edge (exit 0)
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:13.3944497Z removed D:\a\_temp\keyring-ci\native-host\edge-com.keyring.domain.json
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:13.3951290Z Remove the extension itself in chrome://extensions. Disable collection with: keyring domains off
+[make browser registers the per-user native host, uninstall removes it] 2026-12-08T07:04:13.3952018Z 
+[Local data status] 2026-12-08T07:04:13.4258621Z ##[group]Run . scripts/windows/ci-helpers.ps1
+[Local data status] 2026-12-08T07:04:13.4259274Z ^[[36;1m. scripts/windows/ci-helpers.ps1^[[0m
+[Local data status] 2026-12-08T07:04:13.4259852Z ^[[36;1mAssert-Success (Invoke-Capture { & $env:KEYRING_EXE data status }) 'keyring data status'^[[0m
+[Local data status] 2026-12-08T07:04:13.4339511Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[Local data status] 2026-12-08T07:04:13.4339955Z env:
+[Local data status] 2026-12-08T07:04:13.4340273Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[Local data status] 2026-12-08T07:04:13.4340626Z   KR_PREV_COLLECTORS: __unset__
+[Local data status] 2026-12-08T07:04:13.4341101Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[Local data status] 2026-12-08T07:04:13.4341815Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[Local data status] 2026-12-08T07:04:13.4342365Z   MAVEN_ARGS: -ntp
+[Local data status] 2026-12-08T07:04:13.4342990Z   KEYRING_EXE: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring\keyring.exe
+[Local data status] 2026-12-08T07:04:13.4343908Z   KR_PKG_DIR: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring
+[Local data status] 2026-12-08T07:04:13.4344628Z   KR_PATH_TOUCHED: 1
+[Local data status] 2026-12-08T07:04:13.4344911Z   KR_AGENT_STARTED: 0
+[Local data status] 2026-12-08T07:04:13.4345195Z   KR_COLLECTORS_TOUCHED: 1
+[Local data status] 2026-12-08T07:04:13.4345503Z   KR_BROWSER_TOUCHED: 1
+[Local data status] 2026-12-08T07:04:13.4345785Z ##[endgroup]
+[Local data status] 2026-12-08T07:04:14.2365816Z --- keyring data status (exit 0)
+[Local data status] 2026-12-08T07:04:14.2380610Z local data folder: D:\a\_temp\keyring-ci
+[Local data status] 2026-12-08T07:04:14.2381363Z KeyRing items found: 10
+[Local data status] 2026-12-08T07:04:14.2381968Z records waiting to upload: none found
+[Local data status] 2026-12-08T07:04:14.2382876Z Uninstalling keeps this data. Delete it only with: keyring data delete
+[Local data status] 2026-12-08T07:04:14.2383527Z 
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3349236Z ##[group]Run if ($env:KR_AGENT_STARTED -eq '1' -and $env:KEYRING_EXE -and (Test-Path $env:KEYRING_EXE)) { & $env:KEYRING_EXE agent stop; $global:LASTEXITCODE = 0 }
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3351146Z ^[[36;1mif ($env:KR_AGENT_STARTED -eq '1' -and $env:KEYRING_EXE -and (Test-Path $env:KEYRING_EXE)) { & $env:KEYRING_EXE agent stop; $global:LASTEXITCODE = 0 }^[[0m
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3352297Z ^[[36;1mif ($env:KR_COLLECTORS_TOUCHED -eq '1') {^[[0m
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3353085Z ^[[36;1m  $v = if ($env:KR_PREV_COLLECTORS -eq '__unset__') { $null } else { $env:KR_PREV_COLLECTORS }^[[0m
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3354204Z ^[[36;1m  [Environment]::SetEnvironmentVariable('KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS', $v, 'User')^[[0m
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3355002Z ^[[36;1m}^[[0m
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3355608Z ^[[36;1mif ($env:KR_BROWSER_TOUCHED -eq '1' -and $env:KEYRING_EXE -and (Test-Path $env:KEYRING_EXE)) {^[[0m
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3357087Z ^[[36;1m  foreach ($b in 'firefox', 'google-chrome', 'edge') { & $env:KEYRING_EXE browser uninstall --browser $b | Out-Null }^[[0m
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3358018Z ^[[36;1m  $global:LASTEXITCODE = 0^[[0m
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3358405Z ^[[36;1m}^[[0m
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3359372Z ^[[36;1mif ($env:KR_PATH_TOUCHED -eq '1') {^[[0m
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3362732Z ^[[36;1m  $saved = Get-Content "$env:RUNNER_TEMP\user-path.saved" -Raw^[[0m
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3363778Z ^[[36;1m  Set-ItemProperty -Path 'HKCU:\Environment' -Name 'Path' -Value $saved.TrimEnd() -Type ExpandString^[[0m
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3364607Z ^[[36;1m}^[[0m
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3364880Z ^[[36;1mexit 0^[[0m
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3465877Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3466456Z env:
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3466753Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3467180Z   KR_PREV_COLLECTORS: __unset__
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3467873Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3468932Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3469681Z   MAVEN_ARGS: -ntp
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3470551Z   KEYRING_EXE: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring\keyring.exe
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3471996Z   KR_PKG_DIR: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3472876Z   KR_PATH_TOUCHED: 1
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3473191Z   KR_AGENT_STARTED: 0
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3473515Z   KR_COLLECTORS_TOUCHED: 1
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3473864Z   KR_BROWSER_TOUCHED: 1
+[Cleanup (always; only state this job changed)] 2026-12-08T07:04:14.3474175Z ##[endgroup]
+[Post Run actions/setup-java@v5] 2026-12-08T07:04:15.9570978Z Post job cleanup.
+[Post Run actions/checkout@v5] 2026-12-08T07:04:16.1859776Z Post job cleanup.
+[Post Run actions/checkout@v5] 2026-12-08T07:04:16.4387322Z [command]"C:\Program Files\Git\bin\git.exe" version
+[Post Run actions/checkout@v5] 2026-12-08T07:04:16.4781697Z git version 2.56.1.windows.1
+[Post Run actions/checkout@v5] 2026-12-08T07:04:16.4873084Z Temporarily overriding HOME='D:\a\_temp\550a8580-2eeb-4268-b652-332b36c6d8c4' before making global git config changes
+[Post Run actions/checkout@v5] 2026-12-08T07:04:16.4874456Z Adding repository directory to the temporary git global config as a safe directory
+[Post Run actions/checkout@v5] 2026-12-08T07:04:16.4885197Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\employee_monitering\employee_monitering
+[Post Run actions/checkout@v5] 2026-12-08T07:04:16.5481492Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+[Post Run actions/checkout@v5] 2026-12-08T07:04:16.5860186Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+[Post Run actions/checkout@v5] 2026-12-08T07:04:17.2149458Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+[Post Run actions/checkout@v5] 2026-12-08T07:04:17.2510425Z http.https://github.com/.extraheader
+[Post Run actions/checkout@v5] 2026-12-08T07:04:17.2561628Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all http.https://github.com/.extraheader
+[Post Run actions/checkout@v5] 2026-12-08T07:04:17.2961789Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+[Post Run actions/checkout@v5] 2026-12-08T07:04:17.9181795Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+[Post Run actions/checkout@v5] 2026-12-08T07:04:17.9612537Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+[Complete job] 2026-12-08T07:04:18.6151274Z Cleaning up orphan processes

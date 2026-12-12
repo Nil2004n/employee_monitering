@@ -1,0 +1,1319 @@
+[UNKNOWN STEP] 2026-12-12T07:30:27.3080981Z Current runner version: '2.338.2'
+[UNKNOWN STEP] 2026-12-12T07:30:27.3117803Z ##[group]Runner Image Provisioner
+[UNKNOWN STEP] 2026-12-12T07:30:27.3118309Z Hosted Compute Agent
+[UNKNOWN STEP] 2026-12-12T07:30:27.3118613Z Version: 20261207.648
+[UNKNOWN STEP] 2026-12-12T07:30:27.3118943Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+[UNKNOWN STEP] 2026-12-12T07:30:27.3119319Z Build Date: 2026-12-07T12:11:09Z
+[UNKNOWN STEP] 2026-12-12T07:30:27.3119675Z Worker ID: {b747221d-f5a9-498e-9d4f-af8f5385d695}
+[UNKNOWN STEP] 2026-12-12T07:30:27.3120034Z Region: centralus
+[UNKNOWN STEP] 2026-12-12T07:30:27.3120307Z Cloud: Azure
+[UNKNOWN STEP] 2026-12-12T07:30:27.3120597Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:30:27.3121328Z ##[group]Operating System
+[UNKNOWN STEP] 2026-12-12T07:30:27.3121653Z Microsoft Windows Server 2022
+[UNKNOWN STEP] 2026-12-12T07:30:27.3121986Z 10.0.20348
+[UNKNOWN STEP] 2026-12-12T07:30:27.3122245Z Datacenter
+[UNKNOWN STEP] 2026-12-12T07:30:27.3122524Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:30:27.3122802Z ##[group]Runner Image
+[UNKNOWN STEP] 2026-12-12T07:30:27.3123093Z Image: windows-2022
+[UNKNOWN STEP] 2026-12-12T07:30:27.3123389Z Version: 20261207.389.1
+[UNKNOWN STEP] 2026-12-12T07:30:27.3124290Z Included Software: https://github.com/actions/runner-images/blob/win22/20261207.389/images/windows/Windows2022-Readme.md
+[UNKNOWN STEP] 2026-12-12T07:30:27.3125065Z Image Release: https://github.com/actions/runner-images/releases/tag/win22%2F20261207.389
+[UNKNOWN STEP] 2026-12-12T07:30:27.3125542Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:30:27.3126179Z ##[group]GITHUB_TOKEN Permissions
+[UNKNOWN STEP] 2026-12-12T07:30:27.3127317Z Contents: read
+[UNKNOWN STEP] 2026-12-12T07:30:27.3127616Z Metadata: read
+[UNKNOWN STEP] 2026-12-12T07:30:27.3127910Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:30:27.3129206Z Secret source: Actions
+[UNKNOWN STEP] 2026-12-12T07:30:27.3129670Z Cache mode: write
+[UNKNOWN STEP] 2026-12-12T07:30:27.3130085Z Prepare workflow directory
+[UNKNOWN STEP] 2026-12-12T07:30:27.3381250Z Prepare all required actions
+[UNKNOWN STEP] 2026-12-12T07:30:27.3418846Z Getting action download info
+[UNKNOWN STEP] 2026-12-12T07:30:27.6908152Z Download action repository 'actions/checkout@v5' (SHA:fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09)
+[UNKNOWN STEP] 2026-12-12T07:30:27.7631449Z Download action repository 'actions/setup-java@v5' (SHA:b6effb05e454b25005698d916606bdc6ffcbf961)
+[UNKNOWN STEP] 2026-12-12T07:30:28.3462652Z Complete job name: Windows x64 (windows-2022, Server 2022 - closest hosted stand-in for Windows 10; not Windows 10) build, PowerShell flow and checks (informational)
+[UNKNOWN STEP] 2026-12-12T07:30:28.4558876Z ##[group]Run "KEYRING_HOME=$env:RUNNER_TEMP\keyring-ci" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+[UNKNOWN STEP] 2026-12-12T07:30:28.4559945Z ^[[36;1m"KEYRING_HOME=$env:RUNNER_TEMP\keyring-ci" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8^[[0m
+[UNKNOWN STEP] 2026-12-12T07:30:28.4560757Z ^[[36;1m$prev = [Environment]::GetEnvironmentVariable('KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS', 'User')^[[0m
+[UNKNOWN STEP] 2026-12-12T07:30:28.4561593Z ^[[36;1m"KR_PREV_COLLECTORS=$(if ($null -eq $prev) { '__unset__' } else { $prev })" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8^[[0m
+[UNKNOWN STEP] 2026-12-12T07:30:28.4562422Z ^[[36;1m$pathNow = (Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames')^[[0m
+[UNKNOWN STEP] 2026-12-12T07:30:28.4563126Z ^[[36;1mSet-Content -Path "$env:RUNNER_TEMP\user-path.saved" -Value $pathNow -Encoding utf8^[[0m
+[UNKNOWN STEP] 2026-12-12T07:30:28.4822977Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[UNKNOWN STEP] 2026-12-12T07:30:28.4823715Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:30:28.8129481Z ##[group]Run $os = Get-CimInstance Win32_OperatingSystem
+[UNKNOWN STEP] 2026-12-12T07:30:28.8130601Z ^[[36;1m$os = Get-CimInstance Win32_OperatingSystem^[[0m
+[UNKNOWN STEP] 2026-12-12T07:30:28.8131588Z ^[[36;1mWrite-Host "runner image: windows-2022"^[[0m
+[UNKNOWN STEP] 2026-12-12T07:30:28.8132504Z ^[[36;1mWrite-Host "caption: $($os.Caption)"^[[0m
+[UNKNOWN STEP] 2026-12-12T07:30:28.8133822Z ^[[36;1mWrite-Host "version: $($os.Version)  build: $($os.BuildNumber)  architecture: $($os.OSArchitecture)"^[[0m
+[UNKNOWN STEP] 2026-12-12T07:30:28.8136052Z ^[[36;1mWrite-Host "Windows PowerShell: $((powershell -NoProfile -Command '$PSVersionTable.PSVersion.ToString()'))   PowerShell 7: $($PSVersionTable.PSVersion)"^[[0m
+[UNKNOWN STEP] 2026-12-12T07:30:28.8138205Z ^[[36;1mif ($os.OSArchitecture -notmatch '64') { throw "not a 64-bit Windows: $($os.OSArchitecture)" }^[[0m
+[UNKNOWN STEP] 2026-12-12T07:30:28.8163551Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[UNKNOWN STEP] 2026-12-12T07:30:28.8165621Z env:
+[UNKNOWN STEP] 2026-12-12T07:30:28.8166251Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[UNKNOWN STEP] 2026-12-12T07:30:28.8167032Z   KR_PREV_COLLECTORS: __unset__
+[UNKNOWN STEP] 2026-12-12T07:30:28.8167700Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:30:29.0489896Z runner image: windows-2022
+[UNKNOWN STEP] 2026-12-12T07:30:29.0568479Z caption: Microsoft Windows Server 2022 Datacenter
+[UNKNOWN STEP] 2026-12-12T07:30:29.0569512Z version: 10.0.20348  build: 20348  architecture: 64-bit
+[UNKNOWN STEP] 2026-12-12T07:30:31.8478942Z Windows PowerShell: 5.1.20348.5773   PowerShell 7: 7.6.10
+[UNKNOWN STEP] 2026-12-12T07:30:31.9092721Z ##[group]Run actions/checkout@v5
+[UNKNOWN STEP] 2026-12-12T07:30:31.9093013Z with:
+[UNKNOWN STEP] 2026-12-12T07:30:31.9093198Z   repository: Nil2004n/employee_monitering
+[UNKNOWN STEP] 2026-12-12T07:30:31.9094794Z   token: ***
+[UNKNOWN STEP] 2026-12-12T07:30:31.9094964Z   ssh-strict: true
+[UNKNOWN STEP] 2026-12-12T07:30:31.9095154Z   ssh-user: git
+[UNKNOWN STEP] 2026-12-12T07:30:31.9095322Z   persist-credentials: true
+[UNKNOWN STEP] 2026-12-12T07:30:31.9095497Z   clean: true
+[UNKNOWN STEP] 2026-12-12T07:30:31.9095666Z   sparse-checkout-cone-mode: true
+[UNKNOWN STEP] 2026-12-12T07:30:31.9095856Z   fetch-depth: 1
+[UNKNOWN STEP] 2026-12-12T07:30:31.9096047Z   fetch-tags: false
+[UNKNOWN STEP] 2026-12-12T07:30:31.9096208Z   show-progress: true
+[UNKNOWN STEP] 2026-12-12T07:30:31.9096370Z   lfs: false
+[UNKNOWN STEP] 2026-12-12T07:30:31.9096521Z   submodules: false
+[UNKNOWN STEP] 2026-12-12T07:30:31.9096719Z   set-safe-directory: true
+[UNKNOWN STEP] 2026-12-12T07:30:31.9096913Z   allow-unsafe-pr-checkout: false
+[UNKNOWN STEP] 2026-12-12T07:30:31.9097102Z env:
+[UNKNOWN STEP] 2026-12-12T07:30:31.9097267Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[UNKNOWN STEP] 2026-12-12T07:30:31.9097473Z   KR_PREV_COLLECTORS: __unset__
+[UNKNOWN STEP] 2026-12-12T07:30:31.9097690Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:30:32.0121239Z Syncing repository: Nil2004n/employee_monitering
+[UNKNOWN STEP] 2026-12-12T07:30:32.0122617Z ##[group]Getting Git version info
+[UNKNOWN STEP] 2026-12-12T07:30:32.0123052Z Working directory is 'D:\a\employee_monitering\employee_monitering'
+[UNKNOWN STEP] 2026-12-12T07:30:32.0713613Z [command]"C:\Program Files\Git\bin\git.exe" version
+[UNKNOWN STEP] 2026-12-12T07:30:32.3880431Z git version 2.56.1.windows.2
+[UNKNOWN STEP] 2026-12-12T07:30:32.3908658Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:30:32.3924875Z Temporarily overriding HOME='D:\a\_temp\ce0aef5d-e54e-4107-92db-aa30ee8e8bac' before making global git config changes
+[UNKNOWN STEP] 2026-12-12T07:30:32.3925657Z Adding repository directory to the temporary git global config as a safe directory
+[UNKNOWN STEP] 2026-12-12T07:30:32.3933690Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\employee_monitering\employee_monitering
+[UNKNOWN STEP] 2026-12-12T07:30:32.4433760Z Deleting the contents of 'D:\a\employee_monitering\employee_monitering'
+[UNKNOWN STEP] 2026-12-12T07:30:32.4437694Z ##[group]Initializing the repository
+[UNKNOWN STEP] 2026-12-12T07:30:32.4444315Z [command]"C:\Program Files\Git\bin\git.exe" init D:\a\employee_monitering\employee_monitering
+[UNKNOWN STEP] 2026-12-12T07:30:32.5071327Z Initialized empty Git repository in D:/a/employee_monitering/employee_monitering/.git/
+[UNKNOWN STEP] 2026-12-12T07:30:32.5107250Z [command]"C:\Program Files\Git\bin\git.exe" remote add origin https://github.com/Nil2004n/employee_monitering
+[UNKNOWN STEP] 2026-12-12T07:30:32.5641140Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:30:32.5641614Z ##[group]Disabling automatic garbage collection
+[UNKNOWN STEP] 2026-12-12T07:30:32.5649442Z [command]"C:\Program Files\Git\bin\git.exe" config --local gc.auto 0
+[UNKNOWN STEP] 2026-12-12T07:30:32.5879808Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:30:32.5880123Z ##[group]Setting up auth
+[UNKNOWN STEP] 2026-12-12T07:30:32.5889336Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+[UNKNOWN STEP] 2026-12-12T07:30:32.6121005Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+[UNKNOWN STEP] 2026-12-12T07:30:33.7862717Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+[UNKNOWN STEP] 2026-12-12T07:30:33.8074566Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+[UNKNOWN STEP] 2026-12-12T07:30:34.1594099Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+[UNKNOWN STEP] 2026-12-12T07:30:34.1789059Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+[UNKNOWN STEP] 2026-12-12T07:30:34.5363217Z [command]"C:\Program Files\Git\bin\git.exe" config --local http.https://github.com/.extraheader "AUTHORIZATION: basic ***"
+[UNKNOWN STEP] 2026-12-12T07:30:34.5589539Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:30:34.5591578Z ##[group]Fetching the repository
+[UNKNOWN STEP] 2026-12-12T07:30:34.5599210Z [command]"C:\Program Files\Git\bin\git.exe" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +16b34f6f61ca3acdb09a7b0dfa55bb41543f34aa:refs/remotes/origin/main
+[UNKNOWN STEP] 2026-12-12T07:30:35.7065793Z From https://github.com/Nil2004n/employee_monitering
+[UNKNOWN STEP] 2026-12-12T07:30:35.7066257Z  * [new ref]         16b34f6f61ca3acdb09a7b0dfa55bb41543f34aa -> origin/main
+[UNKNOWN STEP] 2026-12-12T07:30:35.7088904Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:30:35.7089235Z ##[group]Determining the checkout info
+[UNKNOWN STEP] 2026-12-12T07:30:35.7090956Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:30:35.7099806Z [command]"C:\Program Files\Git\bin\git.exe" sparse-checkout disable
+[UNKNOWN STEP] 2026-12-12T07:30:35.7404840Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all extensions.worktreeConfig
+[UNKNOWN STEP] 2026-12-12T07:30:35.7609852Z ##[group]Checking out the ref
+[UNKNOWN STEP] 2026-12-12T07:30:35.7617233Z [command]"C:\Program Files\Git\bin\git.exe" checkout --progress --force -B main refs/remotes/origin/main
+[UNKNOWN STEP] 2026-12-12T07:30:35.8608389Z Switched to a new branch 'main'
+[UNKNOWN STEP] 2026-12-12T07:30:35.8661520Z branch 'main' set up to track 'origin/main'.
+[UNKNOWN STEP] 2026-12-12T07:30:35.8690683Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:30:35.8997301Z [command]"C:\Program Files\Git\bin\git.exe" log -1 --format=%H
+[UNKNOWN STEP] 2026-12-12T07:30:35.9175858Z 16b34f6f61ca3acdb09a7b0dfa55bb41543f34aa
+[UNKNOWN STEP] 2026-12-12T07:30:35.9440043Z ##[group]Run actions/setup-java@v5
+[UNKNOWN STEP] 2026-12-12T07:30:35.9440265Z with:
+[UNKNOWN STEP] 2026-12-12T07:30:35.9440372Z   distribution: temurin
+[UNKNOWN STEP] 2026-12-12T07:30:35.9440501Z   java-version: 21
+[UNKNOWN STEP] 2026-12-12T07:30:35.9440598Z   cache: maven
+[UNKNOWN STEP] 2026-12-12T07:30:35.9440709Z   java-package: jdk
+[UNKNOWN STEP] 2026-12-12T07:30:35.9440812Z   check-latest: false
+[UNKNOWN STEP] 2026-12-12T07:30:35.9440913Z   set-default: true
+[UNKNOWN STEP] 2026-12-12T07:30:35.9441017Z   verify-signature: false
+[UNKNOWN STEP] 2026-12-12T07:30:35.9441130Z   server-id: github
+[UNKNOWN STEP] 2026-12-12T07:30:35.9441234Z   server-username: GITHUB_ACTOR
+[UNKNOWN STEP] 2026-12-12T07:30:35.9441364Z   server-password: GITHUB_TOKEN
+[UNKNOWN STEP] 2026-12-12T07:30:35.9441492Z   overwrite-settings: true
+[UNKNOWN STEP] 2026-12-12T07:30:35.9441611Z   job-status: success
+[UNKNOWN STEP] 2026-12-12T07:30:35.9442861Z   token: ***
+[UNKNOWN STEP] 2026-12-12T07:30:35.9442973Z   show-download-progress: false
+[UNKNOWN STEP] 2026-12-12T07:30:35.9443090Z env:
+[UNKNOWN STEP] 2026-12-12T07:30:35.9443195Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[UNKNOWN STEP] 2026-12-12T07:30:35.9443338Z   KR_PREV_COLLECTORS: __unset__
+[UNKNOWN STEP] 2026-12-12T07:30:35.9443478Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:30:36.0544623Z ##[group]Installed distributions
+[UNKNOWN STEP] 2026-12-12T07:30:36.0941818Z Resolved Java 21.0.13+100000002.0 from tool-cache
+[UNKNOWN STEP] 2026-12-12T07:30:36.0942197Z Setting Java 21.0.13+100000002.0 as the default
+[UNKNOWN STEP] 2026-12-12T07:30:36.0954861Z Creating toolchains.xml for JDK version 21 from temurin
+[UNKNOWN STEP] 2026-12-12T07:30:36.1006189Z Writing to C:\Users\runneradmin\.m2\toolchains.xml
+[UNKNOWN STEP] 2026-12-12T07:30:36.1008769Z 
+[UNKNOWN STEP] 2026-12-12T07:30:36.1008873Z Java configuration:
+[UNKNOWN STEP] 2026-12-12T07:30:36.1009044Z   Distribution: temurin
+[UNKNOWN STEP] 2026-12-12T07:30:36.1009215Z   Version: 21.0.13+100000002.0
+[UNKNOWN STEP] 2026-12-12T07:30:36.1009532Z   Path: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:30:36.1009836Z 
+[UNKNOWN STEP] 2026-12-12T07:30:36.1010081Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:30:36.1037046Z Creating settings.xml with server-id: github
+[UNKNOWN STEP] 2026-12-12T07:30:36.1037397Z Writing to C:\Users\runneradmin\.m2\settings.xml
+[UNKNOWN STEP] 2026-12-12T07:30:36.1038047Z Configured MAVEN_ARGS to include -ntp to suppress Maven transfer progress logs. Set 'show-download-progress: true' to keep the download progress output.
+[UNKNOWN STEP] 2026-12-12T07:30:36.4175899Z Cache hit for: setup-java-Windows-x64-maven-63d1109e310e82175212ea31440fdc73738f6aa87adbfb7d2984df42f5ae542a
+[UNKNOWN STEP] 2026-12-12T07:30:37.2984636Z Received 38862198 of 38862198 (100.0%), 50.6 MBs/sec
+[UNKNOWN STEP] 2026-12-12T07:30:37.2986662Z Cache Size: ~37 MB (38862198 B)
+[UNKNOWN STEP] 2026-12-12T07:30:37.3010297Z [command]"C:\Program Files\Git\usr\bin\tar.exe" -xf D:/a/_temp/15f417f9-4d26-486c-b10b-fb40b4ba1956/cache.tzst -P -C D:/a/employee_monitering/employee_monitering --force-local --use-compress-program "zstd -d"
+[UNKNOWN STEP] 2026-12-12T07:30:39.0475875Z Cache restored successfully
+[UNKNOWN STEP] 2026-12-12T07:30:39.0502168Z Cache restored from key: setup-java-Windows-x64-maven-63d1109e310e82175212ea31440fdc73738f6aa87adbfb7d2984df42f5ae542a
+[UNKNOWN STEP] 2026-12-12T07:30:39.1168869Z ##[group]Run foreach ($f in 'scripts/windows/keyring.ps1', 'scripts/windows/common.ps1', 'scripts/windows/test-common.ps1', 'scripts/windows/ci-helpers.ps1', 'scripts/package-windows.ps1') {
+[UNKNOWN STEP] 2026-12-12T07:30:39.1169616Z ^[[36;1mforeach ($f in 'scripts/windows/keyring.ps1', 'scripts/windows/common.ps1', 'scripts/windows/test-common.ps1', 'scripts/windows/ci-helpers.ps1', 'scripts/package-windows.ps1') {^[[0m
+[UNKNOWN STEP] 2026-12-12T07:30:39.1170015Z ^[[36;1m  $errs = $null^[[0m
+[UNKNOWN STEP] 2026-12-12T07:30:39.1170282Z ^[[36;1m  [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f), [ref]$null, [ref]$errs)^[[0m
+[UNKNOWN STEP] 2026-12-12T07:30:39.1170641Z ^[[36;1m  if ($errs) { $errs | ForEach-Object { Write-Error "${f}: $($_.Message)" }; exit 1 }^[[0m
+[UNKNOWN STEP] 2026-12-12T07:30:39.1170848Z ^[[36;1m}^[[0m
+[UNKNOWN STEP] 2026-12-12T07:30:39.1491473Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[UNKNOWN STEP] 2026-12-12T07:30:39.1491667Z env:
+[UNKNOWN STEP] 2026-12-12T07:30:39.1491780Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[UNKNOWN STEP] 2026-12-12T07:30:39.1511535Z   KR_PREV_COLLECTORS: __unset__
+[UNKNOWN STEP] 2026-12-12T07:30:39.1511788Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:30:39.1512097Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:30:39.1512337Z   MAVEN_ARGS: -ntp
+[UNKNOWN STEP] 2026-12-12T07:30:39.1512465Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:30:39.4102357Z ##[group]Run pwsh -NoProfile -File scripts/windows/test-common.ps1
+[UNKNOWN STEP] 2026-12-12T07:30:39.4102677Z ^[[36;1mpwsh -NoProfile -File scripts/windows/test-common.ps1^[[0m
+[UNKNOWN STEP] 2026-12-12T07:30:39.4102977Z ^[[36;1mif ($LASTEXITCODE -ne 0) { throw "test-common.ps1 failed under PowerShell 7 (exit $LASTEXITCODE)" }^[[0m
+[UNKNOWN STEP] 2026-12-12T07:30:39.4126409Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[UNKNOWN STEP] 2026-12-12T07:30:39.4126597Z env:
+[UNKNOWN STEP] 2026-12-12T07:30:39.4126708Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[UNKNOWN STEP] 2026-12-12T07:30:39.4126858Z   KR_PREV_COLLECTORS: __unset__
+[UNKNOWN STEP] 2026-12-12T07:30:39.4127076Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:30:39.4127382Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:30:39.4127601Z   MAVEN_ARGS: -ntp
+[UNKNOWN STEP] 2026-12-12T07:30:39.4127722Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:30:39.7845164Z PowerShell 7.6.10 on Windows
+[UNKNOWN STEP] 2026-12-12T07:30:39.7962600Z PASS  native x64 (OS query)
+[UNKNOWN STEP] 2026-12-12T07:30:39.7967683Z PASS  x86 process on x64 (OS query)
+[UNKNOWN STEP] 2026-12-12T07:30:39.7972185Z PASS  ARM64 (OS query)
+[UNKNOWN STEP] 2026-12-12T07:30:39.7975803Z PASS  x86 (OS query)
+[UNKNOWN STEP] 2026-12-12T07:30:39.7990425Z PASS  fallback: native x64
+[UNKNOWN STEP] 2026-12-12T07:30:39.8001284Z PASS  fallback: 32-bit process on x64
+[UNKNOWN STEP] 2026-12-12T07:30:39.8008807Z PASS  fallback: x64 emulated on ARM64 is NOT x64
+[UNKNOWN STEP] 2026-12-12T07:30:39.8013649Z PASS  fallback: native ARM64
+[UNKNOWN STEP] 2026-12-12T07:30:39.8017943Z PASS  fallback: actual x86
+[UNKNOWN STEP] 2026-12-12T07:30:39.8021488Z PASS  fallback: missing
+[UNKNOWN STEP] 2026-12-12T07:30:39.8024764Z PASS  fallback: unexpected value
+[UNKNOWN STEP] 2026-12-12T07:30:39.8028362Z PASS  fallback: ambiguous pair
+[UNKNOWN STEP] 2026-12-12T07:30:39.8032236Z PASS  OS query garbage falls to env, then unknown
+[UNKNOWN STEP] 2026-12-12T07:30:39.8837496Z PASS  java 21 accepted
+[UNKNOWN STEP] 2026-12-12T07:30:39.9036288Z PASS  java 25 accepted
+[UNKNOWN STEP] 2026-12-12T07:30:39.9230018Z PASS  java 17 rejected
+[UNKNOWN STEP] 2026-12-12T07:30:39.9432336Z PASS  java 1.8 is Java 8, rejected
+[UNKNOWN STEP] 2026-12-12T07:30:39.9621453Z PASS  garbage banner rejected
+[UNKNOWN STEP] 2026-12-12T07:30:39.9799668Z PASS  empty output rejected
+[UNKNOWN STEP] 2026-12-12T07:30:39.9977021Z PASS  valid banner + nonzero exit rejected
+[UNKNOWN STEP] 2026-12-12T07:30:40.0008223Z PASS  nonzero exit is named in the detail
+[UNKNOWN STEP] 2026-12-12T07:30:40.0028084Z PASS  missing executable rejected
+[UNKNOWN STEP] 2026-12-12T07:30:40.0035518Z PASS  missing executable is named in the detail
+[UNKNOWN STEP] 2026-12-12T07:30:40.0138126Z PASS  process-only entries are kept
+[UNKNOWN STEP] 2026-12-12T07:30:40.0146545Z PASS  registry-only entries are appended
+[UNKNOWN STEP] 2026-12-12T07:30:40.0152251Z PASS  duplicates are dropped, case-insensitive
+[UNKNOWN STEP] 2026-12-12T07:30:40.0158996Z PASS  empty parts are ignored
+[UNKNOWN STEP] 2026-12-12T07:30:40.0176848Z PASS  user-level on, process unset
+[UNKNOWN STEP] 2026-12-12T07:30:40.0180514Z PASS  process on, user unset
+[UNKNOWN STEP] 2026-12-12T07:30:40.0190639Z PASS  both unset is off
+[UNKNOWN STEP] 2026-12-12T07:30:40.0195103Z PASS  anything other than 1 is off
+[UNKNOWN STEP] 2026-12-12T07:30:41.1663076Z PASS  Find-Jdk leaves PATH alone (process)
+[UNKNOWN STEP] 2026-12-12T07:30:41.1668699Z PASS  Find-Jdk leaves JAVA_HOME alone (process)
+[UNKNOWN STEP] 2026-12-12T07:30:41.1755149Z PASS  adds the entry once
+[UNKNOWN STEP] 2026-12-12T07:30:41.1765682Z PASS  repeat setup does not grow PATH
+[UNKNOWN STEP] 2026-12-12T07:30:41.1773280Z PASS  obsolete owned entry is replaced
+[UNKNOWN STEP] 2026-12-12T07:30:41.1781919Z PASS  duplicates collapse to one
+[UNKNOWN STEP] 2026-12-12T07:30:41.1789149Z PASS  unrelated and look-alike entries kept
+[UNKNOWN STEP] 2026-12-12T07:30:41.1796438Z PASS  look-alike non-package folder kept
+[UNKNOWN STEP] 2026-12-12T07:30:41.1807433Z PASS  unexpanded variables kept
+[UNKNOWN STEP] 2026-12-12T07:30:41.1824995Z PASS  case-insensitive match of the same entry
+[UNKNOWN STEP] 2026-12-12T07:30:41.1915724Z PASS  finds the agent by path and by command line
+[UNKNOWN STEP] 2026-12-12T07:30:41.1923379Z PASS  ignores this process
+[UNKNOWN STEP] 2026-12-12T07:30:41.2480159Z PASS  build failure is reported
+[UNKNOWN STEP] 2026-12-12T07:30:41.2510386Z PASS  build failure keeps the old executable
+[UNKNOWN STEP] 2026-12-12T07:30:41.2522414Z PASS  no stray previous folder after a failure
+[UNKNOWN STEP] 2026-12-12T07:30:41.2873880Z PASS  validation failure is reported
+[UNKNOWN STEP] 2026-12-12T07:30:41.2883188Z PASS  validation failure keeps the old executable
+[UNKNOWN STEP] 2026-12-12T07:30:41.2887031Z PASS  validation failure removes the new output
+[UNKNOWN STEP] 2026-12-12T07:30:41.2971532Z PASS  success installs the new package
+[UNKNOWN STEP] 2026-12-12T07:30:41.2977633Z PASS  success removes the old package
+[UNKNOWN STEP] 2026-12-12T07:30:41.2983270Z PASS  success leaves no previous folder
+[UNKNOWN STEP] 2026-12-12T07:30:41.3152239Z PASS  an interrupted earlier run is recovered
+[UNKNOWN STEP] 2026-12-12T07:30:41.3415485Z the previous package folder itself is in use (a terminal or Explorer window is inside it); its contents were moved aside instead
+[UNKNOWN STEP] 2026-12-12T07:30:41.3461644Z PASS  a held folder: the new package is built inside it
+[UNKNOWN STEP] 2026-12-12T07:30:41.3466974Z PASS  a held folder: nothing is left in .previous
+[UNKNOWN STEP] 2026-12-12T07:30:41.3537933Z the previous package folder itself is in use (a terminal or Explorer window is inside it); its contents were moved aside instead
+[UNKNOWN STEP] 2026-12-12T07:30:41.3622948Z PASS  a held folder + failed build is reported
+[UNKNOWN STEP] 2026-12-12T07:30:41.3630658Z PASS  a held folder + failed build restores the old exe
+[UNKNOWN STEP] 2026-12-12T07:30:41.3636802Z PASS  a held folder + failed build leaves no .previous
+[UNKNOWN STEP] 2026-12-12T07:30:41.3752211Z PASS  everything held: the old package is untouched
+[UNKNOWN STEP] 2026-12-12T07:30:41.3759395Z PASS  everything held: the message says what to close
+[UNKNOWN STEP] 2026-12-12T07:30:41.3763347Z PASS  everything held: the build did not run
+[UNKNOWN STEP] 2026-12-12T07:30:41.3809204Z 61 passed, 0 failed
+[UNKNOWN STEP] 2026-12-12T07:30:41.4881757Z ##[group]Run powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/test-common.ps1
+[UNKNOWN STEP] 2026-12-12T07:30:41.4882208Z ^[[36;1mpowershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/test-common.ps1^[[0m
+[UNKNOWN STEP] 2026-12-12T07:30:41.4882583Z ^[[36;1mif ($LASTEXITCODE -ne 0) { throw "test-common.ps1 failed under Windows PowerShell 5.1 (exit $LASTEXITCODE)" }^[[0m
+[UNKNOWN STEP] 2026-12-12T07:30:41.4906224Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[UNKNOWN STEP] 2026-12-12T07:30:41.4906408Z env:
+[UNKNOWN STEP] 2026-12-12T07:30:41.4906520Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[UNKNOWN STEP] 2026-12-12T07:30:41.4907185Z   KR_PREV_COLLECTORS: __unset__
+[UNKNOWN STEP] 2026-12-12T07:30:41.4907392Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:30:41.4907696Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:30:41.4907917Z   MAVEN_ARGS: -ntp
+[UNKNOWN STEP] 2026-12-12T07:30:41.4908039Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:30:42.5529983Z PowerShell 5.1.20348.5773 on Windows
+[UNKNOWN STEP] 2026-12-12T07:30:42.5686556Z PASS  native x64 (OS query)
+[UNKNOWN STEP] 2026-12-12T07:30:42.5693935Z PASS  x86 process on x64 (OS query)
+[UNKNOWN STEP] 2026-12-12T07:30:42.5701398Z PASS  ARM64 (OS query)
+[UNKNOWN STEP] 2026-12-12T07:30:42.5710720Z PASS  x86 (OS query)
+[UNKNOWN STEP] 2026-12-12T07:30:42.5731546Z PASS  fallback: native x64
+[UNKNOWN STEP] 2026-12-12T07:30:42.5795900Z PASS  fallback: 32-bit process on x64
+[UNKNOWN STEP] 2026-12-12T07:30:42.5802963Z PASS  fallback: x64 emulated on ARM64 is NOT x64
+[UNKNOWN STEP] 2026-12-12T07:30:42.5812412Z PASS  fallback: native ARM64
+[UNKNOWN STEP] 2026-12-12T07:30:42.5819023Z PASS  fallback: actual x86
+[UNKNOWN STEP] 2026-12-12T07:30:42.5825583Z PASS  fallback: missing
+[UNKNOWN STEP] 2026-12-12T07:30:42.5832142Z PASS  fallback: unexpected value
+[UNKNOWN STEP] 2026-12-12T07:30:42.5838860Z PASS  fallback: ambiguous pair
+[UNKNOWN STEP] 2026-12-12T07:30:42.5845311Z PASS  OS query garbage falls to env, then unknown
+[UNKNOWN STEP] 2026-12-12T07:30:42.8761503Z PASS  java 21 accepted
+[UNKNOWN STEP] 2026-12-12T07:30:42.8968720Z PASS  java 25 accepted
+[UNKNOWN STEP] 2026-12-12T07:30:42.9177235Z PASS  java 17 rejected
+[UNKNOWN STEP] 2026-12-12T07:30:42.9391961Z PASS  java 1.8 is Java 8, rejected
+[UNKNOWN STEP] 2026-12-12T07:30:42.9599123Z PASS  garbage banner rejected
+[UNKNOWN STEP] 2026-12-12T07:30:42.9799070Z PASS  empty output rejected
+[UNKNOWN STEP] 2026-12-12T07:30:43.0002090Z PASS  valid banner + nonzero exit rejected
+[UNKNOWN STEP] 2026-12-12T07:30:43.0025675Z PASS  nonzero exit is named in the detail
+[UNKNOWN STEP] 2026-12-12T07:30:43.0062264Z PASS  missing executable rejected
+[UNKNOWN STEP] 2026-12-12T07:30:43.0069773Z PASS  missing executable is named in the detail
+[UNKNOWN STEP] 2026-12-12T07:30:43.0321282Z PASS  process-only entries are kept
+[UNKNOWN STEP] 2026-12-12T07:30:43.0332118Z PASS  registry-only entries are appended
+[UNKNOWN STEP] 2026-12-12T07:30:43.0342026Z PASS  duplicates are dropped, case-insensitive
+[UNKNOWN STEP] 2026-12-12T07:30:43.0352019Z PASS  empty parts are ignored
+[UNKNOWN STEP] 2026-12-12T07:30:43.0375993Z PASS  user-level on, process unset
+[UNKNOWN STEP] 2026-12-12T07:30:43.0720822Z PASS  process on, user unset
+[UNKNOWN STEP] 2026-12-12T07:30:43.0739335Z PASS  both unset is off
+[UNKNOWN STEP] 2026-12-12T07:30:43.0745139Z PASS  anything other than 1 is off
+[UNKNOWN STEP] 2026-12-12T07:30:43.1410759Z PASS  Find-Jdk leaves PATH alone (process)
+[UNKNOWN STEP] 2026-12-12T07:30:43.1417579Z PASS  Find-Jdk leaves JAVA_HOME alone (process)
+[UNKNOWN STEP] 2026-12-12T07:30:43.1479723Z PASS  adds the entry once
+[UNKNOWN STEP] 2026-12-12T07:30:43.1492083Z PASS  repeat setup does not grow PATH
+[UNKNOWN STEP] 2026-12-12T07:30:43.1501341Z PASS  obsolete owned entry is replaced
+[UNKNOWN STEP] 2026-12-12T07:30:43.1513278Z PASS  duplicates collapse to one
+[UNKNOWN STEP] 2026-12-12T07:30:43.1523405Z PASS  unrelated and look-alike entries kept
+[UNKNOWN STEP] 2026-12-12T07:30:43.1534418Z PASS  look-alike non-package folder kept
+[UNKNOWN STEP] 2026-12-12T07:30:43.1542906Z PASS  unexpanded variables kept
+[UNKNOWN STEP] 2026-12-12T07:30:43.1562336Z PASS  case-insensitive match of the same entry
+[UNKNOWN STEP] 2026-12-12T07:30:43.1718083Z PASS  finds the agent by path and by command line
+[UNKNOWN STEP] 2026-12-12T07:30:43.1727606Z PASS  ignores this process
+[UNKNOWN STEP] 2026-12-12T07:30:43.2843258Z PASS  build failure is reported
+[UNKNOWN STEP] 2026-12-12T07:30:43.2868769Z PASS  build failure keeps the old executable
+[UNKNOWN STEP] 2026-12-12T07:30:43.2882884Z PASS  no stray previous folder after a failure
+[UNKNOWN STEP] 2026-12-12T07:30:43.2983850Z PASS  validation failure is reported
+[UNKNOWN STEP] 2026-12-12T07:30:43.2992211Z PASS  validation failure keeps the old executable
+[UNKNOWN STEP] 2026-12-12T07:30:43.3000075Z PASS  validation failure removes the new output
+[UNKNOWN STEP] 2026-12-12T07:30:43.3066440Z PASS  success installs the new package
+[UNKNOWN STEP] 2026-12-12T07:30:43.3073858Z PASS  success removes the old package
+[UNKNOWN STEP] 2026-12-12T07:30:43.3081460Z PASS  success leaves no previous folder
+[UNKNOWN STEP] 2026-12-12T07:30:43.3185314Z PASS  an interrupted earlier run is recovered
+[UNKNOWN STEP] 2026-12-12T07:30:43.3266253Z the previous package folder itself is in use (a terminal or Explorer window is inside it); its contents were moved aside instead
+[UNKNOWN STEP] 2026-12-12T07:30:43.3302891Z PASS  a held folder: the new package is built inside it
+[UNKNOWN STEP] 2026-12-12T07:30:43.3311769Z PASS  a held folder: nothing is left in .previous
+[UNKNOWN STEP] 2026-12-12T07:30:43.3361579Z the previous package folder itself is in use (a terminal or Explorer window is inside it); its contents were moved aside instead
+[UNKNOWN STEP] 2026-12-12T07:30:43.3418728Z PASS  a held folder + failed build is reported
+[UNKNOWN STEP] 2026-12-12T07:30:43.3428757Z PASS  a held folder + failed build restores the old exe
+[UNKNOWN STEP] 2026-12-12T07:30:43.3436253Z PASS  a held folder + failed build leaves no .previous
+[UNKNOWN STEP] 2026-12-12T07:30:43.3518727Z PASS  everything held: the old package is untouched
+[UNKNOWN STEP] 2026-12-12T07:30:43.3524783Z PASS  everything held: the message says what to close
+[UNKNOWN STEP] 2026-12-12T07:30:43.3530348Z PASS  everything held: the build did not run
+[UNKNOWN STEP] 2026-12-12T07:30:43.3574978Z 61 passed, 0 failed
+[UNKNOWN STEP] 2026-12-12T07:30:43.4521909Z ##[group]Run mvn -B -ntp test
+[UNKNOWN STEP] 2026-12-12T07:30:43.4522105Z ^[[36;1mmvn -B -ntp test^[[0m
+[UNKNOWN STEP] 2026-12-12T07:30:43.4544789Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[UNKNOWN STEP] 2026-12-12T07:30:43.4544973Z env:
+[UNKNOWN STEP] 2026-12-12T07:30:43.4545085Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[UNKNOWN STEP] 2026-12-12T07:30:43.4545236Z   KR_PREV_COLLECTORS: __unset__
+[UNKNOWN STEP] 2026-12-12T07:30:43.4545449Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:30:43.4545757Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:30:43.4545979Z   MAVEN_ARGS: -ntp
+[UNKNOWN STEP] 2026-12-12T07:30:43.4546088Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:30:46.7258703Z [INFO] Scanning for projects...
+[UNKNOWN STEP] 2026-12-12T07:30:46.8028956Z [INFO] 
+[UNKNOWN STEP] 2026-12-12T07:30:46.8029384Z [INFO] ---------------------< com.keyring:keyring-agent >----------------------
+[UNKNOWN STEP] 2026-12-12T07:30:46.8029837Z [INFO] Building KeyRing employee agent (Phase 2) 0.2.0-phase2
+[UNKNOWN STEP] 2026-12-12T07:30:46.8031044Z [INFO]   from pom.xml
+[UNKNOWN STEP] 2026-12-12T07:30:46.8031331Z [INFO] --------------------------------[ jar ]---------------------------------
+[UNKNOWN STEP] 2026-12-12T07:30:47.0100597Z [INFO] 
+[UNKNOWN STEP] 2026-12-12T07:30:47.0101269Z [INFO] --- resources:3.4.0:resources (default-resources) @ keyring-agent ---
+[UNKNOWN STEP] 2026-12-12T07:30:47.1876024Z [INFO] skip non existing resourceDirectory D:\a\employee_monitering\employee_monitering\src\main\resources
+[UNKNOWN STEP] 2026-12-12T07:30:47.1885947Z [INFO] 
+[UNKNOWN STEP] 2026-12-12T07:30:47.1887155Z [INFO] --- compiler:3.13.0:compile (default-compile) @ keyring-agent ---
+[UNKNOWN STEP] 2026-12-12T07:30:47.3859552Z [INFO] Recompiling the module because of changed source code.
+[UNKNOWN STEP] 2026-12-12T07:30:47.3974094Z [INFO] Compiling 104 source files with javac [debug release 21] to target\classes
+[UNKNOWN STEP] 2026-12-12T07:30:50.9472979Z [INFO] /D:/a/employee_monitering/employee_monitering/src/main/java/com/keyring/daemon/StatusReport.java: D:\a\employee_monitering\employee_monitering\src\main\java\com\keyring\daemon\StatusReport.java uses unchecked or unsafe operations.
+[UNKNOWN STEP] 2026-12-12T07:30:50.9474940Z [INFO] /D:/a/employee_monitering/employee_monitering/src/main/java/com/keyring/daemon/StatusReport.java: Recompile with -Xlint:unchecked for details.
+[UNKNOWN STEP] 2026-12-12T07:30:50.9478268Z [INFO] 
+[UNKNOWN STEP] 2026-12-12T07:30:50.9479874Z [INFO] --- resources:3.4.0:testResources (default-testResources) @ keyring-agent ---
+[UNKNOWN STEP] 2026-12-12T07:30:50.9558346Z [INFO] skip non existing resourceDirectory D:\a\employee_monitering\employee_monitering\src\test\resources
+[UNKNOWN STEP] 2026-12-12T07:30:50.9559008Z [INFO] 
+[UNKNOWN STEP] 2026-12-12T07:30:50.9560009Z [INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ keyring-agent ---
+[UNKNOWN STEP] 2026-12-12T07:30:50.9656080Z [INFO] Recompiling the module because of changed dependency.
+[UNKNOWN STEP] 2026-12-12T07:30:50.9670947Z [INFO] Compiling 60 source files with javac [debug release 21] to target\test-classes
+[UNKNOWN STEP] 2026-12-12T07:30:51.9957520Z [INFO] 
+[UNKNOWN STEP] 2026-12-12T07:30:51.9958213Z [INFO] --- surefire:3.5.2:test (default-test) @ keyring-agent ---
+[UNKNOWN STEP] 2026-12-12T07:30:52.1641687Z [INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[UNKNOWN STEP] 2026-12-12T07:30:52.2224272Z [INFO] 
+[UNKNOWN STEP] 2026-12-12T07:30:52.2224893Z [INFO] -------------------------------------------------------
+[UNKNOWN STEP] 2026-12-12T07:30:52.2225338Z [INFO]  T E S T S
+[UNKNOWN STEP] 2026-12-12T07:30:52.2225659Z [INFO] -------------------------------------------------------
+[UNKNOWN STEP] 2026-12-12T07:30:53.0228733Z [INFO] Running com.keyring.activity.ActivityEngineTest
+[UNKNOWN STEP] 2026-12-12T07:30:53.1587857Z [INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.094 s -- in com.keyring.activity.ActivityEngineTest
+[UNKNOWN STEP] 2026-12-12T07:30:53.1590676Z [INFO] Running com.keyring.activity.ActivitySettingsTest
+[UNKNOWN STEP] 2026-12-12T07:30:53.2520362Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.109 s -- in com.keyring.activity.ActivitySettingsTest
+[UNKNOWN STEP] 2026-12-12T07:30:53.2521124Z [INFO] Running com.keyring.activity.ActivityWorkerTest
+[UNKNOWN STEP] 2026-12-12T07:30:54.3204118Z [INFO] Tests run: 23, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.067 s -- in com.keyring.activity.ActivityWorkerTest
+[UNKNOWN STEP] 2026-12-12T07:30:54.3204669Z [INFO] Running com.keyring.activity.AppSourcesTest
+[UNKNOWN STEP] 2026-12-12T07:30:54.3386271Z [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.016 s -- in com.keyring.activity.AppSourcesTest
+[UNKNOWN STEP] 2026-12-12T07:30:54.3386942Z [INFO] Running com.keyring.activity.BrowserInstallerTest
+[UNKNOWN STEP] 2026-12-12T07:30:54.3870429Z [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.047 s -- in com.keyring.activity.BrowserInstallerTest
+[UNKNOWN STEP] 2026-12-12T07:30:54.3872865Z [INFO] Running com.keyring.activity.DomainTrackerTest
+[UNKNOWN STEP] 2026-12-12T07:30:54.4031378Z [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in com.keyring.activity.DomainTrackerTest
+[UNKNOWN STEP] 2026-12-12T07:30:54.4032247Z [INFO] Running com.keyring.activity.IdleSourcesTest
+[UNKNOWN STEP] 2026-12-12T07:30:54.4179972Z [INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.016 s -- in com.keyring.activity.IdleSourcesTest
+[UNKNOWN STEP] 2026-12-12T07:30:54.4180734Z [INFO] Running com.keyring.activity.NativeHostTest
+[UNKNOWN STEP] 2026-12-12T07:30:54.5888328Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.173 s -- in com.keyring.activity.NativeHostTest
+[UNKNOWN STEP] 2026-12-12T07:30:54.5889085Z [INFO] Running com.keyring.activity.RatingEngineTest
+[UNKNOWN STEP] 2026-12-12T07:30:54.6044958Z [INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.016 s -- in com.keyring.activity.RatingEngineTest
+[UNKNOWN STEP] 2026-12-12T07:30:54.6045618Z [INFO] Running com.keyring.activity.RatingPolicyTest
+[UNKNOWN STEP] 2026-12-12T07:30:54.6063308Z [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in com.keyring.activity.RatingPolicyTest
+[UNKNOWN STEP] 2026-12-12T07:30:54.6064167Z [INFO] Running com.keyring.activity.RatingServiceTest
+[UNKNOWN STEP] 2026-12-12T07:30:54.8748155Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.274 s -- in com.keyring.activity.RatingServiceTest
+[UNKNOWN STEP] 2026-12-12T07:30:54.8748694Z [INFO] Running com.keyring.activity.WindowsNativeTest
+[UNKNOWN STEP] 2026-12-12T07:30:57.7238933Z [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.846 s -- in com.keyring.activity.WindowsNativeTest
+[UNKNOWN STEP] 2026-12-12T07:30:57.7251542Z [INFO] Running com.keyring.activity.WindowsPortTest
+[UNKNOWN STEP] 2026-12-12T07:30:57.7388496Z [INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.016 s -- in com.keyring.activity.WindowsPortTest
+[UNKNOWN STEP] 2026-12-12T07:30:57.7389261Z [INFO] Running com.keyring.agent.AgentServiceTest
+[UNKNOWN STEP] 2026-12-12T07:31:00.0439974Z [INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.300 s -- in com.keyring.agent.AgentServiceTest
+[UNKNOWN STEP] 2026-12-12T07:31:00.0440800Z [INFO] Running com.keyring.analysis.AnalysisEngineTest
+[UNKNOWN STEP] 2026-12-12T07:31:00.0741896Z [INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.031 s -- in com.keyring.analysis.AnalysisEngineTest
+[UNKNOWN STEP] 2026-12-12T07:31:00.0742767Z [INFO] Running com.keyring.analysis.AnalysisWorkerTest
+[UNKNOWN STEP] 2026-12-12T07:31:01.2684458Z [INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.191 s -- in com.keyring.analysis.AnalysisWorkerTest
+[UNKNOWN STEP] 2026-12-12T07:31:01.2685240Z [INFO] Running com.keyring.analysis.JournalSourceTest
+[UNKNOWN STEP] 2026-12-12T07:31:01.2958694Z [INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.031 s -- in com.keyring.analysis.JournalSourceTest
+[UNKNOWN STEP] 2026-12-12T07:31:01.2971781Z [INFO] Running com.keyring.analysis.WindowsEventLogSourceTest
+[UNKNOWN STEP] 2026-12-12T07:31:01.3597237Z [Fatal Error] :1:10: DOCTYPE is disallowed when the feature "http://apache.org/xml/features/disallow-doctype-decl" set to true.
+[UNKNOWN STEP] 2026-12-12T07:31:01.3713521Z [INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.078 s -- in com.keyring.analysis.WindowsEventLogSourceTest
+[UNKNOWN STEP] 2026-12-12T07:31:01.3714194Z [INFO] Running com.keyring.auth.AuthFlowTest
+[UNKNOWN STEP] 2026-12-12T07:31:02.1879598Z [INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.810 s -- in com.keyring.auth.AuthFlowTest
+[UNKNOWN STEP] 2026-12-12T07:31:02.1880702Z [INFO] Running com.keyring.auth.ConfigTest
+[UNKNOWN STEP] 2026-12-12T07:31:02.2153752Z [INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.031 s -- in com.keyring.auth.ConfigTest
+[UNKNOWN STEP] 2026-12-12T07:31:02.2154525Z [INFO] Running com.keyring.collect.CollectorTest
+[UNKNOWN STEP] 2026-12-12T07:31:04.7185698Z [INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.510 s -- in com.keyring.collect.CollectorTest
+[UNKNOWN STEP] 2026-12-12T07:31:04.7186562Z [INFO] Running com.keyring.collect.EvidenceStoreTest
+[UNKNOWN STEP] 2026-12-12T07:31:04.9704790Z [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.250 s -- in com.keyring.collect.EvidenceStoreTest
+[UNKNOWN STEP] 2026-12-12T07:31:04.9705714Z [INFO] Running com.keyring.collect.probe.ProbeTest
+[UNKNOWN STEP] 2026-12-12T07:31:04.9865238Z [WARNING] Tests run: 5, Failures: 0, Errors: 0, Skipped: 2, Time elapsed: 0.015 s -- in com.keyring.collect.probe.ProbeTest
+[UNKNOWN STEP] 2026-12-12T07:31:04.9865873Z [INFO] Running com.keyring.collect.ProbeEngineTest
+[UNKNOWN STEP] 2026-12-12T07:31:05.3281562Z [INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.344 s -- in com.keyring.collect.ProbeEngineTest
+[UNKNOWN STEP] 2026-12-12T07:31:05.3282558Z [INFO] Running com.keyring.collect.RecoveryBoundaryTest
+[UNKNOWN STEP] 2026-12-12T07:31:05.8423788Z [INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.501 s -- in com.keyring.collect.RecoveryBoundaryTest
+[UNKNOWN STEP] 2026-12-12T07:31:05.8432155Z [INFO] Running com.keyring.collect.ScreenshotReliabilityTest
+[UNKNOWN STEP] 2026-12-12T07:31:08.0700282Z [INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.231 s -- in com.keyring.collect.ScreenshotReliabilityTest
+[UNKNOWN STEP] 2026-12-12T07:31:08.0701573Z [INFO] Running com.keyring.daemon.AgentActivityTest
+[UNKNOWN STEP] 2026-12-12T07:31:08.0702442Z [WARNING] Tests run: 1, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0 s -- in com.keyring.daemon.AgentActivityTest
+[UNKNOWN STEP] 2026-12-12T07:31:08.0726038Z [INFO] Running com.keyring.daemon.AgentAnalysisTest
+[UNKNOWN STEP] 2026-12-12T07:31:08.0726858Z [WARNING] Tests run: 1, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0 s -- in com.keyring.daemon.AgentAnalysisTest
+[UNKNOWN STEP] 2026-12-12T07:31:08.0727477Z [INFO] Running com.keyring.daemon.AgentDaemonTest
+[UNKNOWN STEP] 2026-12-12T07:31:08.1360616Z storage: encryption is not configured
+[UNKNOWN STEP] 2026-12-12T07:31:08.2009217Z storage: encryption is not configured
+[UNKNOWN STEP] 2026-12-12T07:31:08.2497824Z storage: encryption is not configured
+[UNKNOWN STEP] 2026-12-12T07:31:08.2935741Z storage: encryption is not configured
+[UNKNOWN STEP] 2026-12-12T07:31:11.4528209Z storage: encryption is not configured
+[UNKNOWN STEP] 2026-12-12T07:31:18.6909671Z storage: encryption is not configured
+[UNKNOWN STEP] 2026-12-12T07:31:18.7998735Z storage: encryption is not configured
+[UNKNOWN STEP] 2026-12-12T07:31:18.7999035Z storage: encryption is not configured
+[UNKNOWN STEP] 2026-12-12T07:31:20.0058975Z storage: encryption is not configured
+[UNKNOWN STEP] 2026-12-12T07:31:21.1028288Z storage: encryption is not configured
+[UNKNOWN STEP] 2026-12-12T07:31:23.6183804Z storage: encryption is not configured
+[UNKNOWN STEP] 2026-12-12T07:31:24.1668911Z storage: encryption is not configured
+[UNKNOWN STEP] 2026-12-12T07:31:28.2036381Z [INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 20.14 s -- in com.keyring.daemon.AgentDaemonTest
+[UNKNOWN STEP] 2026-12-12T07:31:28.2036997Z [INFO] Running com.keyring.daemon.AgentLauncherLogTest
+[UNKNOWN STEP] 2026-12-12T07:31:28.2488681Z [WARNING] Tests run: 4, Failures: 0, Errors: 0, Skipped: 4, Time elapsed: 0.047 s -- in com.keyring.daemon.AgentLauncherLogTest
+[UNKNOWN STEP] 2026-12-12T07:31:28.2490978Z [INFO] Running com.keyring.daemon.AgentSocketRuntimeDirTest
+[UNKNOWN STEP] 2026-12-12T07:31:28.2565082Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.016 s -- in com.keyring.daemon.AgentSocketRuntimeDirTest
+[UNKNOWN STEP] 2026-12-12T07:31:28.2565820Z [INFO] Running com.keyring.daemon.LiveConsentTest
+[UNKNOWN STEP] 2026-12-12T07:31:28.2583075Z [WARNING] Tests run: 3, Failures: 0, Errors: 0, Skipped: 3, Time elapsed: 0 s -- in com.keyring.daemon.LiveConsentTest
+[UNKNOWN STEP] 2026-12-12T07:31:28.2583730Z [INFO] Running com.keyring.daemon.ScreenshotRenewalTest
+[UNKNOWN STEP] 2026-12-12T07:31:28.2601773Z [WARNING] Tests run: 5, Failures: 0, Errors: 0, Skipped: 5, Time elapsed: 0 s -- in com.keyring.daemon.ScreenshotRenewalTest
+[UNKNOWN STEP] 2026-12-12T07:31:28.2602584Z [INFO] Running com.keyring.platform.AutostartTest
+[UNKNOWN STEP] 2026-12-12T07:31:28.2745693Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.015 s -- in com.keyring.platform.AutostartTest
+[UNKNOWN STEP] 2026-12-12T07:31:28.2746492Z [INFO] Running com.keyring.platform.HostOsTest
+[UNKNOWN STEP] 2026-12-12T07:31:28.2805210Z [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in com.keyring.platform.HostOsTest
+[UNKNOWN STEP] 2026-12-12T07:31:28.2805981Z [INFO] Running com.keyring.platform.LinuxSelectionTest
+[UNKNOWN STEP] 2026-12-12T07:31:28.2830148Z [WARNING] Tests run: 5, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0 s -- in com.keyring.platform.LinuxSelectionTest
+[UNKNOWN STEP] 2026-12-12T07:31:28.2830757Z [INFO] Running com.keyring.platform.LocalDataTest
+[UNKNOWN STEP] 2026-12-12T07:31:28.3168826Z [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.031 s -- in com.keyring.platform.LocalDataTest
+[UNKNOWN STEP] 2026-12-12T07:31:28.3169431Z [INFO] Running com.keyring.platform.PlatformCapabilitiesTest
+[UNKNOWN STEP] 2026-12-12T07:31:28.3175568Z [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in com.keyring.platform.PlatformCapabilitiesTest
+[UNKNOWN STEP] 2026-12-12T07:31:28.3176142Z [INFO] Running com.keyring.platform.ProfileAccessTest
+[UNKNOWN STEP] 2026-12-12T07:31:28.3236423Z [WARNING] Tests run: 4, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0.016 s -- in com.keyring.platform.ProfileAccessTest
+[UNKNOWN STEP] 2026-12-12T07:31:28.3237017Z [INFO] Running com.keyring.platform.WindowsStarterConfigTest
+[UNKNOWN STEP] 2026-12-12T07:31:28.3271264Z [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in com.keyring.platform.WindowsStarterConfigTest
+[UNKNOWN STEP] 2026-12-12T07:31:28.3271956Z [INFO] Running com.keyring.secure.OsKeyVaultTest
+[UNKNOWN STEP] 2026-12-12T07:31:28.3467977Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.016 s -- in com.keyring.secure.OsKeyVaultTest
+[UNKNOWN STEP] 2026-12-12T07:31:28.3470064Z [INFO] Running com.keyring.secure.ProtectedStorageTest
+[UNKNOWN STEP] 2026-12-12T07:31:28.5892948Z [INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.254 s -- in com.keyring.secure.ProtectedStorageTest
+[UNKNOWN STEP] 2026-12-12T07:31:28.5893498Z [INFO] Running com.keyring.sync.ActivitySyncTest
+[UNKNOWN STEP] 2026-12-12T07:31:29.7326901Z [INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.140 s -- in com.keyring.sync.ActivitySyncTest
+[UNKNOWN STEP] 2026-12-12T07:31:29.7327883Z [INFO] Running com.keyring.sync.AnalysisSyncTest
+[UNKNOWN STEP] 2026-12-12T07:31:30.7389990Z [INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.999 s -- in com.keyring.sync.AnalysisSyncTest
+[UNKNOWN STEP] 2026-12-12T07:31:30.7390582Z [INFO] Running com.keyring.sync.ConsecutiveSessionsTest
+[UNKNOWN STEP] 2026-12-12T07:31:31.2434358Z [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.514 s -- in com.keyring.sync.ConsecutiveSessionsTest
+[UNKNOWN STEP] 2026-12-12T07:31:31.2434943Z [INFO] Running com.keyring.sync.LiveEvidenceTest
+[UNKNOWN STEP] 2026-12-12T07:31:32.6563911Z [INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.413 s -- in com.keyring.sync.LiveEvidenceTest
+[UNKNOWN STEP] 2026-12-12T07:31:32.6564269Z [INFO] Running com.keyring.sync.LiveSyncTest
+[UNKNOWN STEP] 2026-12-12T07:31:33.3292671Z [INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.673 s -- in com.keyring.sync.LiveSyncTest
+[UNKNOWN STEP] 2026-12-12T07:31:33.3312419Z [INFO] Running com.keyring.sync.MilestoneDTest
+[UNKNOWN STEP] 2026-12-12T07:31:34.2070275Z [INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.866 s -- in com.keyring.sync.MilestoneDTest
+[UNKNOWN STEP] 2026-12-12T07:31:34.2070782Z [INFO] Running com.keyring.sync.SyncWorkerTest
+[UNKNOWN STEP] 2026-12-12T07:31:35.8693869Z [INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.674 s -- in com.keyring.sync.SyncWorkerTest
+[UNKNOWN STEP] 2026-12-12T07:31:35.8694392Z [INFO] Running com.keyring.sync.UploadCTest
+[UNKNOWN STEP] 2026-12-12T07:31:36.9609306Z [WARNING] Tests run: 13, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 1.091 s -- in com.keyring.sync.UploadCTest
+[UNKNOWN STEP] 2026-12-12T07:31:36.9609831Z [INFO] Running com.keyring.sync.UploadTest
+[UNKNOWN STEP] 2026-12-12T07:31:37.3540606Z [INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.394 s -- in com.keyring.sync.UploadTest
+[UNKNOWN STEP] 2026-12-12T07:31:37.3541370Z [INFO] Running com.keyring.ui.AgentLifecycleTest
+[UNKNOWN STEP] 2026-12-12T07:31:37.3730867Z [INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in com.keyring.ui.AgentLifecycleTest
+[UNKNOWN STEP] 2026-12-12T07:31:37.3741662Z [INFO] Running com.keyring.ui.CloseMessagesTest
+[UNKNOWN STEP] 2026-12-12T07:31:37.3742334Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in com.keyring.ui.CloseMessagesTest
+[UNKNOWN STEP] 2026-12-12T07:31:37.3742900Z [INFO] Running com.keyring.util.DurableRetryTest
+[UNKNOWN STEP] 2026-12-12T07:31:37.3801111Z [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in com.keyring.util.DurableRetryTest
+[UNKNOWN STEP] 2026-12-12T07:31:37.3801885Z [INFO] Running com.keyring.util.ProcessLockTest
+[UNKNOWN STEP] 2026-12-12T07:31:37.5405750Z [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.172 s -- in com.keyring.util.ProcessLockTest
+[UNKNOWN STEP] 2026-12-12T07:31:38.2152948Z [INFO] 
+[UNKNOWN STEP] 2026-12-12T07:31:38.2153258Z [INFO] Results:
+[UNKNOWN STEP] 2026-12-12T07:31:38.2153431Z [INFO] 
+[UNKNOWN STEP] 2026-12-12T07:31:38.2153740Z [WARNING] Tests run: 402, Failures: 0, Errors: 0, Skipped: 19
+[UNKNOWN STEP] 2026-12-12T07:31:38.2154151Z [INFO] 
+[UNKNOWN STEP] 2026-12-12T07:31:38.2182929Z [INFO] ------------------------------------------------------------------------
+[UNKNOWN STEP] 2026-12-12T07:31:38.2183169Z [INFO] BUILD SUCCESS
+[UNKNOWN STEP] 2026-12-12T07:31:38.2183347Z [INFO] ------------------------------------------------------------------------
+[UNKNOWN STEP] 2026-12-12T07:31:38.2192592Z [INFO] Total time:  51.560 s
+[UNKNOWN STEP] 2026-12-12T07:31:38.2194468Z [INFO] Finished at: 2026-12-12T07:31:38Z
+[UNKNOWN STEP] 2026-12-12T07:31:38.2194750Z [INFO] ------------------------------------------------------------------------
+[UNKNOWN STEP] 2026-12-12T07:31:38.3437254Z ##[group]Run choco install make -y --no-progress
+[UNKNOWN STEP] 2026-12-12T07:31:38.3437527Z ^[[36;1mchoco install make -y --no-progress^[[0m
+[UNKNOWN STEP] 2026-12-12T07:31:38.3437776Z ^[[36;1mif ($LASTEXITCODE -ne 0) { throw "choco install make failed (exit $LASTEXITCODE)" }^[[0m
+[UNKNOWN STEP] 2026-12-12T07:31:38.3438105Z ^[[36;1m"C:\ProgramData\chocolatey\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8^[[0m
+[UNKNOWN STEP] 2026-12-12T07:31:38.3461484Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[UNKNOWN STEP] 2026-12-12T07:31:38.3461694Z env:
+[UNKNOWN STEP] 2026-12-12T07:31:38.3461817Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[UNKNOWN STEP] 2026-12-12T07:31:38.3461965Z   KR_PREV_COLLECTORS: __unset__
+[UNKNOWN STEP] 2026-12-12T07:31:38.3462190Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:31:38.3462506Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:31:38.3462735Z   MAVEN_ARGS: -ntp
+[UNKNOWN STEP] 2026-12-12T07:31:38.3462846Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:31:40.0525698Z Chocolatey v2.7.5
+[UNKNOWN STEP] 2026-12-12T07:31:40.2509047Z Installing the following packages:
+[UNKNOWN STEP] 2026-12-12T07:31:40.2511608Z make
+[UNKNOWN STEP] 2026-12-12T07:31:40.2513642Z By installing, you accept licenses for the packages.
+[UNKNOWN STEP] 2026-12-12T07:31:42.8155415Z Downloading package from source 'https://community.chocolatey.org/api/v2/'
+[UNKNOWN STEP] 2026-12-12T07:31:43.1535748Z 
+[UNKNOWN STEP] 2026-12-12T07:31:43.1536238Z make v4.4.1 [Approved]
+[UNKNOWN STEP] 2026-12-12T07:31:43.1674841Z make package files install completed. Performing other installation steps.
+[UNKNOWN STEP] 2026-12-12T07:31:43.6756236Z  ShimGen has successfully created a shim for make.exe
+[UNKNOWN STEP] 2026-12-12T07:31:43.6964186Z  The install of make was successful.
+[UNKNOWN STEP] 2026-12-12T07:31:43.6965737Z   Deployed to 'C:\ProgramData\chocolatey\lib\make'
+[UNKNOWN STEP] 2026-12-12T07:31:43.7018291Z 
+[UNKNOWN STEP] 2026-12-12T07:31:43.7018431Z Chocolatey installed 1/1 packages. 
+[UNKNOWN STEP] 2026-12-12T07:31:43.7018755Z  See the log for details (C:\ProgramData\chocolatey\logs\chocolatey.log).
+[UNKNOWN STEP] 2026-12-12T07:31:43.8274652Z ##[group]Run . scripts/windows/ci-helpers.ps1
+[UNKNOWN STEP] 2026-12-12T07:31:43.8274910Z ^[[36;1m. scripts/windows/ci-helpers.ps1^[[0m
+[UNKNOWN STEP] 2026-12-12T07:31:43.8275069Z ^[[36;1m$savedPath = $env:Path^[[0m
+[UNKNOWN STEP] 2026-12-12T07:31:43.8275199Z ^[[36;1mtry {^[[0m
+[UNKNOWN STEP] 2026-12-12T07:31:43.8275337Z ^[[36;1m  foreach ($sh in 'default shell', 'cmd.exe') {^[[0m
+[UNKNOWN STEP] 2026-12-12T07:31:43.8275521Z ^[[36;1m    if ($sh -eq 'cmd.exe') {^[[0m
+[UNKNOWN STEP] 2026-12-12T07:31:43.8275778Z ^[[36;1m      # GNU make on Windows uses cmd.exe when it finds no sh/bash on PATH: hide the directories that hold one.^[[0m
+[UNKNOWN STEP] 2026-12-12T07:31:43.8276243Z ^[[36;1m      $env:Path = (($savedPath -split ';') | Where-Object { $_ -and -not ((Test-Path (Join-Path $_ 'sh.exe')) -or (Test-Path (Join-Path $_ 'bash.exe'))) }) -join ';'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:31:43.8276720Z ^[[36;1m      Assert-That ($null -eq (Get-Command sh.exe, bash.exe -ErrorAction SilentlyContinue)) 'sh or bash is still on PATH'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:31:43.8276997Z ^[[36;1m    }^[[0m
+[UNKNOWN STEP] 2026-12-12T07:31:43.8277230Z ^[[36;1m    Assert-Success (Invoke-Capture { make help }) "make help ($sh)" 'make setup-win'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:31:43.8277582Z ^[[36;1m    Assert-Result (Invoke-Capture { make clock-in }) "make clock-in without WS ($sh)" 2 'usage: make clock-in'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:31:43.8277961Z ^[[36;1m    Assert-Result (Invoke-Capture { make break }) "make break without MSG ($sh)" 2 'usage: make break'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:31:43.8278351Z ^[[36;1m    Assert-Result (Invoke-Capture { make setup-linux }) "make setup-linux on Windows ($sh)" -1 'setup-linux is for Linux'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:31:43.8278633Z ^[[36;1m  }^[[0m
+[UNKNOWN STEP] 2026-12-12T07:31:43.8278757Z ^[[36;1m} finally { $env:Path = $savedPath }^[[0m
+[UNKNOWN STEP] 2026-12-12T07:31:43.8302057Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[UNKNOWN STEP] 2026-12-12T07:31:43.8302247Z env:
+[UNKNOWN STEP] 2026-12-12T07:31:43.8302366Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[UNKNOWN STEP] 2026-12-12T07:31:43.8302523Z   KR_PREV_COLLECTORS: __unset__
+[UNKNOWN STEP] 2026-12-12T07:31:43.8302748Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:31:43.8303056Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:31:43.8303288Z   MAVEN_ARGS: -ntp
+[UNKNOWN STEP] 2026-12-12T07:31:43.8303400Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:31:51.2143527Z --- make help (default shell) (exit 0)
+[UNKNOWN STEP] 2026-12-12T07:31:51.2153159Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 help
+[UNKNOWN STEP] 2026-12-12T07:31:51.2153530Z KeyRing agent (Windows, experimental, unverified)
+[UNKNOWN STEP] 2026-12-12T07:31:51.2153811Z   make install-win  install JDK 21, Maven, Firefox if missing (changes nothing in your user environment)
+[UNKNOWN STEP] 2026-12-12T07:31:51.2154258Z   make setup-win    build the package, add the keyring command for your user, create the settings file (same as make setup)
+[UNKNOWN STEP] 2026-12-12T07:31:51.2154547Z   make start | stop | status
+[UNKNOWN STEP] 2026-12-12T07:31:51.2154751Z   make ui           open the window (works even before your terminal sees the new PATH)
+[UNKNOWN STEP] 2026-12-12T07:31:51.2154984Z   make login you@example.com
+[UNKNOWN STEP] 2026-12-12T07:31:51.2155193Z   make clock-in WS=workspace-code | break MSG="reason" | resume | clock-out
+[UNKNOWN STEP] 2026-12-12T07:31:51.2155400Z   make upload | recover | test
+[UNKNOWN STEP] 2026-12-12T07:31:51.2155649Z   make browser      register the browser host (Chrome, Edge, Firefox) and print the one step each browser needs
+[UNKNOWN STEP] 2026-12-12T07:31:51.2156066Z   make windows-collectors-on | windows-collectors-off   allow or disallow the UNVERIFIED Windows collectors (off by default)
+[UNKNOWN STEP] 2026-12-12T07:31:51.2156421Z   make consents     review and accept apps, domains, screenshots one by one
+[UNKNOWN STEP] 2026-12-12T07:31:51.2156893Z 
+[UNKNOWN STEP] 2026-12-12T07:31:51.5437393Z --- make clock-in without WS (default shell) (exit 2)
+[UNKNOWN STEP] 2026-12-12T07:31:51.5441251Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 clock-in
+[UNKNOWN STEP] 2026-12-12T07:31:51.5441595Z usage: make clock-in WS=<workspace code>
+[UNKNOWN STEP] 2026-12-12T07:31:51.5441776Z make: *** [mk/windows.mk:45: clock-in] Error 2
+[UNKNOWN STEP] 2026-12-12T07:31:51.5441891Z 
+[UNKNOWN STEP] 2026-12-12T07:31:51.7967721Z --- make break without MSG (default shell) (exit 2)
+[UNKNOWN STEP] 2026-12-12T07:31:51.7968628Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 break
+[UNKNOWN STEP] 2026-12-12T07:31:51.7968925Z usage: make break MSG="reason"
+[UNKNOWN STEP] 2026-12-12T07:31:51.7969084Z make: *** [mk/windows.mk:45: break] Error 2
+[UNKNOWN STEP] 2026-12-12T07:31:51.7969193Z 
+[UNKNOWN STEP] 2026-12-12T07:31:51.8327956Z --- make setup-linux on Windows (default shell) (exit 2)
+[UNKNOWN STEP] 2026-12-12T07:31:51.8330917Z Makefile:39: *** setup-linux is for Linux; this is windows. Use: make setup.  Stop.
+[UNKNOWN STEP] 2026-12-12T07:31:51.8331126Z 
+[UNKNOWN STEP] 2026-12-12T07:31:52.2519391Z --- make help (cmd.exe) (exit 0)
+[UNKNOWN STEP] 2026-12-12T07:31:52.2524701Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 help
+[UNKNOWN STEP] 2026-12-12T07:31:52.2525120Z KeyRing agent (Windows, experimental, unverified)
+[UNKNOWN STEP] 2026-12-12T07:31:52.2525547Z   make install-win  install JDK 21, Maven, Firefox if missing (changes nothing in your user environment)
+[UNKNOWN STEP] 2026-12-12T07:31:52.2526196Z   make setup-win    build the package, add the keyring command for your user, create the settings file (same as make setup)
+[UNKNOWN STEP] 2026-12-12T07:31:52.2526923Z   make start | stop | status
+[UNKNOWN STEP] 2026-12-12T07:31:52.2527226Z   make ui           open the window (works even before your terminal sees the new PATH)
+[UNKNOWN STEP] 2026-12-12T07:31:52.2527469Z   make login you@example.com
+[UNKNOWN STEP] 2026-12-12T07:31:52.2527669Z   make clock-in WS=workspace-code | break MSG="reason" | resume | clock-out
+[UNKNOWN STEP] 2026-12-12T07:31:52.2527885Z   make upload | recover | test
+[UNKNOWN STEP] 2026-12-12T07:31:52.2528138Z   make browser      register the browser host (Chrome, Edge, Firefox) and print the one step each browser needs
+[UNKNOWN STEP] 2026-12-12T07:31:52.2528551Z   make windows-collectors-on | windows-collectors-off   allow or disallow the UNVERIFIED Windows collectors (off by default)
+[UNKNOWN STEP] 2026-12-12T07:31:52.2528906Z   make consents     review and accept apps, domains, screenshots one by one
+[UNKNOWN STEP] 2026-12-12T07:31:52.2529059Z 
+[UNKNOWN STEP] 2026-12-12T07:31:52.5171493Z --- make clock-in without WS (cmd.exe) (exit 2)
+[UNKNOWN STEP] 2026-12-12T07:31:52.5174181Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 clock-in
+[UNKNOWN STEP] 2026-12-12T07:31:52.5174578Z usage: make clock-in WS=<workspace code>
+[UNKNOWN STEP] 2026-12-12T07:31:52.5174757Z make: *** [mk/windows.mk:45: clock-in] Error 2
+[UNKNOWN STEP] 2026-12-12T07:31:52.5174871Z 
+[UNKNOWN STEP] 2026-12-12T07:31:52.7655843Z --- make break without MSG (cmd.exe) (exit 2)
+[UNKNOWN STEP] 2026-12-12T07:31:52.7658349Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 break
+[UNKNOWN STEP] 2026-12-12T07:31:52.7658636Z usage: make break MSG="reason"
+[UNKNOWN STEP] 2026-12-12T07:31:52.7658792Z make: *** [mk/windows.mk:45: break] Error 2
+[UNKNOWN STEP] 2026-12-12T07:31:52.7658947Z 
+[UNKNOWN STEP] 2026-12-12T07:31:52.8019485Z --- make setup-linux on Windows (cmd.exe) (exit 2)
+[UNKNOWN STEP] 2026-12-12T07:31:52.8022820Z Makefile:39: *** setup-linux is for Linux; this is windows. Use: make setup.  Stop.
+[UNKNOWN STEP] 2026-12-12T07:31:52.8023266Z 
+[UNKNOWN STEP] 2026-12-12T07:31:52.8470823Z ##[group]Run . scripts/windows/ci-helpers.ps1
+[UNKNOWN STEP] 2026-12-12T07:31:52.8471080Z ^[[36;1m. scripts/windows/ci-helpers.ps1^[[0m
+[UNKNOWN STEP] 2026-12-12T07:31:52.8471257Z ^[[36;1m$r = Invoke-Capture { make setup-win }^[[0m
+[UNKNOWN STEP] 2026-12-12T07:31:52.8471450Z ^[[36;1mAssert-Success $r 'make setup-win' 'The window is:'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:31:52.8471726Z ^[[36;1m# setup must say whether THIS terminal already finds the commands, and what to do if not^[[0m
+[UNKNOWN STEP] 2026-12-12T07:31:52.8472161Z ^[[36;1mAssert-That ($r.Output -match 'This terminal already finds|This terminal does NOT see') 'setup did not say whether the terminal sees the new PATH entry'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:31:52.8472605Z ^[[36;1mAssert-That ($r.Output -match 'keyring-ui\.exe') 'setup did not print the full path of the window'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:31:52.8496330Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[UNKNOWN STEP] 2026-12-12T07:31:52.8496514Z env:
+[UNKNOWN STEP] 2026-12-12T07:31:52.8496634Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[UNKNOWN STEP] 2026-12-12T07:31:52.8496813Z   KR_PREV_COLLECTORS: __unset__
+[UNKNOWN STEP] 2026-12-12T07:31:52.8497028Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:31:52.8497338Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:31:52.8497597Z   MAVEN_ARGS: -ntp
+[UNKNOWN STEP] 2026-12-12T07:31:52.8497723Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:32:16.3783063Z --- make setup-win (exit 0)
+[UNKNOWN STEP] 2026-12-12T07:32:16.3792145Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 setup
+[UNKNOWN STEP] 2026-12-12T07:32:16.3792591Z == 1/5 tools (nothing is installed or changed here)
+[UNKNOWN STEP] 2026-12-12T07:32:16.3792780Z == 2/5 nothing from this package may be running
+[UNKNOWN STEP] 2026-12-12T07:32:16.3793049Z == 3/5 build (unsigned test package); the previous package is kept until the new one is validated
+[UNKNOWN STEP] 2026-12-12T07:32:16.3793467Z package ready: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64
+[UNKNOWN STEP] 2026-12-12T07:32:16.3793800Z == 4/5 the keyring command (your user PATH only) and the settings file
+[UNKNOWN STEP] 2026-12-12T07:32:16.3794212Z your user PATH now has exactly one KeyRing entry: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring (open a new terminal)
+[UNKNOWN STEP] 2026-12-12T07:32:16.3794602Z created D:\a\_temp\keyring-ci\keyring.properties
+[UNKNOWN STEP] 2026-12-12T07:32:16.3794787Z == 5/5 starter rating policy and approved names
+[UNKNOWN STEP] 2026-12-12T07:32:16.3795072Z created a starter rating policy: D:\a\_temp\keyring-ci\policy.json (edit it; anything not listed stays uncategorized)
+[UNKNOWN STEP] 2026-12-12T07:32:16.3795334Z Done.
+[UNKNOWN STEP] 2026-12-12T07:32:16.3795570Z Next:  make login you@example.com   ->   make ui   (or: make start, make clock-in WS=<workspace code>)
+[UNKNOWN STEP] 2026-12-12T07:32:16.3795965Z The window is:  D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring\keyring-ui.exe
+[UNKNOWN STEP] 2026-12-12T07:32:16.3796388Z This terminal does NOT see the new PATH entry yet, so "keyring" and "keyring-ui" will say "not recognized" here.
+[UNKNOWN STEP] 2026-12-12T07:32:16.3796784Z Close EVERY terminal window (Windows Terminal and VS Code terminals too) and open a new PowerShell, or sign out and in.
+[UNKNOWN STEP] 2026-12-12T07:32:16.3797085Z Until then: make ui, or run the full path above.
+[UNKNOWN STEP] 2026-12-12T07:32:16.3797509Z Optional collectors are OFF and unverified on Windows. To try them: make windows-collectors-on, restart the agent, then: keyring apps|activity|screenshots|domains on (each asks for your consent).
+[UNKNOWN STEP] 2026-12-12T07:32:16.3798020Z Browser domains: make browser (registers the host), then load the extension once (printed by make browser).
+[UNKNOWN STEP] 2026-12-12T07:32:16.3798226Z 
+[UNKNOWN STEP] 2026-12-12T07:32:16.4233982Z ##[group]Run . scripts/windows/ci-helpers.ps1
+[UNKNOWN STEP] 2026-12-12T07:32:16.4234274Z ^[[36;1m. scripts/windows/ci-helpers.ps1^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.4234572Z ^[[36;1m$img = Get-ChildItem dist -Directory -Filter 'keyring-agent-*-windows-*' | Select-Object -First 1^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.4234884Z ^[[36;1mAssert-That ($null -ne $img) 'no package folder under dist'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.4235097Z ^[[36;1m$dir = Join-Path $img.FullName 'keyring'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.4235401Z ^[[36;1mforeach ($f in 'keyring.exe', 'keyring-ui.exe') { Assert-That (Test-Path (Join-Path $dir $f)) "$f is missing in $dir" }^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.4235821Z ^[[36;1mAssert-That ($null -ne (Get-ChildItem dist -Filter 'keyring-agent-*-windows-*.zip')) 'the zip was not produced'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.4236241Z ^[[36;1mAssert-That (-not (Test-Path 'dist\.previous')) 'a previous-package folder was left behind after a successful setup'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.4236541Z ^[[36;1m$exe = Join-Path $dir 'keyring.exe'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.4236801Z ^[[36;1mAssert-Success (Invoke-Capture { & $exe help }) 'keyring help' '^usage: keyring'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.4237229Z ^[[36;1m$owned = @(Get-OwnedPathEntries (Join-Path $PWD 'dist'))^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.4237521Z ^[[36;1mAssert-That ($owned.Count -eq 1) "expected exactly one KeyRing PATH entry, found $($owned.Count)"^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.4237887Z ^[[36;1mAssert-That ($owned[0].TrimEnd('\') -ieq $dir.TrimEnd('\')) 'the PATH entry does not point at the new package'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.4238312Z ^[[36;1mforeach ($f in 'keyring.properties', 'policy.json') { Assert-That (Test-Path (Join-Path $env:KEYRING_HOME $f)) "$f was not created" }^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.4238860Z ^[[36;1mAssert-That ($null -ne (Select-String -Path (Join-Path $env:KEYRING_HOME 'keyring.properties') -Pattern '^supabase\.url=https://')) 'supabase.url was not filled in'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.4239265Z ^[[36;1m$acl = (& icacls.exe $env:KEYRING_HOME) -join "`n"^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.4239443Z ^[[36;1mWrite-Host $acl^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.4239770Z ^[[36;1mforeach ($bad in 'Everyone', 'Authenticated Users', 'BUILTIN\Users') { Assert-That ($acl -notmatch [regex]::Escape($bad)) "the profile grants access to $bad" }^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.4240188Z ^[[36;1m"KEYRING_EXE=$exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.4240467Z ^[[36;1m"KR_PKG_DIR=$dir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.4264401Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[UNKNOWN STEP] 2026-12-12T07:32:16.4264588Z env:
+[UNKNOWN STEP] 2026-12-12T07:32:16.4264700Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[UNKNOWN STEP] 2026-12-12T07:32:16.4264847Z   KR_PREV_COLLECTORS: __unset__
+[UNKNOWN STEP] 2026-12-12T07:32:16.4265057Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:32:16.4265372Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:32:16.4265596Z   MAVEN_ARGS: -ntp
+[UNKNOWN STEP] 2026-12-12T07:32:16.4265710Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:32:16.8174353Z --- keyring help (exit 0)
+[UNKNOWN STEP] 2026-12-12T07:32:16.8184906Z usage: keyring <command>
+[UNKNOWN STEP] 2026-12-12T07:32:16.8185716Z   start | stop | restart     the background agent that records
+[UNKNOWN STEP] 2026-12-12T07:32:16.8185960Z   login [EMAIL]              sign in with email and password
+[UNKNOWN STEP] 2026-12-12T07:32:16.8186177Z   logout                     remove the sign-in
+[UNKNOWN STEP] 2026-12-12T07:32:16.8186412Z   status | logs | ui         what is happening; the window
+[UNKNOWN STEP] 2026-12-12T07:32:16.8186648Z   clock-in CODE              start work in workspace CODE
+[UNKNOWN STEP] 2026-12-12T07:32:16.8186885Z   break REASON | resume      pause and continue collection
+[UNKNOWN STEP] 2026-12-12T07:32:16.8187125Z   clock-out                  finish; upload follows automatically
+[UNKNOWN STEP] 2026-12-12T07:32:16.8187368Z   recover                    acknowledge an interrupted session
+[UNKNOWN STEP] 2026-12-12T07:32:16.8187612Z   monitor [on|off|status]    log monitoring (off until you enable it)
+[UNKNOWN STEP] 2026-12-12T07:32:16.8190113Z   activity [on|off|status]   idle time and input recency (off until you enable it)
+[UNKNOWN STEP] 2026-12-12T07:32:16.8190473Z   apps [on|off|status]       foreground application usage (off until you enable it)
+[UNKNOWN STEP] 2026-12-12T07:32:16.8190816Z   screenshots [on|off|status] screen images of one display (off until you enable it)
+[UNKNOWN STEP] 2026-12-12T07:32:16.8191245Z   screenshots display auto|N  auto (default): the primary display, detected at every capture; N: one display you choose
+[UNKNOWN STEP] 2026-12-12T07:32:16.8191680Z   domains [on|off|status]    browser domains via the Chromium extension (off until you enable it)
+[UNKNOWN STEP] 2026-12-12T07:32:16.8192109Z   live [on|off|status]       send start/break/resume/finish while a session runs, not after (off until you enable it)
+[UNKNOWN STEP] 2026-12-12T07:32:16.8192585Z   live-evidence [on|off|status]     send the evidence you enabled in one-minute batches while a session runs (off until you enable it)
+[UNKNOWN STEP] 2026-12-12T07:32:16.8193040Z   live-screenshots [on|off|status]  also send screenshots while a session runs (a further, separate choice)
+[UNKNOWN STEP] 2026-12-12T07:32:16.8193531Z   data [status|delete]       local data kept by uninstall; delete it only on request (stops first, asks to confirm, never touches the server)
+[UNKNOWN STEP] 2026-12-12T07:32:16.8194170Z   browser install|uninstall  register the native-messaging host (--extension-id ID [--browser NAME])
+[UNKNOWN STEP] 2026-12-12T07:32:16.8194524Z   rating                     the latest activity-based rating, with its breakdown and coverage
+[UNKNOWN STEP] 2026-12-12T07:32:16.8194806Z   findings                   latest explainable results of log monitoring
+[UNKNOWN STEP] 2026-12-12T07:32:16.8195043Z   upload [session-id]        retry pending uploads now
+[UNKNOWN STEP] 2026-12-12T07:32:16.8195313Z   shots | fetch-shot ID      local and uploaded screenshots
+[UNKNOWN STEP] 2026-12-12T07:32:16.8195569Z   agent install | uninstall  start at login
+[UNKNOWN STEP] 2026-12-12T07:32:16.8195832Z   collect                    foreground diagnostic collector (no agent)
+[UNKNOWN STEP] 2026-12-12T07:32:16.8195992Z 
+[UNKNOWN STEP] 2026-12-12T07:32:16.8712512Z D:\a\_temp\keyring-ci BUILTIN\Administrators:(F)
+[UNKNOWN STEP] 2026-12-12T07:32:16.8712810Z                       runnervm7itno\runneradmin:(OI)(CI)(F)
+[UNKNOWN STEP] 2026-12-12T07:32:16.8712941Z 
+[UNKNOWN STEP] 2026-12-12T07:32:16.8713035Z Successfully processed 1 files; Failed processing 0 files
+[UNKNOWN STEP] 2026-12-12T07:32:16.9197460Z ##[group]Run . scripts/windows/ci-helpers.ps1
+[UNKNOWN STEP] 2026-12-12T07:32:16.9197760Z ^[[36;1m. scripts/windows/ci-helpers.ps1^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.9197930Z ^[[36;1m$canary = 'C:\kr-ci-canary'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.9198166Z ^[[36;1m$lookalike = 'C:\other-repo\dist\keyring-agent-9.9-windows-x86_64\keyring'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.9198518Z ^[[36;1m$raw = (Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames')^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.9198959Z ^[[36;1mSet-ItemProperty -Path 'HKCU:\Environment' -Name 'Path' -Value ($raw + ';' + $canary + ';' + $lookalike) -Type ExpandString^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.9199383Z ^[[36;1m"KR_PATH_TOUCHED=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.9199634Z ^[[36;1mforeach ($i in 1, 2) {^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.9199779Z ^[[36;1m  make setup-win^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.9200006Z ^[[36;1m  if ($LASTEXITCODE -ne 0) { throw "repeat setup $i failed (exit $LASTEXITCODE)" }^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.9200284Z ^[[36;1m}^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.9200524Z ^[[36;1m$after = (Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames') -split ';'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.9201006Z ^[[36;1mAssert-That (@(Get-OwnedPathEntries (Join-Path $PWD 'dist')).Count -eq 1) 'repeat setup grew the KeyRing PATH entries'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.9201447Z ^[[36;1mAssert-That ($after -contains $canary) 'an unrelated PATH entry was removed'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.9201964Z ^[[36;1mAssert-That ($after -contains $lookalike) 'a look-alike entry from another location was removed'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:16.9227798Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[UNKNOWN STEP] 2026-12-12T07:32:16.9228000Z env:
+[UNKNOWN STEP] 2026-12-12T07:32:16.9228129Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[UNKNOWN STEP] 2026-12-12T07:32:16.9228288Z   KR_PREV_COLLECTORS: __unset__
+[UNKNOWN STEP] 2026-12-12T07:32:16.9228543Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:32:16.9228866Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:32:16.9229095Z   MAVEN_ARGS: -ntp
+[UNKNOWN STEP] 2026-12-12T07:32:16.9229383Z   KEYRING_EXE: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring\keyring.exe
+[UNKNOWN STEP] 2026-12-12T07:32:16.9229840Z   KR_PKG_DIR: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring
+[UNKNOWN STEP] 2026-12-12T07:32:16.9230131Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:32:17.1572266Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 setup
+[UNKNOWN STEP] 2026-12-12T07:32:17.3831153Z == 1/5 tools (nothing is installed or changed here)
+[UNKNOWN STEP] 2026-12-12T07:32:17.4733071Z == 2/5 nothing from this package may be running
+[UNKNOWN STEP] 2026-12-12T07:32:17.5448949Z == 3/5 build (unsigned test package); the previous package is kept until the new one is validated
+[UNKNOWN STEP] 2026-12-12T07:32:30.7970648Z package ready: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64
+[UNKNOWN STEP] 2026-12-12T07:32:31.0322662Z == 4/5 the keyring command (your user PATH only) and the settings file
+[UNKNOWN STEP] 2026-12-12T07:32:31.0400728Z your user PATH already has the KeyRing entry: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring
+[UNKNOWN STEP] 2026-12-12T07:32:31.0494341Z config exists, left unchanged: D:\a\_temp\keyring-ci\keyring.properties
+[UNKNOWN STEP] 2026-12-12T07:32:31.0499488Z == 5/5 starter rating policy and approved names
+[UNKNOWN STEP] 2026-12-12T07:32:31.1902217Z Done.
+[UNKNOWN STEP] 2026-12-12T07:32:31.1907474Z Next:  make login you@example.com   ->   make ui   (or: make start, make clock-in WS=<workspace code>)
+[UNKNOWN STEP] 2026-12-12T07:32:31.1912077Z The window is:  D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring\keyring-ui.exe
+[UNKNOWN STEP] 2026-12-12T07:32:31.1940673Z This terminal already finds the commands: keyring, keyring-ui.
+[UNKNOWN STEP] 2026-12-12T07:32:31.1947230Z Optional collectors are OFF and unverified on Windows. To try them: make windows-collectors-on, restart the agent, then: keyring apps|activity|screenshots|domains on (each asks for your consent).
+[UNKNOWN STEP] 2026-12-12T07:32:31.1950304Z Browser domains: make browser (registers the host), then load the extension once (printed by make browser).
+[UNKNOWN STEP] 2026-12-12T07:32:31.2437923Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 setup
+[UNKNOWN STEP] 2026-12-12T07:32:31.4695543Z == 1/5 tools (nothing is installed or changed here)
+[UNKNOWN STEP] 2026-12-12T07:32:31.5576216Z == 2/5 nothing from this package may be running
+[UNKNOWN STEP] 2026-12-12T07:32:31.6291780Z == 3/5 build (unsigned test package); the previous package is kept until the new one is validated
+[UNKNOWN STEP] 2026-12-12T07:32:44.9500438Z package ready: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64
+[UNKNOWN STEP] 2026-12-12T07:32:45.1389166Z == 4/5 the keyring command (your user PATH only) and the settings file
+[UNKNOWN STEP] 2026-12-12T07:32:45.1463855Z your user PATH already has the KeyRing entry: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring
+[UNKNOWN STEP] 2026-12-12T07:32:45.1558059Z config exists, left unchanged: D:\a\_temp\keyring-ci\keyring.properties
+[UNKNOWN STEP] 2026-12-12T07:32:45.1562578Z == 5/5 starter rating policy and approved names
+[UNKNOWN STEP] 2026-12-12T07:32:45.2995807Z Done.
+[UNKNOWN STEP] 2026-12-12T07:32:45.3000913Z Next:  make login you@example.com   ->   make ui   (or: make start, make clock-in WS=<workspace code>)
+[UNKNOWN STEP] 2026-12-12T07:32:45.3006463Z The window is:  D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring\keyring-ui.exe
+[UNKNOWN STEP] 2026-12-12T07:32:45.3035082Z This terminal already finds the commands: keyring, keyring-ui.
+[UNKNOWN STEP] 2026-12-12T07:32:45.3040443Z Optional collectors are OFF and unverified on Windows. To try them: make windows-collectors-on, restart the agent, then: keyring apps|activity|screenshots|domains on (each asks for your consent).
+[UNKNOWN STEP] 2026-12-12T07:32:45.3044871Z Browser domains: make browser (registers the host), then load the extension once (printed by make browser).
+[UNKNOWN STEP] 2026-12-12T07:32:45.3806440Z ##[group]Run . scripts/windows/ci-helpers.ps1
+[UNKNOWN STEP] 2026-12-12T07:32:45.3806691Z ^[[36;1m. scripts/windows/ci-helpers.ps1^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:45.3807028Z ^[[36;1m$pkgDir = Split-Path (Split-Path $env:KEYRING_EXE)        # ...\dist\keyring-agent-...  (the folder a stray terminal or Explorer window can hold)^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:45.3807493Z ^[[36;1m$holder = Start-Process -FilePath cmd.exe -ArgumentList '/k' -WorkingDirectory $pkgDir -PassThru -WindowStyle Hidden^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:45.3807778Z ^[[36;1mtry {^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:45.3807889Z ^[[36;1m  Start-Sleep -Seconds 2^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:45.3808039Z ^[[36;1m  $r = Invoke-Capture { make setup-win }^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:45.3808271Z ^[[36;1m  Assert-Success $r 'make setup-win with a terminal inside the old package folder'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:45.3808597Z ^[[36;1m  Write-Host ("fallback used (folder was held): " + ($r.Output -match 'its contents were moved aside'))^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:45.3808949Z ^[[36;1m  Assert-That (Test-Path $env:KEYRING_EXE) 'the executable is missing after setup'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:45.3809420Z ^[[36;1m  Assert-Success (Invoke-Capture { & $env:KEYRING_EXE help }) 'the rebuilt keyring.exe runs' '^usage: keyring'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:45.3809775Z ^[[36;1m  Assert-That (-not (Test-Path 'dist\.previous')) 'a previous-package folder was left behind'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:45.3810006Z ^[[36;1m} finally {^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:45.3810179Z ^[[36;1m  Stop-Process -Id $holder.Id -Force -ErrorAction SilentlyContinue^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:45.3810364Z ^[[36;1m}^[[0m
+[UNKNOWN STEP] 2026-12-12T07:32:45.3833823Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[UNKNOWN STEP] 2026-12-12T07:32:45.3833997Z env:
+[UNKNOWN STEP] 2026-12-12T07:32:45.3834105Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[UNKNOWN STEP] 2026-12-12T07:32:45.3834247Z   KR_PREV_COLLECTORS: __unset__
+[UNKNOWN STEP] 2026-12-12T07:32:45.3834454Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:32:45.3834757Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:32:45.3834977Z   MAVEN_ARGS: -ntp
+[UNKNOWN STEP] 2026-12-12T07:32:45.3835244Z   KEYRING_EXE: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring\keyring.exe
+[UNKNOWN STEP] 2026-12-12T07:32:45.3835649Z   KR_PKG_DIR: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring
+[UNKNOWN STEP] 2026-12-12T07:32:45.3835900Z   KR_PATH_TOUCHED: 1
+[UNKNOWN STEP] 2026-12-12T07:32:45.3836384Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:33:02.6409605Z --- make setup-win with a terminal inside the old package folder (exit 0)
+[UNKNOWN STEP] 2026-12-12T07:33:02.6419622Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 setup
+[UNKNOWN STEP] 2026-12-12T07:33:02.6420061Z == 1/5 tools (nothing is installed or changed here)
+[UNKNOWN STEP] 2026-12-12T07:33:02.6420329Z == 2/5 nothing from this package may be running
+[UNKNOWN STEP] 2026-12-12T07:33:02.6420719Z == 3/5 build (unsigned test package); the previous package is kept until the new one is validated
+[UNKNOWN STEP] 2026-12-12T07:33:02.6421330Z the previous package folder itself is in use (a terminal or Explorer window is inside it); its contents were moved aside instead
+[UNKNOWN STEP] 2026-12-12T07:33:02.6421994Z package ready: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64
+[UNKNOWN STEP] 2026-12-12T07:33:02.6422490Z == 4/5 the keyring command (your user PATH only) and the settings file
+[UNKNOWN STEP] 2026-12-12T07:33:02.6422900Z your user PATH already has the KeyRing entry: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring
+[UNKNOWN STEP] 2026-12-12T07:33:02.6423277Z config exists, left unchanged: D:\a\_temp\keyring-ci\keyring.properties
+[UNKNOWN STEP] 2026-12-12T07:33:02.6423496Z == 5/5 starter rating policy and approved names
+[UNKNOWN STEP] 2026-12-12T07:33:02.6423647Z Done.
+[UNKNOWN STEP] 2026-12-12T07:33:02.6423849Z Next:  make login you@example.com   ->   make ui   (or: make start, make clock-in WS=<workspace code>)
+[UNKNOWN STEP] 2026-12-12T07:33:02.6426199Z The window is:  D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring\keyring-ui.exe
+[UNKNOWN STEP] 2026-12-12T07:33:02.6426620Z This terminal already finds the commands: keyring, keyring-ui.
+[UNKNOWN STEP] 2026-12-12T07:33:02.6427072Z Optional collectors are OFF and unverified on Windows. To try them: make windows-collectors-on, restart the agent, then: keyring apps|activity|screenshots|domains on (each asks for your consent).
+[UNKNOWN STEP] 2026-12-12T07:33:02.6427620Z Browser domains: make browser (registers the host), then load the extension once (printed by make browser).
+[UNKNOWN STEP] 2026-12-12T07:33:02.6427834Z 
+[UNKNOWN STEP] 2026-12-12T07:33:02.6522721Z fallback used (folder was held): True
+[UNKNOWN STEP] 2026-12-12T07:33:02.8062349Z --- the rebuilt keyring.exe runs (exit 0)
+[UNKNOWN STEP] 2026-12-12T07:33:02.8065142Z usage: keyring <command>
+[UNKNOWN STEP] 2026-12-12T07:33:02.8065420Z   start | stop | restart     the background agent that records
+[UNKNOWN STEP] 2026-12-12T07:33:02.8065748Z   login [EMAIL]              sign in with email and password
+[UNKNOWN STEP] 2026-12-12T07:33:02.8066035Z   logout                     remove the sign-in
+[UNKNOWN STEP] 2026-12-12T07:33:02.8066350Z   status | logs | ui         what is happening; the window
+[UNKNOWN STEP] 2026-12-12T07:33:02.8066943Z   clock-in CODE              start work in workspace CODE
+[UNKNOWN STEP] 2026-12-12T07:33:02.8067228Z   break REASON | resume      pause and continue collection
+[UNKNOWN STEP] 2026-12-12T07:33:02.8067531Z   clock-out                  finish; upload follows automatically
+[UNKNOWN STEP] 2026-12-12T07:33:02.8067846Z   recover                    acknowledge an interrupted session
+[UNKNOWN STEP] 2026-12-12T07:33:02.8068169Z   monitor [on|off|status]    log monitoring (off until you enable it)
+[UNKNOWN STEP] 2026-12-12T07:33:02.8068547Z   activity [on|off|status]   idle time and input recency (off until you enable it)
+[UNKNOWN STEP] 2026-12-12T07:33:02.8068959Z   apps [on|off|status]       foreground application usage (off until you enable it)
+[UNKNOWN STEP] 2026-12-12T07:33:02.8069372Z   screenshots [on|off|status] screen images of one display (off until you enable it)
+[UNKNOWN STEP] 2026-12-12T07:33:02.8069905Z   screenshots display auto|N  auto (default): the primary display, detected at every capture; N: one display you choose
+[UNKNOWN STEP] 2026-12-12T07:33:02.8070544Z   domains [on|off|status]    browser domains via the Chromium extension (off until you enable it)
+[UNKNOWN STEP] 2026-12-12T07:33:02.8071119Z   live [on|off|status]       send start/break/resume/finish while a session runs, not after (off until you enable it)
+[UNKNOWN STEP] 2026-12-12T07:33:02.8071736Z   live-evidence [on|off|status]     send the evidence you enabled in one-minute batches while a session runs (off until you enable it)
+[UNKNOWN STEP] 2026-12-12T07:33:02.8072339Z   live-screenshots [on|off|status]  also send screenshots while a session runs (a further, separate choice)
+[UNKNOWN STEP] 2026-12-12T07:33:02.8072967Z   data [status|delete]       local data kept by uninstall; delete it only on request (stops first, asks to confirm, never touches the server)
+[UNKNOWN STEP] 2026-12-12T07:33:02.8073574Z   browser install|uninstall  register the native-messaging host (--extension-id ID [--browser NAME])
+[UNKNOWN STEP] 2026-12-12T07:33:02.8074056Z   rating                     the latest activity-based rating, with its breakdown and coverage
+[UNKNOWN STEP] 2026-12-12T07:33:02.8074452Z   findings                   latest explainable results of log monitoring
+[UNKNOWN STEP] 2026-12-12T07:33:02.8074769Z   upload [session-id]        retry pending uploads now
+[UNKNOWN STEP] 2026-12-12T07:33:02.8075053Z   shots | fetch-shot ID      local and uploaded screenshots
+[UNKNOWN STEP] 2026-12-12T07:33:02.8075305Z   agent install | uninstall  start at login
+[UNKNOWN STEP] 2026-12-12T07:33:02.8075590Z   collect                    foreground diagnostic collector (no agent)
+[UNKNOWN STEP] 2026-12-12T07:33:02.8075785Z 
+[UNKNOWN STEP] 2026-12-12T07:33:02.8406396Z ##[group]Run . scripts/windows/ci-helpers.ps1
+[UNKNOWN STEP] 2026-12-12T07:33:02.8406732Z ^[[36;1m. scripts/windows/ci-helpers.ps1^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:02.8406942Z ^[[36;1m$before = (Get-FileHash $env:KEYRING_EXE -Algorithm SHA256).Hash^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:02.8407249Z ^[[36;1m$pathBefore = (Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames')^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:02.8407599Z ^[[36;1mAssert-Success (Invoke-Capture { & $env:KEYRING_EXE agent start }) 'keyring agent start'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:02.8407909Z ^[[36;1m"KR_AGENT_STARTED=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:02.8408156Z ^[[36;1mStart-Sleep -Seconds 5^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:02.8408396Z ^[[36;1mAssert-Success (Invoke-Capture { & $env:KEYRING_EXE status }) 'keyring status while running'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:02.8408651Z ^[[36;1m$r = Invoke-Capture { make setup-win }^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:02.8408897Z ^[[36;1mAssert-Result $r 'make setup-win while the agent runs' -1 'is running'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:02.8409203Z ^[[36;1mAssert-That (Test-Path $env:KEYRING_EXE) 'the executable disappeared after the refused setup'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:02.8409603Z ^[[36;1mAssert-That ((Get-FileHash $env:KEYRING_EXE -Algorithm SHA256).Hash -eq $before) 'the executable changed after the refused setup'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:02.8410013Z ^[[36;1mAssert-That (-not (Test-Path 'dist\.previous')) 'a refused setup left a previous-package folder'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:02.8410461Z ^[[36;1mAssert-That ((Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames') -eq $pathBefore) 'a refused setup changed the user PATH'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:02.8411035Z ^[[36;1mAssert-Success (Invoke-Capture { & $env:KEYRING_EXE agent stop }) 'keyring agent stop'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:02.8411277Z ^[[36;1mStart-Sleep -Seconds 3^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:02.8411489Z ^[[36;1m"KR_AGENT_STARTED=0" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:02.8438300Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[UNKNOWN STEP] 2026-12-12T07:33:02.8438503Z env:
+[UNKNOWN STEP] 2026-12-12T07:33:02.8438624Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[UNKNOWN STEP] 2026-12-12T07:33:02.8438808Z   KR_PREV_COLLECTORS: __unset__
+[UNKNOWN STEP] 2026-12-12T07:33:02.8439052Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:33:02.8439355Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:33:02.8439578Z   MAVEN_ARGS: -ntp
+[UNKNOWN STEP] 2026-12-12T07:33:02.8439855Z   KEYRING_EXE: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring\keyring.exe
+[UNKNOWN STEP] 2026-12-12T07:33:02.8440287Z   KR_PKG_DIR: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring
+[UNKNOWN STEP] 2026-12-12T07:33:02.8440550Z   KR_PATH_TOUCHED: 1
+[UNKNOWN STEP] 2026-12-12T07:33:02.8440669Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:33:03.8229969Z --- keyring agent start (exit 0)
+[UNKNOWN STEP] 2026-12-12T07:33:03.8240758Z agent started (log: D:\a\_temp\keyring-ci\agent.log)
+[UNKNOWN STEP] 2026-12-12T07:33:03.8240902Z 
+[UNKNOWN STEP] 2026-12-12T07:33:09.0050607Z --- keyring status while running (exit 0)
+[UNKNOWN STEP] 2026-12-12T07:33:09.0053263Z agent: running (pid 992)
+[UNKNOWN STEP] 2026-12-12T07:33:09.0053510Z supabase: peicgddznzeumuftieok.supabase.co
+[UNKNOWN STEP] 2026-12-12T07:33:09.0054093Z identity: not signed in
+[UNKNOWN STEP] 2026-12-12T07:33:09.0054239Z state: CLOCKED_OUT
+[UNKNOWN STEP] 2026-12-12T07:33:09.0054370Z no session on this machine yet.
+[UNKNOWN STEP] 2026-12-12T07:33:09.0054506Z pending uploads: 0
+[UNKNOWN STEP] 2026-12-12T07:33:09.0054629Z sync: IDLE - not signed in
+[UNKNOWN STEP] 2026-12-12T07:33:09.0067228Z upload state: idle (nothing confirmed yet)
+[UNKNOWN STEP] 2026-12-12T07:33:09.0067467Z last upload: n/a
+[UNKNOWN STEP] 2026-12-12T07:33:09.0067747Z collector: running (pid 992, last tick 2026-12-12T07:33:08.346Z)
+[UNKNOWN STEP] 2026-12-12T07:33:09.0068124Z log monitoring: OFF (enable: keyring monitor on) - DISABLED, monitoring is off
+[UNKNOWN STEP] 2026-12-12T07:33:09.0068456Z encryption: on (key in Windows DPAPI)
+[UNKNOWN STEP] 2026-12-12T07:33:09.0069147Z telemetry: 0 pending samples � last: none yet
+[UNKNOWN STEP] 2026-12-12T07:33:09.0071436Z screenshots: 0/0 pending � last: none yet � provider ok
+[UNKNOWN STEP] 2026-12-12T07:33:09.0071740Z evidence storage: 0 / 268435456 bytes
+[UNKNOWN STEP] 2026-12-12T07:33:09.0071889Z 
+[UNKNOWN STEP] 2026-12-12T07:33:09.5030127Z --- make setup-win while the agent runs (exit 2)
+[UNKNOWN STEP] 2026-12-12T07:33:09.5033087Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 setup
+[UNKNOWN STEP] 2026-12-12T07:33:09.5033561Z == 1/5 tools (nothing is installed or changed here)
+[UNKNOWN STEP] 2026-12-12T07:33:09.5033844Z == 2/5 nothing from this package may be running
+[UNKNOWN STEP] 2026-12-12T07:33:09.5034334Z a KeyRing agent or window from D:\a\employee_monitering\employee_monitering\dist is running (process 992). Run "make 
+[UNKNOWN STEP] 2026-12-12T07:33:09.5034891Z stop" (and close keyring-ui), then run make setup-win again. Nothing was changed.
+[UNKNOWN STEP] 2026-12-12T07:33:09.5035339Z At D:\a\employee_monitering\employee_monitering\scripts\windows\keyring.ps1:111 char:7
+[UNKNOWN STEP] 2026-12-12T07:33:09.5035907Z +       throw "a KeyRing agent or window from $distRoot is running (pro ...
+[UNKNOWN STEP] 2026-12-12T07:33:09.5036437Z +       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+[UNKNOWN STEP] 2026-12-12T07:33:09.5037266Z     + CategoryInfo          : OperationStopped: (a KeyRing agent...ng was changed.:String) [], RuntimeException
+[UNKNOWN STEP] 2026-12-12T07:33:09.5037838Z     + FullyQualifiedErrorId : a KeyRing agent or window from D:\a\employee_monitering\employee_monitering\dist is runn 
+[UNKNOWN STEP] 2026-12-12T07:33:09.5038417Z    ing (process 992). Run "make stop" (and close keyring-ui), then run make setup-win again. Nothing was changed.
+[UNKNOWN STEP] 2026-12-12T07:33:09.5039256Z  
+[UNKNOWN STEP] 2026-12-12T07:33:09.5039795Z make: *** [mk/windows.mk:27: setup] Error 1
+[UNKNOWN STEP] 2026-12-12T07:33:09.5040303Z 
+[UNKNOWN STEP] 2026-12-12T07:33:10.3251752Z --- keyring agent stop (exit 0)
+[UNKNOWN STEP] 2026-12-12T07:33:10.3254478Z agent stopping
+[UNKNOWN STEP] 2026-12-12T07:33:10.3254595Z 
+[UNKNOWN STEP] 2026-12-12T07:33:13.3813351Z ##[group]Run . scripts/windows/ci-helpers.ps1
+[UNKNOWN STEP] 2026-12-12T07:33:13.3813743Z ^[[36;1m. scripts/windows/ci-helpers.ps1^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:13.3814063Z ^[[36;1m$before = (Get-FileHash $env:KEYRING_EXE -Algorithm SHA256).Hash^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:13.3814550Z ^[[36;1m$pathBefore = (Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames')^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:13.3814948Z ^[[36;1m$savedMvn = $env:MVN^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:13.3815317Z ^[[36;1m$env:MVN = 'C:\does-not-exist\mvn.cmd'          # makes the real build fail, with no test hook in the script^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:13.3816075Z ^[[36;1mtry { $r = Invoke-Capture { make setup-win } } finally { if ($null -eq $savedMvn) { Remove-Item Env:MVN -ErrorAction SilentlyContinue } else { $env:MVN = $savedMvn } }^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:13.3816809Z ^[[36;1mAssert-Result $r 'make setup-win with a failing build' -1 'build failed|Maven|mvn'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:13.3817396Z ^[[36;1mAssert-That (Test-Path $env:KEYRING_EXE) 'the previous executable is gone after a failed build'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:13.3818071Z ^[[36;1mAssert-That ((Get-FileHash $env:KEYRING_EXE -Algorithm SHA256).Hash -eq $before) 'the previous executable changed after a failed build'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:13.3818799Z ^[[36;1mAssert-Success (Invoke-Capture { & $env:KEYRING_EXE help }) 'the previous keyring.exe still runs' '^usage: keyring'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:13.3819412Z ^[[36;1mAssert-That (-not (Test-Path 'dist\.previous')) 'a failed build left a previous-package folder'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:13.3820132Z ^[[36;1mAssert-That ((Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames') -eq $pathBefore) 'a failed build changed the user PATH'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:13.3855596Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[UNKNOWN STEP] 2026-12-12T07:33:13.3855891Z env:
+[UNKNOWN STEP] 2026-12-12T07:33:13.3856064Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[UNKNOWN STEP] 2026-12-12T07:33:13.3856313Z   KR_PREV_COLLECTORS: __unset__
+[UNKNOWN STEP] 2026-12-12T07:33:13.3856646Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:33:13.3857134Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:33:13.3857495Z   MAVEN_ARGS: -ntp
+[UNKNOWN STEP] 2026-12-12T07:33:13.3857934Z   KEYRING_EXE: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring\keyring.exe
+[UNKNOWN STEP] 2026-12-12T07:33:13.3858617Z   KR_PKG_DIR: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring
+[UNKNOWN STEP] 2026-12-12T07:33:13.3859043Z   KR_PATH_TOUCHED: 1
+[UNKNOWN STEP] 2026-12-12T07:33:13.3859222Z   KR_AGENT_STARTED: 0
+[UNKNOWN STEP] 2026-12-12T07:33:13.3859381Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:33:14.6297238Z --- make setup-win with a failing build (exit 2)
+[UNKNOWN STEP] 2026-12-12T07:33:14.6307096Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 setup
+[UNKNOWN STEP] 2026-12-12T07:33:14.6307580Z == 1/5 tools (nothing is installed or changed here)
+[UNKNOWN STEP] 2026-12-12T07:33:14.6307800Z == 2/5 nothing from this package may be running
+[UNKNOWN STEP] 2026-12-12T07:33:14.6308050Z == 3/5 build (unsigned test package); the previous package is kept until the new one is validated
+[UNKNOWN STEP] 2026-12-12T07:33:14.6322446Z ##[error]Exception in thread "main" java.io.IOException: Cannot run program "C:\does-not-exist\mvn.cmd" (in directory "D:\a\employee_monitering\employee_monitering"): CreateProcess error=2, The system cannot find the file specified
+[UNKNOWN STEP] 2026-12-12T07:33:14.6327108Z 	at java.base/java.lang.ProcessBuilder.start(ProcessBuilder.java:1170)
+[UNKNOWN STEP] 2026-12-12T07:33:14.6327383Z 	at java.base/java.lang.ProcessBuilder.start(ProcessBuilder.java:1089)
+[UNKNOWN STEP] 2026-12-12T07:33:14.6327592Z 	at Package.run(Package.java:151)
+[UNKNOWN STEP] 2026-12-12T07:33:14.6327742Z 	at Package.main(Package.java:41)
+[UNKNOWN STEP] 2026-12-12T07:33:14.6327982Z Caused by: java.io.IOException: CreateProcess error=2, The system cannot find the file specified
+[UNKNOWN STEP] 2026-12-12T07:33:14.6328540Z 	at java.base/java.lang.ProcessImpl.create(Native Method)
+[UNKNOWN STEP] 2026-12-12T07:33:14.6330638Z 	at java.base/java.lang.ProcessImpl.<init>(ProcessImpl.java:506)
+[UNKNOWN STEP] 2026-12-12T07:33:14.6330898Z 	at java.base/java.lang.ProcessImpl.start(ProcessImpl.java:159)
+[UNKNOWN STEP] 2026-12-12T07:33:14.6331146Z 	at java.base/java.lang.ProcessBuilder.start(ProcessBuilder.java:1126)
+[UNKNOWN STEP] 2026-12-12T07:33:14.6331391Z 	at java.base/java.lang.ProcessBuilder.start(ProcessBuilder.java:1089)
+[UNKNOWN STEP] 2026-12-12T07:33:14.6331586Z 	at Package.run(Package.java:151)
+[UNKNOWN STEP] 2026-12-12T07:33:14.6331723Z 	at Package.main(Package.java:41)
+[UNKNOWN STEP] 2026-12-12T07:33:14.6332003Z 	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+[UNKNOWN STEP] 2026-12-12T07:33:14.6332319Z 	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+[UNKNOWN STEP] 2026-12-12T07:33:14.6332563Z 	at jdk.compiler/com.sun.tools.javac.launcher.Main.execute(Main.java:484)
+[UNKNOWN STEP] 2026-12-12T07:33:14.6332826Z 	at jdk.compiler/com.sun.tools.javac.launcher.Main.run(Main.java:208)
+[UNKNOWN STEP] 2026-12-12T07:33:14.6333080Z 	at jdk.compiler/com.sun.tools.javac.launcher.Main.main(Main.java:135)
+[UNKNOWN STEP] 2026-12-12T07:33:14.6333319Z package build failed (java scripts\Package.java exited with 1)
+[UNKNOWN STEP] 2026-12-12T07:33:14.6333579Z At D:\a\employee_monitering\employee_monitering\scripts\windows\keyring.ps1:116 char:34
+[UNKNOWN STEP] 2026-12-12T07:33:14.6333862Z + ... DE -ne 0) { throw "package build failed (java scripts\Package.java ex ...
+[UNKNOWN STEP] 2026-12-12T07:33:14.6334078Z +                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+[UNKNOWN STEP] 2026-12-12T07:33:14.6334350Z     + CategoryInfo          : OperationStopped: (package build f... exited with 1):String) [], RuntimeException
+[UNKNOWN STEP] 2026-12-12T07:33:14.6334677Z     + FullyQualifiedErrorId : package build failed (java scripts\Package.java exited with 1)
+[UNKNOWN STEP] 2026-12-12T07:33:14.6334901Z  
+[UNKNOWN STEP] 2026-12-12T07:33:14.6335013Z make: *** [mk/windows.mk:27: setup] Error 1
+[UNKNOWN STEP] 2026-12-12T07:33:14.6335118Z 
+[UNKNOWN STEP] 2026-12-12T07:33:14.7828957Z --- the previous keyring.exe still runs (exit 0)
+[UNKNOWN STEP] 2026-12-12T07:33:14.7831865Z usage: keyring <command>
+[UNKNOWN STEP] 2026-12-12T07:33:14.7832134Z   start | stop | restart     the background agent that records
+[UNKNOWN STEP] 2026-12-12T07:33:14.7832415Z   login [EMAIL]              sign in with email and password
+[UNKNOWN STEP] 2026-12-12T07:33:14.7832605Z   logout                     remove the sign-in
+[UNKNOWN STEP] 2026-12-12T07:33:14.7832803Z   status | logs | ui         what is happening; the window
+[UNKNOWN STEP] 2026-12-12T07:33:14.7833000Z   clock-in CODE              start work in workspace CODE
+[UNKNOWN STEP] 2026-12-12T07:33:14.7833193Z   break REASON | resume      pause and continue collection
+[UNKNOWN STEP] 2026-12-12T07:33:14.7833404Z   clock-out                  finish; upload follows automatically
+[UNKNOWN STEP] 2026-12-12T07:33:14.7833609Z   recover                    acknowledge an interrupted session
+[UNKNOWN STEP] 2026-12-12T07:33:14.7833834Z   monitor [on|off|status]    log monitoring (off until you enable it)
+[UNKNOWN STEP] 2026-12-12T07:33:14.7834078Z   activity [on|off|status]   idle time and input recency (off until you enable it)
+[UNKNOWN STEP] 2026-12-12T07:33:14.7834348Z   apps [on|off|status]       foreground application usage (off until you enable it)
+[UNKNOWN STEP] 2026-12-12T07:33:14.7834624Z   screenshots [on|off|status] screen images of one display (off until you enable it)
+[UNKNOWN STEP] 2026-12-12T07:33:14.7834965Z   screenshots display auto|N  auto (default): the primary display, detected at every capture; N: one display you choose
+[UNKNOWN STEP] 2026-12-12T07:33:14.7835326Z   domains [on|off|status]    browser domains via the Chromium extension (off until you enable it)
+[UNKNOWN STEP] 2026-12-12T07:33:14.7835671Z   live [on|off|status]       send start/break/resume/finish while a session runs, not after (off until you enable it)
+[UNKNOWN STEP] 2026-12-12T07:33:14.7836075Z   live-evidence [on|off|status]     send the evidence you enabled in one-minute batches while a session runs (off until you enable it)
+[UNKNOWN STEP] 2026-12-12T07:33:14.7836469Z   live-screenshots [on|off|status]  also send screenshots while a session runs (a further, separate choice)
+[UNKNOWN STEP] 2026-12-12T07:33:14.7836877Z   data [status|delete]       local data kept by uninstall; delete it only on request (stops first, asks to confirm, never touches the server)
+[UNKNOWN STEP] 2026-12-12T07:33:14.7838399Z   browser install|uninstall  register the native-messaging host (--extension-id ID [--browser NAME])
+[UNKNOWN STEP] 2026-12-12T07:33:14.7838719Z   rating                     the latest activity-based rating, with its breakdown and coverage
+[UNKNOWN STEP] 2026-12-12T07:33:14.7838975Z   findings                   latest explainable results of log monitoring
+[UNKNOWN STEP] 2026-12-12T07:33:14.7839187Z   upload [session-id]        retry pending uploads now
+[UNKNOWN STEP] 2026-12-12T07:33:14.7839386Z   shots | fetch-shot ID      local and uploaded screenshots
+[UNKNOWN STEP] 2026-12-12T07:33:14.7839568Z   agent install | uninstall  start at login
+[UNKNOWN STEP] 2026-12-12T07:33:14.7839756Z   collect                    foreground diagnostic collector (no agent)
+[UNKNOWN STEP] 2026-12-12T07:33:14.7839886Z 
+[UNKNOWN STEP] 2026-12-12T07:33:14.8320309Z ##[group]Run . scripts/windows/ci-helpers.ps1
+[UNKNOWN STEP] 2026-12-12T07:33:14.8320548Z ^[[36;1m. scripts/windows/ci-helpers.ps1^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:14.8320801Z ^[[36;1mAssert-Success (Invoke-Capture { & $env:KEYRING_EXE agent start }) 'keyring agent start'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:14.8321141Z ^[[36;1m"KR_AGENT_STARTED=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:14.8321370Z ^[[36;1mStart-Sleep -Seconds 5^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:14.8321588Z ^[[36;1mAssert-Success (Invoke-Capture { & $env:KEYRING_EXE status }) 'keyring status'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:14.8321894Z ^[[36;1mAssert-Success (Invoke-Capture { & $env:KEYRING_EXE agent stop }) 'keyring agent stop'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:14.8322193Z ^[[36;1m"KR_AGENT_STARTED=0" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:14.8346807Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[UNKNOWN STEP] 2026-12-12T07:33:14.8347000Z env:
+[UNKNOWN STEP] 2026-12-12T07:33:14.8347151Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[UNKNOWN STEP] 2026-12-12T07:33:14.8347294Z   KR_PREV_COLLECTORS: __unset__
+[UNKNOWN STEP] 2026-12-12T07:33:14.8347508Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:33:14.8347819Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:33:14.8348056Z   MAVEN_ARGS: -ntp
+[UNKNOWN STEP] 2026-12-12T07:33:14.8348324Z   KEYRING_EXE: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring\keyring.exe
+[UNKNOWN STEP] 2026-12-12T07:33:14.8348743Z   KR_PKG_DIR: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring
+[UNKNOWN STEP] 2026-12-12T07:33:14.8349013Z   KR_PATH_TOUCHED: 1
+[UNKNOWN STEP] 2026-12-12T07:33:14.8349130Z   KR_AGENT_STARTED: 0
+[UNKNOWN STEP] 2026-12-12T07:33:14.8349245Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:33:15.6004126Z --- keyring agent start (exit 0)
+[UNKNOWN STEP] 2026-12-12T07:33:15.6013852Z agent started (log: D:\a\_temp\keyring-ci\agent.log)
+[UNKNOWN STEP] 2026-12-12T07:33:15.6014051Z 
+[UNKNOWN STEP] 2026-12-12T07:33:20.7870724Z --- keyring status (exit 0)
+[UNKNOWN STEP] 2026-12-12T07:33:20.7873697Z agent: running (pid 3068)
+[UNKNOWN STEP] 2026-12-12T07:33:20.7873979Z supabase: peicgddznzeumuftieok.supabase.co
+[UNKNOWN STEP] 2026-12-12T07:33:20.7874230Z identity: not signed in
+[UNKNOWN STEP] 2026-12-12T07:33:20.7874374Z state: CLOCKED_OUT
+[UNKNOWN STEP] 2026-12-12T07:33:20.7874500Z no session on this machine yet.
+[UNKNOWN STEP] 2026-12-12T07:33:20.7874645Z pending uploads: 0
+[UNKNOWN STEP] 2026-12-12T07:33:20.7874769Z sync: IDLE - not signed in
+[UNKNOWN STEP] 2026-12-12T07:33:20.7874918Z upload state: idle (nothing confirmed yet)
+[UNKNOWN STEP] 2026-12-12T07:33:20.7875075Z last upload: n/a
+[UNKNOWN STEP] 2026-12-12T07:33:20.7875237Z collector: running (pid 3068, last tick 2026-12-12T07:33:20.304Z)
+[UNKNOWN STEP] 2026-12-12T07:33:20.7875490Z log monitoring: OFF (enable: keyring monitor on) - DISABLED, monitoring is off
+[UNKNOWN STEP] 2026-12-12T07:33:20.7875704Z encryption: on (key in Windows DPAPI)
+[UNKNOWN STEP] 2026-12-12T07:33:20.7876129Z telemetry: 0 pending samples � last: none yet
+[UNKNOWN STEP] 2026-12-12T07:33:20.7876364Z screenshots: 0/0 pending � last: none yet � provider ok
+[UNKNOWN STEP] 2026-12-12T07:33:20.7876553Z evidence storage: 0 / 268435456 bytes
+[UNKNOWN STEP] 2026-12-12T07:33:20.7876649Z 
+[UNKNOWN STEP] 2026-12-12T07:33:21.5946632Z --- keyring agent stop (exit 0)
+[UNKNOWN STEP] 2026-12-12T07:33:21.5949823Z agent stopping
+[UNKNOWN STEP] 2026-12-12T07:33:21.5949972Z 
+[UNKNOWN STEP] 2026-12-12T07:33:21.6486144Z ##[group]Run . scripts/windows/ci-helpers.ps1
+[UNKNOWN STEP] 2026-12-12T07:33:21.6486532Z ^[[36;1m. scripts/windows/ci-helpers.ps1^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:21.6486861Z ^[[36;1mAssert-That ([string]::IsNullOrEmpty($env:KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS)) 'the experimental switch is set in this process'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:21.6487216Z ^[[36;1m$r = Invoke-Capture { & $env:KEYRING_EXE apps on }^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:21.6487488Z ^[[36;1mAssert-Result $r 'keyring apps on (default)' -1 'not available on Windows in this release'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:21.6487840Z ^[[36;1mAssert-That (-not (Test-Path (Join-Path $env:KEYRING_HOME 'apps.json'))) 'a consent file was written'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:21.6488135Z ^[[36;1m$r = Invoke-Capture { & $env:KEYRING_EXE monitor on }^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:21.6488406Z ^[[36;1mAssert-Result $r 'keyring monitor on (default)' -1 'not available on Windows in this release'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:21.6488822Z ^[[36;1mAssert-That (-not (Test-Path (Join-Path $env:KEYRING_HOME 'monitoring.json'))) 'a log-monitoring consent file was written'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:21.6515116Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[UNKNOWN STEP] 2026-12-12T07:33:21.6515321Z env:
+[UNKNOWN STEP] 2026-12-12T07:33:21.6515441Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[UNKNOWN STEP] 2026-12-12T07:33:21.6515593Z   KR_PREV_COLLECTORS: __unset__
+[UNKNOWN STEP] 2026-12-12T07:33:21.6515801Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:33:21.6516120Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:33:21.6516344Z   MAVEN_ARGS: -ntp
+[UNKNOWN STEP] 2026-12-12T07:33:21.6516614Z   KEYRING_EXE: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring\keyring.exe
+[UNKNOWN STEP] 2026-12-12T07:33:21.6517043Z   KR_PKG_DIR: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring
+[UNKNOWN STEP] 2026-12-12T07:33:21.6517310Z   KR_PATH_TOUCHED: 1
+[UNKNOWN STEP] 2026-12-12T07:33:21.6517430Z   KR_AGENT_STARTED: 0
+[UNKNOWN STEP] 2026-12-12T07:33:21.6517551Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:33:22.0211721Z --- keyring apps on (default) (exit 2)
+[UNKNOWN STEP] 2026-12-12T07:33:22.0220911Z error: apps not available on Windows in this release: foreground-application monitoring is not offered yet, so it cannot be turned on and records nothing (an unverified test build exists: set KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS=1 for the agent to try it). Nothing was turned on and no consent was recorded.
+[UNKNOWN STEP] 2026-12-12T07:33:22.0221501Z 
+[UNKNOWN STEP] 2026-12-12T07:33:22.1932148Z --- keyring monitor on (default) (exit 2)
+[UNKNOWN STEP] 2026-12-12T07:33:22.1935074Z error: monitor not available on Windows in this release: system-log monitoring is not offered yet, so it cannot be turned on and records nothing (an unverified test build exists: set KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS=1 for the agent to try it). Nothing was turned on and no consent was recorded.
+[UNKNOWN STEP] 2026-12-12T07:33:22.1935635Z 
+[UNKNOWN STEP] 2026-12-12T07:33:22.2374995Z ##[group]Run . scripts/windows/ci-helpers.ps1
+[UNKNOWN STEP] 2026-12-12T07:33:22.2375254Z ^[[36;1m. scripts/windows/ci-helpers.ps1^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:22.2375517Z ^[[36;1m"KR_COLLECTORS_TOUCHED=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:22.2375857Z ^[[36;1mAssert-Success (Invoke-Capture { make windows-collectors-on }) 'make windows-collectors-on'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:22.2376305Z ^[[36;1mAssert-That ([Environment]::GetEnvironmentVariable('KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS', 'User') -eq '1') 'the user-level switch was not set'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:22.2376802Z ^[[36;1m# A make target must see the user-level switch even though THIS process never had it (a terminal opened before the switch was set).^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:22.2377305Z ^[[36;1mAssert-That ([string]::IsNullOrEmpty($env:KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS)) 'the process already has the switch; this check needs a stale environment'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:22.2377691Z ^[[36;1m$m = Invoke-Capture { make consents }^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:22.2377847Z ^[[36;1mWrite-Host $m.Output^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:22.2378135Z ^[[36;1mAssert-That ($m.Output -notmatch 'not available on Windows') 'make consents still refused: it did not see the user-level switch'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:22.2378673Z ^[[36;1mAssert-That ($m.Output -match 'no terminal to confirm in') 'make consents did not reach the consent prompt'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:22.2379078Z ^[[36;1mAssert-That (-not (Test-Path (Join-Path $env:KEYRING_HOME 'apps.json'))) 'make consents recorded a consent without a terminal'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:22.2379396Z ^[[36;1m$env:KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS = '1'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:22.2379611Z ^[[36;1m$r = Invoke-Capture { 'no' | & $env:KEYRING_EXE apps on }^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:22.2379787Z ^[[36;1mWrite-Host $r.Output^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:22.2380027Z ^[[36;1mAssert-That ($r.Output -notmatch 'not available on Windows') 'the refusal was not lifted by the switch'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:22.2380422Z ^[[36;1m# A consent is only ever accepted at a real terminal: piped input must be refused with that reason, and nothing recorded.^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:22.2380791Z ^[[36;1mAssert-That ($r.Output -match 'Application usage records') 'the consent text was not shown'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:22.2381152Z ^[[36;1mAssert-That ($r.Output -match 'no terminal to confirm in') 'a piped answer was not refused for lack of a terminal'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:22.2381550Z ^[[36;1mAssert-That (-not (Test-Path (Join-Path $env:KEYRING_HOME 'apps.json'))) 'a consent was recorded without a terminal'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:22.2381861Z ^[[36;1m$mon = Invoke-Capture { 'no' | & $env:KEYRING_EXE monitor on }^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:22.2382051Z ^[[36;1mWrite-Host $mon.Output^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:22.2382314Z ^[[36;1mAssert-That ($mon.Output -notmatch 'not available on Windows') 'monitor on was still refused with the switch on'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:22.2382714Z ^[[36;1mAssert-That ($mon.Output -match 'Windows Application event log') 'the Windows log-monitoring text was not shown'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:22.2383107Z ^[[36;1mAssert-That ($mon.Output -match 'no terminal to confirm in') 'log monitoring accepted a piped answer'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:22.2383514Z ^[[36;1mAssert-That (-not (Test-Path (Join-Path $env:KEYRING_HOME 'monitoring.json'))) 'log monitoring recorded a consent without a terminal'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:22.2383859Z ^[[36;1mRemove-Item Env:KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:22.2384149Z ^[[36;1mAssert-Success (Invoke-Capture { make windows-collectors-off }) 'make windows-collectors-off'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:22.2384624Z ^[[36;1mAssert-That ([string]::IsNullOrEmpty([Environment]::GetEnvironmentVariable('KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS', 'User'))) 'the user-level switch was not cleared'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:22.2408020Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[UNKNOWN STEP] 2026-12-12T07:33:22.2408200Z env:
+[UNKNOWN STEP] 2026-12-12T07:33:22.2408311Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[UNKNOWN STEP] 2026-12-12T07:33:22.2409391Z   KR_PREV_COLLECTORS: __unset__
+[UNKNOWN STEP] 2026-12-12T07:33:22.2409602Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:33:22.2409907Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:33:22.2410132Z   MAVEN_ARGS: -ntp
+[UNKNOWN STEP] 2026-12-12T07:33:22.2410395Z   KEYRING_EXE: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring\keyring.exe
+[UNKNOWN STEP] 2026-12-12T07:33:22.2410805Z   KR_PKG_DIR: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring
+[UNKNOWN STEP] 2026-12-12T07:33:22.2411062Z   KR_PATH_TOUCHED: 1
+[UNKNOWN STEP] 2026-12-12T07:33:22.2411177Z   KR_AGENT_STARTED: 0
+[UNKNOWN STEP] 2026-12-12T07:33:22.2411286Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:33:22.6976752Z --- make windows-collectors-on (exit 0)
+[UNKNOWN STEP] 2026-12-12T07:33:22.6986197Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 collectors-on
+[UNKNOWN STEP] 2026-12-12T07:33:22.6986957Z experimental Windows collectors allowed for your user. make targets use it at once: run make stop, make start, then make consents. A keyring command typed directly in a terminal that was already open needs a NEW terminal. Each collector still needs its own consent. Unverified.
+[UNKNOWN STEP] 2026-12-12T07:33:22.6988033Z 
+[UNKNOWN STEP] 2026-12-12T07:33:24.0334432Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 run apps on
+[UNKNOWN STEP] 2026-12-12T07:33:24.0335075Z Application usage records, ONLY while a work session is RUNNING, which application was in the
+[UNKNOWN STEP] 2026-12-12T07:33:24.0335646Z foreground, per minute, in seconds. It is not active before you enable it, during breaks, or after
+[UNKNOWN STEP] 2026-12-12T07:33:24.0336041Z clock-out, and nothing is back-filled.
+[UNKNOWN STEP] 2026-12-12T07:33:24.0336202Z 
+[UNKNOWN STEP] 2026-12-12T07:33:24.0336469Z Collected: a normalized application id (for example "firefox") read from Windows foreground process name,
+[UNKNOWN STEP] 2026-12-12T07:33:24.0337797Z but ONLY for applications you listed in activity.approved-apps (chrome, cmd, code, devenv, excel, explorer, firefox, idea64, ms-teams, msedge, notepad, outlook, powerpnt, powershell, pycharm64, slack, spotify, steam, teams, windowsterminal, winword, zoom); every other application is recorded as OTHER before anything is stored or sent.
+[UNKNOWN STEP] 2026-12-12T07:33:24.0339038Z NOT collected: window titles, file names, document names, command-line arguments, paths, web
+[UNKNOWN STEP] 2026-12-12T07:33:24.0339510Z addresses, page or screen contents, keystrokes, clipboard, passwords.
+[UNKNOWN STEP] 2026-12-12T07:33:24.0339751Z 
+[UNKNOWN STEP] 2026-12-12T07:33:24.0339975Z If the foreground application cannot be read, that time is reported as unknown. Results stay
+[UNKNOWN STEP] 2026-12-12T07:33:24.0340492Z encrypted on this computer and upload after clock-out. They are device-reported and editable by
+[UNKNOWN STEP] 2026-12-12T07:33:24.0341038Z you; they are not tamper-proof. Nothing here is used to rate you unless a workspace policy is later
+[UNKNOWN STEP] 2026-12-12T07:33:24.0341551Z applied on this computer and you are shown the result. You can turn this off at any time.
+[UNKNOWN STEP] 2026-12-12T07:33:24.0341838Z 
+[UNKNOWN STEP] 2026-12-12T07:33:24.0342043Z error: no terminal to confirm in; read the text above and run: keyring apps on --yes
+[UNKNOWN STEP] 2026-12-12T07:33:24.0342613Z make: [mk/windows.mk:60: consents] Error 2 (ignored)
+[UNKNOWN STEP] 2026-12-12T07:33:24.0343144Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 run domains on
+[UNKNOWN STEP] 2026-12-12T07:33:24.0343711Z Browser domain usage records, ONLY while a work session is RUNNING and application monitoring is also
+[UNKNOWN STEP] 2026-12-12T07:33:24.0344280Z on, which web site (registrable domain only, for example "example.com") was open in the active tab of
+[UNKNOWN STEP] 2026-12-12T07:33:24.0344910Z the foreground browser, per minute, in seconds. It is not active before you enable it, during breaks,
+[UNKNOWN STEP] 2026-12-12T07:33:24.0345394Z or after clock-out, and nothing is back-filled.
+[UNKNOWN STEP] 2026-12-12T07:33:24.0345566Z 
+[UNKNOWN STEP] 2026-12-12T07:33:24.0345823Z How: a Chromium extension that YOU install and register (keyring browser install) reduces the address of
+[UNKNOWN STEP] 2026-12-12T07:33:24.0347819Z the active tab to its domain inside the browser and sends only that domain to this computer's KeyRing
+[UNKNOWN STEP] 2026-12-12T07:33:24.0348142Z agent. Browsers watched: chrome, firefox, msedge. Private (incognito) windows and
+[UNKNOWN STEP] 2026-12-12T07:33:24.0348375Z non-web pages are never reported.
+[UNKNOWN STEP] 2026-12-12T07:33:24.0348922Z Domains are named ONLY if you listed them in activity.approved-domains (developer.mozilla.org, facebook.com, github.com, gitlab.com, google.com, instagram.com, reddit.com, stackoverflow.com, supabase.com, youtube.com); all others are recorded as OTHER before anything is stored or sent.
+[UNKNOWN STEP] 2026-12-12T07:33:24.0349571Z NOT collected or sent: full addresses, page titles, paths, query strings, page contents, history,
+[UNKNOWN STEP] 2026-12-12T07:33:24.0349855Z cookies, form data, or anything from other browsers or other tabs.
+[UNKNOWN STEP] 2026-12-12T07:33:24.0349988Z 
+[UNKNOWN STEP] 2026-12-12T07:33:24.0350140Z A domain only refines the browser's application time; it never adds time. If the extension is missing,
+[UNKNOWN STEP] 2026-12-12T07:33:24.0350475Z stale, or the browser is not in the foreground, the domain is reported as unavailable and application
+[UNKNOWN STEP] 2026-12-12T07:33:24.0350818Z monitoring continues unchanged. Results stay encrypted on this computer and upload after clock-out. They
+[UNKNOWN STEP] 2026-12-12T07:33:24.0351291Z are device-reported and editable by you; they are not tamper-proof. You can turn this off at any time.
+[UNKNOWN STEP] 2026-12-12T07:33:24.0351485Z 
+[UNKNOWN STEP] 2026-12-12T07:33:24.0351607Z error: no terminal to confirm in; read the text above and run: keyring domains on --yes
+[UNKNOWN STEP] 2026-12-12T07:33:24.0351851Z make: [mk/windows.mk:61: consents] Error 2 (ignored)
+[UNKNOWN STEP] 2026-12-12T07:33:24.0352113Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 run screenshots on
+[UNKNOWN STEP] 2026-12-12T07:33:24.0352452Z Screenshots capture an IMAGE OF YOUR SCREEN, ONLY while a work session is RUNNING: one every 60 seconds
+[UNKNOWN STEP] 2026-12-12T07:33:24.0352843Z of running time, of ONE display: the PRIMARY display, detected automatically at every capture (never more than one; a second monitor is
+[UNKNOWN STEP] 2026-12-12T07:33:24.0353156Z not captured). Nothing is captured before you
+[UNKNOWN STEP] 2026-12-12T07:33:24.0353361Z enable this, during breaks, after clock-out, or from any other display.
+[UNKNOWN STEP] 2026-12-12T07:33:24.0353506Z 
+[UNKNOWN STEP] 2026-12-12T07:33:24.0353637Z The image contains whatever is visible on that display, which can include private or sensitive
+[UNKNOWN STEP] 2026-12-12T07:33:24.0353949Z content. Redaction is OFF (screenshot.blur-px=0); the image is stored as captured.
+[UNKNOWN STEP] 2026-12-12T07:33:24.0354113Z 
+[UNKNOWN STEP] 2026-12-12T07:33:24.0354306Z If your primary display changes, the new primary display is the one captured; if no display can be detected, capture PAUSES.
+[UNKNOWN STEP] 2026-12-12T07:33:24.0354676Z A blank frame (screen locked or off) or an unreadable image is discarded. Each image is checksummed.
+[UNKNOWN STEP] 2026-12-12T07:33:24.0354864Z 
+[UNKNOWN STEP] 2026-12-12T07:33:24.0355032Z Images stay encrypted on this computer and upload after clock-out to your KeyRing project's private "evidence"
+[UNKNOWN STEP] 2026-12-12T07:33:24.0355344Z store. The local copy is deleted only after the server confirmed the upload.
+[UNKNOWN STEP] 2026-12-12T07:33:24.0355496Z 
+[UNKNOWN STEP] 2026-12-12T07:33:24.0355632Z WHO CAN READ THE UPLOADED IMAGES (this is enforced by the storage policy, not by any web page):
+[UNKNOWN STEP] 2026-12-12T07:33:24.0355864Z   - you, with your own account;
+[UNKNOWN STEP] 2026-12-12T07:33:24.0356100Z   - the Owner and any Admin of the workspace you clock in to, IF they have monitoring access for it (the
+[UNKNOWN STEP] 2026-12-12T07:33:24.0356430Z     workspace Owner grants that; a workspace set up before that setting existed gives it to its existing
+[UNKNOWN STEP] 2026-12-12T07:33:24.0356704Z     Admins), and only while you are a member of that workspace;
+[UNKNOWN STEP] 2026-12-12T07:33:24.0356984Z   - nobody else: not other members of the workspace, not other workspaces or organisations, not visitors;
+[UNKNOWN STEP] 2026-12-12T07:33:24.0357317Z   - people with administrator access to the project's database or storage console can also read stored
+[UNKNOWN STEP] 2026-12-12T07:33:24.0357561Z     images; no policy limits them.
+[UNKNOWN STEP] 2026-12-12T07:33:24.0357813Z The web app's screenshot viewer is ON: the people listed above can open your images there, one at a time, with their
+[UNKNOWN STEP] 2026-12-12T07:33:24.0358274Z own sign-in (the server checks every request). The viewer adds no access beyond the policy above: the same images can be
+[UNKNOWN STEP] 2026-12-12T07:33:24.0358584Z read through the project's API by anyone the policy allows.
+[UNKNOWN STEP] 2026-12-12T07:33:24.0358822Z Check who holds the Owner and Admin roles of your workspace before you enable this.
+[UNKNOWN STEP] 2026-12-12T07:33:24.0358986Z 
+[UNKNOWN STEP] 2026-12-12T07:33:24.0359147Z KeyRing does not yet delete images from the server on a schedule: no server-side retention period is enforced.
+[UNKNOWN STEP] 2026-12-12T07:33:24.0359502Z They are device-reported and editable by you; they are not tamper-proof. You can turn this off at any time
+[UNKNOWN STEP] 2026-12-12T07:33:24.0359797Z (that stops new captures; it does not delete images already uploaded).
+[UNKNOWN STEP] 2026-12-12T07:33:24.0359938Z 
+[UNKNOWN STEP] 2026-12-12T07:33:24.0360069Z error: no terminal to confirm in; read the text above and run: keyring screenshots on --yes
+[UNKNOWN STEP] 2026-12-12T07:33:24.0360311Z make: [mk/windows.mk:62: consents] Error 2 (ignored)
+[UNKNOWN STEP] 2026-12-12T07:33:24.0360431Z 
+[UNKNOWN STEP] 2026-12-12T07:33:24.2107743Z Application usage records, ONLY while a work session is RUNNING, which application was in the
+[UNKNOWN STEP] 2026-12-12T07:33:24.2108456Z foreground, per minute, in seconds. It is not active before you enable it, during breaks, or after
+[UNKNOWN STEP] 2026-12-12T07:33:24.2108705Z clock-out, and nothing is back-filled.
+[UNKNOWN STEP] 2026-12-12T07:33:24.2108810Z 
+[UNKNOWN STEP] 2026-12-12T07:33:24.2108983Z Collected: a normalized application id (for example "firefox") read from Windows foreground process name,
+[UNKNOWN STEP] 2026-12-12T07:33:24.2109751Z but ONLY for applications you listed in activity.approved-apps (chrome, cmd, code, devenv, excel, explorer, firefox, idea64, ms-teams, msedge, notepad, outlook, powerpnt, powershell, pycharm64, slack, spotify, steam, teams, windowsterminal, winword, zoom); every other application is recorded as OTHER before anything is stored or sent.
+[UNKNOWN STEP] 2026-12-12T07:33:24.2110490Z NOT collected: window titles, file names, document names, command-line arguments, paths, web
+[UNKNOWN STEP] 2026-12-12T07:33:24.2110797Z addresses, page or screen contents, keystrokes, clipboard, passwords.
+[UNKNOWN STEP] 2026-12-12T07:33:24.2110958Z 
+[UNKNOWN STEP] 2026-12-12T07:33:24.2111116Z If the foreground application cannot be read, that time is reported as unknown. Results stay
+[UNKNOWN STEP] 2026-12-12T07:33:24.2111437Z encrypted on this computer and upload after clock-out. They are device-reported and editable by
+[UNKNOWN STEP] 2026-12-12T07:33:24.2111767Z you; they are not tamper-proof. Nothing here is used to rate you unless a workspace policy is later
+[UNKNOWN STEP] 2026-12-12T07:33:24.2112072Z applied on this computer and you are shown the result. You can turn this off at any time.
+[UNKNOWN STEP] 2026-12-12T07:33:24.2112249Z 
+[UNKNOWN STEP] 2026-12-12T07:33:24.2112375Z error: no terminal to confirm in; read the text above and run: keyring apps on --yes
+[UNKNOWN STEP] 2026-12-12T07:33:24.2112538Z 
+[UNKNOWN STEP] 2026-12-12T07:33:24.3738825Z Log monitoring reads system logs ONLY while a work session is RUNNING, and analyses them on
+[UNKNOWN STEP] 2026-12-12T07:33:24.3739207Z this computer. It does not read logs from before you enable it, from breaks, or after clock-out.
+[UNKNOWN STEP] 2026-12-12T07:33:24.3739434Z 
+[UNKNOWN STEP] 2026-12-12T07:33:24.3739512Z Sources: the Windows Application event log.
+[UNKNOWN STEP] 2026-12-12T07:33:24.3739795Z They are read with the built-in wevtutil.exe. The Security log is never read and no administrator rights are used.
+[UNKNOWN STEP] 2026-12-12T07:33:24.3740177Z Per event only the time, the event id, the provider, the severity and (for crashes) the application file name
+[UNKNOWN STEP] 2026-12-12T07:33:24.3740442Z are read; the event message text is not kept.
+[UNKNOWN STEP] 2026-12-12T07:33:24.3740676Z Events looked for: application crashes and restarts, service failures, out-of-memory and
+[UNKNOWN STEP] 2026-12-12T07:33:24.3741181Z resource pressure, suspend/resume, and error-level entries
+[UNKNOWN STEP] 2026-12-12T07:33:24.3741958Z from applications you approved: chrome, cmd, code, devenv, excel, explorer, firefox, idea64, ms-teams, msedge, notepad, outlook, powerpnt, powershell, pycharm64, slack, spotify, steam, teams, windowsterminal, winword, zoom.
+[UNKNOWN STEP] 2026-12-12T07:33:24.3742872Z 
+[UNKNOWN STEP] 2026-12-12T07:33:24.3743595Z Kept and uploaded: counts, categories, severities, approved application names, memory/CPU
+[UNKNOWN STEP] 2026-12-12T07:33:24.3744116Z figures and time windows, with explanations. NOT kept or uploaded: log messages, user or
+[UNKNOWN STEP] 2026-12-12T07:33:24.3744665Z host names, file paths, URLs, command lines, keystrokes, clipboard, passwords, shell history,
+[UNKNOWN STEP] 2026-12-12T07:33:24.3745061Z tokens, browser or document contents.
+[UNKNOWN STEP] 2026-12-12T07:33:24.3745219Z 
+[UNKNOWN STEP] 2026-12-12T07:33:24.3745488Z These indicators describe the device and application, not your work or output. No productivity
+[UNKNOWN STEP] 2026-12-12T07:33:24.3745913Z score is produced. You can turn this off at any time.
+[UNKNOWN STEP] 2026-12-12T07:33:24.3746107Z 
+[UNKNOWN STEP] 2026-12-12T07:33:24.3746727Z error: no terminal to confirm in; read the text above and run: keyring monitor on --yes
+[UNKNOWN STEP] 2026-12-12T07:33:24.3747011Z 
+[UNKNOWN STEP] 2026-12-12T07:33:24.6271951Z --- make windows-collectors-off (exit 0)
+[UNKNOWN STEP] 2026-12-12T07:33:24.6274805Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 collectors-off
+[UNKNOWN STEP] 2026-12-12T07:33:24.6275471Z experimental Windows collectors disallowed again. Restart the agent; turn each off with: keyring <name> off
+[UNKNOWN STEP] 2026-12-12T07:33:24.6275807Z 
+[UNKNOWN STEP] 2026-12-12T07:33:24.6720453Z ##[group]Run . scripts/windows/ci-helpers.ps1
+[UNKNOWN STEP] 2026-12-12T07:33:24.6720757Z ^[[36;1m. scripts/windows/ci-helpers.ps1^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:24.6721069Z ^[[36;1m"KR_BROWSER_TOUCHED=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:24.6721388Z ^[[36;1mAssert-Success (Invoke-Capture { make browser }) 'make browser'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:24.6721919Z ^[[36;1m$keys = 'HKCU:\Software\Mozilla\NativeMessagingHosts\com.keyring.domain', 'HKCU:\Software\Google\Chrome\NativeMessagingHosts\com.keyring.domain', 'HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\com.keyring.domain'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:24.6722407Z ^[[36;1m$found = @($keys | Where-Object { Test-Path $_ })^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:24.6722599Z ^[[36;1mWrite-Host "registered: $($found -join ', ')"^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:24.6722915Z ^[[36;1mAssert-That ($found.Count -gt 0) 'no native-host key was registered (are Firefox, Chrome or Edge installed on the runner?)'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:24.6723452Z ^[[36;1mforeach ($b in 'firefox', 'google-chrome', 'edge') { Assert-Success (Invoke-Capture { & $env:KEYRING_EXE browser uninstall --browser $b }) "browser uninstall $b" }^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:24.6723952Z ^[[36;1mAssert-That (@($keys | Where-Object { Test-Path $_ }).Count -eq 0) 'a native-host key is still registered after uninstall'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:24.6747593Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[UNKNOWN STEP] 2026-12-12T07:33:24.6747781Z env:
+[UNKNOWN STEP] 2026-12-12T07:33:24.6747892Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[UNKNOWN STEP] 2026-12-12T07:33:24.6748038Z   KR_PREV_COLLECTORS: __unset__
+[UNKNOWN STEP] 2026-12-12T07:33:24.6748257Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:33:24.6748560Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:33:24.6748781Z   MAVEN_ARGS: -ntp
+[UNKNOWN STEP] 2026-12-12T07:33:24.6749052Z   KEYRING_EXE: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring\keyring.exe
+[UNKNOWN STEP] 2026-12-12T07:33:24.6749476Z   KR_PKG_DIR: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring
+[UNKNOWN STEP] 2026-12-12T07:33:24.6749734Z   KR_PATH_TOUCHED: 1
+[UNKNOWN STEP] 2026-12-12T07:33:24.6749845Z   KR_AGENT_STARTED: 0
+[UNKNOWN STEP] 2026-12-12T07:33:24.6749963Z   KR_COLLECTORS_TOUCHED: 1
+[UNKNOWN STEP] 2026-12-12T07:33:24.6750084Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:33:25.3342595Z --- make browser (exit 0)
+[UNKNOWN STEP] 2026-12-12T07:33:25.3354336Z powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/keyring.ps1 browser
+[UNKNOWN STEP] 2026-12-12T07:33:25.3355030Z registered D:\a\_temp\keyring-ci\native-host\edge-com.keyring.domain.json for chrome-extension://ogjghiepggcibppmpjfoimgkfcflbepp/
+[UNKNOWN STEP] 2026-12-12T07:33:25.3355432Z It does nothing until you also run: keyring domains on (and keyring apps on).
+[UNKNOWN STEP] 2026-12-12T07:33:25.3355796Z   Edge: edge://extensions -> Developer mode -> Load unpacked -> D:\a\employee_monitering\employee_monitering\extension\chromium
+[UNKNOWN STEP] 2026-12-12T07:33:25.3356253Z Then: keyring apps on, keyring domains on (each shows its own consent). Private windows are never reported.
+[UNKNOWN STEP] 2026-12-12T07:33:25.3356468Z 
+[UNKNOWN STEP] 2026-12-12T07:33:25.3538198Z registered: HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\com.keyring.domain
+[UNKNOWN STEP] 2026-12-12T07:33:25.5015916Z --- browser uninstall firefox (exit 0)
+[UNKNOWN STEP] 2026-12-12T07:33:25.5018382Z nothing to remove at D:\a\_temp\keyring-ci\native-host\firefox-com.keyring.domain.json
+[UNKNOWN STEP] 2026-12-12T07:33:25.5018812Z Remove the extension itself in chrome://extensions. Disable collection with: keyring domains off
+[UNKNOWN STEP] 2026-12-12T07:33:25.5019019Z 
+[UNKNOWN STEP] 2026-12-12T07:33:25.6599907Z --- browser uninstall google-chrome (exit 0)
+[UNKNOWN STEP] 2026-12-12T07:33:25.6602733Z nothing to remove at D:\a\_temp\keyring-ci\native-host\google-chrome-com.keyring.domain.json
+[UNKNOWN STEP] 2026-12-12T07:33:25.6603157Z Remove the extension itself in chrome://extensions. Disable collection with: keyring domains off
+[UNKNOWN STEP] 2026-12-12T07:33:25.6603360Z 
+[UNKNOWN STEP] 2026-12-12T07:33:25.8097077Z --- browser uninstall edge (exit 0)
+[UNKNOWN STEP] 2026-12-12T07:33:25.8229636Z removed D:\a\_temp\keyring-ci\native-host\edge-com.keyring.domain.json
+[UNKNOWN STEP] 2026-12-12T07:33:25.8230427Z Remove the extension itself in chrome://extensions. Disable collection with: keyring domains off
+[UNKNOWN STEP] 2026-12-12T07:33:25.8230633Z 
+[UNKNOWN STEP] 2026-12-12T07:33:25.8754281Z ##[group]Run . scripts/windows/ci-helpers.ps1
+[UNKNOWN STEP] 2026-12-12T07:33:25.8754531Z ^[[36;1m. scripts/windows/ci-helpers.ps1^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:25.8754776Z ^[[36;1mAssert-Success (Invoke-Capture { & $env:KEYRING_EXE data status }) 'keyring data status'^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:25.8782882Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[UNKNOWN STEP] 2026-12-12T07:33:25.8783182Z env:
+[UNKNOWN STEP] 2026-12-12T07:33:25.8783354Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[UNKNOWN STEP] 2026-12-12T07:33:25.8783583Z   KR_PREV_COLLECTORS: __unset__
+[UNKNOWN STEP] 2026-12-12T07:33:25.8783923Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:33:25.8784423Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:33:25.8784778Z   MAVEN_ARGS: -ntp
+[UNKNOWN STEP] 2026-12-12T07:33:25.8785227Z   KEYRING_EXE: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring\keyring.exe
+[UNKNOWN STEP] 2026-12-12T07:33:25.8785953Z   KR_PKG_DIR: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring
+[UNKNOWN STEP] 2026-12-12T07:33:25.8786399Z   KR_PATH_TOUCHED: 1
+[UNKNOWN STEP] 2026-12-12T07:33:25.8786570Z   KR_AGENT_STARTED: 0
+[UNKNOWN STEP] 2026-12-12T07:33:25.8786745Z   KR_COLLECTORS_TOUCHED: 1
+[UNKNOWN STEP] 2026-12-12T07:33:25.8786935Z   KR_BROWSER_TOUCHED: 1
+[UNKNOWN STEP] 2026-12-12T07:33:25.8787113Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:33:26.2247978Z --- keyring data status (exit 0)
+[UNKNOWN STEP] 2026-12-12T07:33:26.2256798Z local data folder: D:\a\_temp\keyring-ci
+[UNKNOWN STEP] 2026-12-12T07:33:26.2257024Z KeyRing items found: 10
+[UNKNOWN STEP] 2026-12-12T07:33:26.2257266Z records waiting to upload: none found
+[UNKNOWN STEP] 2026-12-12T07:33:26.2257472Z Uninstalling keeps this data. Delete it only with: keyring data delete
+[UNKNOWN STEP] 2026-12-12T07:33:26.2257636Z 
+[UNKNOWN STEP] 2026-12-12T07:33:26.2760148Z ##[group]Run if ($env:KR_AGENT_STARTED -eq '1' -and $env:KEYRING_EXE -and (Test-Path $env:KEYRING_EXE)) { & $env:KEYRING_EXE agent stop; $global:LASTEXITCODE = 0 }
+[UNKNOWN STEP] 2026-12-12T07:33:26.2760754Z ^[[36;1mif ($env:KR_AGENT_STARTED -eq '1' -and $env:KEYRING_EXE -and (Test-Path $env:KEYRING_EXE)) { & $env:KEYRING_EXE agent stop; $global:LASTEXITCODE = 0 }^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:26.2761084Z ^[[36;1mif ($env:KR_COLLECTORS_TOUCHED -eq '1') {^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:26.2761329Z ^[[36;1m  $v = if ($env:KR_PREV_COLLECTORS -eq '__unset__') { $null } else { $env:KR_PREV_COLLECTORS }^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:26.2761663Z ^[[36;1m  [Environment]::SetEnvironmentVariable('KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS', $v, 'User')^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:26.2761898Z ^[[36;1m}^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:26.2762089Z ^[[36;1mif ($env:KR_BROWSER_TOUCHED -eq '1' -and $env:KEYRING_EXE -and (Test-Path $env:KEYRING_EXE)) {^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:26.2762469Z ^[[36;1m  foreach ($b in 'firefox', 'google-chrome', 'edge') { & $env:KEYRING_EXE browser uninstall --browser $b | Out-Null }^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:26.2762742Z ^[[36;1m  $global:LASTEXITCODE = 0^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:26.2762869Z ^[[36;1m}^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:26.2762981Z ^[[36;1mif ($env:KR_PATH_TOUCHED -eq '1') {^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:26.2763171Z ^[[36;1m  $saved = Get-Content "$env:RUNNER_TEMP\user-path.saved" -Raw^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:26.2763476Z ^[[36;1m  Set-ItemProperty -Path 'HKCU:\Environment' -Name 'Path' -Value $saved.TrimEnd() -Type ExpandString^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:26.2763715Z ^[[36;1m}^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:26.2763807Z ^[[36;1mexit 0^[[0m
+[UNKNOWN STEP] 2026-12-12T07:33:26.2786763Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+[UNKNOWN STEP] 2026-12-12T07:33:26.2786942Z env:
+[UNKNOWN STEP] 2026-12-12T07:33:26.2787051Z   KEYRING_HOME: D:\a\_temp\keyring-ci
+[UNKNOWN STEP] 2026-12-12T07:33:26.2787199Z   KR_PREV_COLLECTORS: __unset__
+[UNKNOWN STEP] 2026-12-12T07:33:26.2787406Z   JAVA_HOME: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:33:26.2787707Z   JAVA_HOME_21_X64: C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\21.0.13-100000002.0\x64
+[UNKNOWN STEP] 2026-12-12T07:33:26.2788050Z   MAVEN_ARGS: -ntp
+[UNKNOWN STEP] 2026-12-12T07:33:26.2788315Z   KEYRING_EXE: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring\keyring.exe
+[UNKNOWN STEP] 2026-12-12T07:33:26.2788725Z   KR_PKG_DIR: D:\a\employee_monitering\employee_monitering\dist\keyring-agent-0.2.0-phase2-windows-x86_64\keyring
+[UNKNOWN STEP] 2026-12-12T07:33:26.2788978Z   KR_PATH_TOUCHED: 1
+[UNKNOWN STEP] 2026-12-12T07:33:26.2789085Z   KR_AGENT_STARTED: 0
+[UNKNOWN STEP] 2026-12-12T07:33:26.2789200Z   KR_COLLECTORS_TOUCHED: 1
+[UNKNOWN STEP] 2026-12-12T07:33:26.2789317Z   KR_BROWSER_TOUCHED: 1
+[UNKNOWN STEP] 2026-12-12T07:33:26.2789424Z ##[endgroup]
+[UNKNOWN STEP] 2026-12-12T07:33:26.9602729Z Post job cleanup.
+[UNKNOWN STEP] 2026-12-12T07:33:27.0601402Z Cache hit occurred on the primary key setup-java-Windows-x64-maven-63d1109e310e82175212ea31440fdc73738f6aa87adbfb7d2984df42f5ae542a, not saving cache.
+[UNKNOWN STEP] 2026-12-12T07:33:27.0793319Z Post job cleanup.
+[UNKNOWN STEP] 2026-12-12T07:33:27.1882743Z [command]"C:\Program Files\Git\bin\git.exe" version
+[UNKNOWN STEP] 2026-12-12T07:33:27.2120225Z git version 2.56.1.windows.2
+[UNKNOWN STEP] 2026-12-12T07:33:27.2172003Z Temporarily overriding HOME='D:\a\_temp\a3449eab-32c1-49f2-8187-a236d809d80a' before making global git config changes
+[UNKNOWN STEP] 2026-12-12T07:33:27.2172468Z Adding repository directory to the temporary git global config as a safe directory
+[UNKNOWN STEP] 2026-12-12T07:33:27.2179555Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\employee_monitering\employee_monitering
+[UNKNOWN STEP] 2026-12-12T07:33:27.2390069Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+[UNKNOWN STEP] 2026-12-12T07:33:27.2591879Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+[UNKNOWN STEP] 2026-12-12T07:33:27.7340557Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+[UNKNOWN STEP] 2026-12-12T07:33:27.7525385Z http.https://github.com/.extraheader
+[UNKNOWN STEP] 2026-12-12T07:33:27.7557077Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all http.https://github.com/.extraheader
+[UNKNOWN STEP] 2026-12-12T07:33:27.7774945Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+[UNKNOWN STEP] 2026-12-12T07:33:28.1244508Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+[UNKNOWN STEP] 2026-12-12T07:33:28.1454335Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+[UNKNOWN STEP] 2026-12-12T07:33:28.5052305Z Cleaning up orphan processes
