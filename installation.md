@@ -58,6 +58,9 @@ Each is a separate consent, applies from your **next** clock-in, and `off` stops
 ### Rating
 A rating is computed at clock-out only when: a policy applies (`~/.keyring-agent/policy.json`, a starter is created for you; edit it), apps (and optionally domains) are on, and at least 80% of observed active time is categorised by the policy. Otherwise the page says "insufficient data", which is not a score of zero. Applications are matched by their window class (`xprop WM_CLASS`, lowercase); add the ones you use to both the approved list and the policy.
 
+### Assigned tasks in the window
+Signed in, the window's **My tasks** list shows the tasks assigned to you. Click one to read everything about it (instructions, deadline, state, your earlier hand-ins and the reviewer's feedback) and press **Start task**: if you are not clocked in yet, that clocks you in first, in the task's workspace, and starts a timer for the task alongside your normal session. Only one task can be on at a time; **Stop task** (here or in the green banner) ends it, and a break or the clock-out stops it for you. The time is recorded as two session events, so nothing extra is uploaded. Needs the tasks and task-time database migrations to be applied on your project (`supabase/TASKS_CONTRACT.md`); until then the list is empty.
+
 ## 2. Browser extension (domains)
 
 The extension reports only the registrable domain of the active tab, never an address, title or content, never in private windows, and only while a session runs.

@@ -16,16 +16,23 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
 import java.nio.file.Path;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.util.List;
 import java.util.Collections;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -82,6 +89,20 @@ public final class MainApp extends Application {
     private Label lastUploadLabel;
     private Label errorLabel;
 
+    // ---- assigned tasks ----
+    private final javafx.collections.ObservableList<Map<String, Object>> taskRows = javafx.collections.FXCollections.observableArrayList();
+    private ListView<Map<String, Object>> taskList;
+    private Label tasksNote;
+    private Button tasksRefreshBtn;
+    private Label activeTaskLabel;
+    private Button activeTaskStopBtn;
+    private HBox activeTaskBox;
+    private volatile boolean tasksLoading;
+    private long lastTasksRefresh;
+    private boolean taskBusy;
+    private Stage taskStage;
+    private String activeTaskShown = "";
+
     @Override
     public void start(Stage stage) {
         home = SessionStore.resolveHome();
@@ -125,6 +146,32 @@ public final class MainApp extends Application {
         pendingLabel = wrapped();
         lastUploadLabel = wrapped();
         errorLabel = wrapped();
+        tasksNote = wrapped();
+        tasksRefreshBtn = new Button("Refresh");
+        tasksRefreshBtn.setOnAction(e -> refreshTasks());
+        taskList = new ListView<>(taskRows);
+        taskList.setPrefHeight(170);
+        taskList.setPlaceholder(new Label("No tasks assigned to you."));
+        taskList.setCellFactory(lv -> new ListCell<>() {
+            @Override
+            protected void updateItem(Map<String, Object> t, boolean empty) {
+                super.updateItem(t, empty);
+                setText(empty || t == null ? null : TaskView.rowText(t, ZoneId.systemDefault(), Instant.now(), isOn(t)));
+            }
+        });
+        taskList.setOnMouseClicked(ev -> {
+            Map<String, Object> picked = taskList.getSelectionModel().getSelectedItem();
+            if (picked != null) {
+                openTask(picked);
+            }
+        });
+        activeTaskLabel = wrapped();
+        activeTaskStopBtn = new Button("Stop task");
+        activeTaskStopBtn.setOnAction(e -> taskAction(null, true, null, null));
+        activeTaskBox = new HBox(8, activeTaskLabel, activeTaskStopBtn);
+        activeTaskBox.setStyle("-fx-background-color: #e8f3e8; -fx-padding: 6;");
+        HBox.setHgrow(activeTaskLabel, Priority.ALWAYS);
+        show(activeTaskBox, false);
 
         lifecycle = new AgentLifecycle(new AgentLifecycle.Control() {
             @Override public boolean isRunning() { return agent.isRunning(); }
@@ -200,6 +247,11 @@ public final class MainApp extends Application {
         grid.add(stateLabel, 1, r++);
         grid.add(new Label("Elapsed:"), 0, r);
         grid.add(elapsedLabel, 1, r++);
+        grid.add(activeTaskBox, 0, r++, 2, 1);
+        grid.add(new Label("My tasks:"), 0, r);
+        grid.add(tasksRefreshBtn, 1, r++);
+        grid.add(taskList, 0, r++, 2, 1);
+        grid.add(tasksNote, 0, r++, 2, 1);
         grid.add(new Label("Break reason:"), 0, r);
         grid.add(breakField, 1, r++);
         grid.add(breakBtn, 0, r);
@@ -546,6 +598,7 @@ public final class MainApp extends Application {
                 + (s.get("lastFailure") == null ? "" : " · FAILED: " + s.get("lastFailure"))
                 + (s.get("nextAction") == null ? "" : " · Next: " + s.get("nextAction")));
 
+        renderTasks(s, up);
         clockInBtn.setDisable(busy || active);                 // enabled even when the agent is down: Clock in starts it
         clockOutBtn.setDisable(busy || !up || !active);
         breakBtn.setDisable(!up || !running);
@@ -559,6 +612,211 @@ public final class MainApp extends Application {
                 + "recorded coverage." : "";
         warnLabel.setText(warn);
         show(warnLabel, !warn.isEmpty());
+    }
+
+    // ---- assigned tasks: the list, the detail window, start and stop ----
+
+    private boolean isOn(Map<String, Object> task) {
+        return snapshot.get("activeTask") instanceof Map<?, ?> a && String.valueOf(task.get("taskId")).equals(String.valueOf(a.get("taskId")));
+    }
+
+    /** The banner of the task that is on, the list's refresh, and the periodic reload. */
+    private void renderTasks(Map<String, Object> s, boolean up) {
+        Map<?, ?> on = s.get("activeTask") instanceof Map<?, ?> a ? a : null;
+        show(activeTaskBox, on != null);
+        if (on != null) {
+            Object title = on.get("title");
+            activeTaskLabel.setText("Task on now: " + (title == null ? on.get("taskId") : title) + " · "
+                    + TaskView.elapsed(on.get("trackedMs") instanceof Number n ? n.longValue() : 0));
+            activeTaskStopBtn.setDisable(!up || taskBusy);
+        }
+        String shown = on == null ? "" : String.valueOf(on.get("taskId"));
+        if (!shown.equals(activeTaskShown)) {
+            activeTaskShown = shown;
+            taskList.refresh(); // the "on now" mark
+        }
+        boolean signedIn = Boolean.TRUE.equals(s.get("signedIn"));
+        tasksRefreshBtn.setDisable(!up || tasksLoading);
+        if (!signedIn) {
+            taskRows.clear();
+            tasksNote.setText("Sign in to see the tasks assigned to you.");
+            lastTasksRefresh = 0;
+        } else if (up && !tasksLoading && System.currentTimeMillis() - lastTasksRefresh > 60_000) {
+            refreshTasks();
+        }
+    }
+
+    private void refreshTasks() {
+        if (tasksLoading || !agentUp) {
+            return;
+        }
+        tasksLoading = true;
+        lastTasksRefresh = System.currentTimeMillis();
+        tasksRefreshBtn.setDisable(true);
+        if (taskRows.isEmpty()) {
+            tasksNote.setText("Loading your tasks ...");
+        }
+        actions.execute(() -> {
+            AgentClient.Reply reply = null;
+            String problem = null;
+            try {
+                reply = agent.call("tasks", Map.of(), AgentClient.LONG);
+            } catch (Exception e) {
+                problem = e.getMessage();
+            }
+            AgentClient.Reply r = reply;
+            String p = problem;
+            Platform.runLater(() -> {
+                tasksLoading = false;
+                tasksRefreshBtn.setDisable(false);
+                if (r == null) {
+                    tasksNote.setText("Tasks: " + p);
+                } else if (!r.ok()) {
+                    tasksNote.setText(r.message());
+                } else {
+                    List<Map<String, Object>> rows = new java.util.ArrayList<>();
+                    if (r.data().get("tasks") instanceof List<?> l) {
+                        for (Object o : l) {
+                            if (o instanceof Map<?, ?> m) {
+                                @SuppressWarnings("unchecked") Map<String, Object> row = (Map<String, Object>) m;
+                                rows.add(row);
+                            }
+                        }
+                    }
+                    taskRows.setAll(rows);
+                    tasksNote.setText(r.message());
+                }
+            });
+        });
+    }
+
+    /** Clicking a task opens it: the whole task, the time on it, and Start / Stop. */
+    private void openTask(Map<String, Object> row) {
+        String id = String.valueOf(row.get("taskId"));
+        actions.execute(() -> {
+            AgentClient.Reply reply = null;
+            String problem = null;
+            try {
+                reply = agent.call("task-detail", Map.of("taskId", id), AgentClient.LONG);
+            } catch (Exception e) {
+                problem = e.getMessage();
+            }
+            AgentClient.Reply r = reply;
+            String p = problem;
+            Platform.runLater(() -> showTask(row, r, p));
+        });
+    }
+
+    private void showTask(Map<String, Object> row, AgentClient.Reply reply, String problem) {
+        if (taskStage != null) {
+            taskStage.close();
+        }
+        String id = String.valueOf(row.get("taskId"));
+        ZoneId zone = ZoneId.systemDefault();
+        Map<String, Object> data = reply != null && reply.ok() ? reply.data() : Map.of();
+        String loadProblem = reply == null ? problem : reply.ok() ? null : reply.message();
+
+        TextArea body = new TextArea();
+        body.setEditable(false);   // task text is somebody else's words: shown as text, never as markup
+        body.setWrapText(true);
+        body.setPrefRowCount(16);
+        Label timeLabel = wrapped();
+        Label hint = wrapped();
+        Label feedback = wrapped();
+        Button action = new Button();
+        Button close = new Button("Close");
+        Map<String, Object>[] fetched = new Map[] {data};
+        long[] fetchedAt = {System.currentTimeMillis()};
+
+        Runnable fill = () -> {
+            Map<?, ?> task = fetched[0].get("task") instanceof Map<?, ?> t ? t : null;
+            body.setText(task != null ? TaskView.detailText(task, zone, Instant.now())
+                    : row.get("title") + "\n\n" + TaskView.stateText(row.get("state")) + "\n\nThe details could not be loaded: " + loadProblem);
+        };
+        Runnable tick = () -> {
+            Map<?, ?> mine = fetched[0].get("thisSession") instanceof Map<?, ?> m ? m : null;
+            Map<String, Object> shown = new java.util.LinkedHashMap<>();
+            long base = mine != null && mine.get("trackedMs") instanceof Number n ? n.longValue() : 0;
+            boolean running = isOn(row);
+            shown.put("trackedMs", running ? base + (System.currentTimeMillis() - fetchedAt[0]) : base);
+            shown.put("running", running);
+            timeLabel.setText(TaskView.timeText(shown, fetched[0].get("serverTime") instanceof Map<?, ?> st ? st : null));
+            Map<?, ?> active = snapshot.get("activeTask") instanceof Map<?, ?> a ? a : null;
+            TaskView.Control c = TaskView.control(row, active, snapshot, agentUp, taskBusy);
+            action.setText(c.label());
+            action.setDisable(!c.enabled());
+            hint.setText(c.hint());
+        };
+        Runnable reload = () -> actions.execute(() -> {
+            try {
+                AgentClient.Reply again = agent.call("task-detail", Map.of("taskId", id), AgentClient.LONG);
+                if (again.ok()) {
+                    Platform.runLater(() -> {
+                        fetched[0] = again.data();
+                        fetchedAt[0] = System.currentTimeMillis();
+                        fill.run();
+                    });
+                }
+            } catch (Exception ignored) {
+                // the figures stay as they were
+            }
+        });
+        action.setOnAction(e -> taskAction(row, isOn(row), feedback, reload));
+        close.setOnAction(e -> taskStage.close());
+        fill.run();
+        tick.run();
+        Timeline clock = new Timeline(new KeyFrame(Duration.seconds(1), e -> tick.run()));
+        clock.setCycleCount(Timeline.INDEFINITE);
+        clock.play();
+
+        Label title = new Label(String.valueOf(row.get("title")));
+        title.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
+        title.setWrapText(true);
+        Label where = new Label(row.get("workspaceName") + " · " + TaskView.stateText(row.get("state")));
+        VBox box = new VBox(8, title, where, body, timeLabel, new HBox(8, action, close), hint, feedback);
+        box.setPadding(new Insets(14));
+        taskStage = new Stage();
+        taskStage.setTitle("Task — " + row.get("title"));
+        taskStage.setScene(new Scene(box, 560, 640));
+        taskStage.setOnHidden(e -> clock.stop());
+        taskStage.show();
+    }
+
+    /** Starts or stops the timer of one task (null row: the task that is on). Starting clocks the person in first when they are not. */
+    private void taskAction(Map<String, Object> row, boolean stop, Label feedback, Runnable reload) {
+        if (taskBusy) {
+            return;
+        }
+        taskBusy = true;
+        String working = stop ? "Stopping the task ..." : "Starting the task ...";
+        errorLabel.setText(working);
+        if (feedback != null) {
+            feedback.setText(working);
+        }
+        String id = row == null ? null : String.valueOf(row.get("taskId"));
+        actions.execute(() -> {
+            String text;
+            try {
+                AgentClient.Reply reply = stop ? agent.call("task-stop", Map.of(), AgentClient.QUICK)
+                        : agent.call("task-start", Collections.singletonMap("taskId", id), AgentClient.QUICK);
+                text = (reply.ok() ? "" : "Could not do that: ") + reply.message();
+            } catch (Exception e) {
+                text = "Could not do that: " + e.getMessage();
+            }
+            String message = text;
+            Platform.runLater(() -> {
+                taskBusy = false;
+                errorLabel.setText(message);
+                if (feedback != null) {
+                    feedback.setText(message);
+                }
+                poll();
+                refreshTasks();
+                if (reload != null) {
+                    reload.run();
+                }
+            });
+        });
     }
 
     /** Whether monitoring is active, why not, and the latest findings. No log content is shown. */

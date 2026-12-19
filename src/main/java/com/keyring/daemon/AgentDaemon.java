@@ -67,6 +67,7 @@ public final class AgentDaemon implements AutoCloseable {
     private static final long REQUEST_READ_TIMEOUT_MILLIS = 5_000;
 
     private final AppContext ctx;
+    private volatile TaskCommands taskCommands;
     private final long startedAt = System.currentTimeMillis();
     private final CountDownLatch stopRequested = new CountDownLatch(1);
     private final Semaphore connections = new Semaphore(MAX_CONNECTIONS);
@@ -305,6 +306,14 @@ public final class AgentDaemon implements AutoCloseable {
                         + s.workspaceCode() + (s.employeeId() == null
                         ? " (local-only: not signed in)" : ""), Map.of());
             }
+            case "tasks":
+                return tasksCommands().list();
+            case "task-detail":
+                return tasksCommands().detail(Json.str(req, "taskId"));
+            case "task-start":
+                return tasksCommands().start(Json.str(req, "taskId"));
+            case "task-stop":
+                return tasksCommands().stop();
             case "break": {
                 Session s = ctx.agent().startBreak(Json.str(req, "reason"));
                 return ok("on break: " + s.breakReason() + " (collection paused)", Map.of());
@@ -532,6 +541,7 @@ public final class AgentDaemon implements AutoCloseable {
         agent.put("pid", ProcessHandle.current().pid());
         agent.put("startedAt", startedAt);
         data.put("agent", agent);
+        data.put("activeTask", tasksCommands().activeTask(ctx.agent().status()));
         data.put("sync", sync.status());
         data.put("collectors", engine.probeStates());
         data.put("analysis", analysis.status());
@@ -561,6 +571,38 @@ public final class AgentDaemon implements AutoCloseable {
         Recovery.Notice notice = Recovery.pending(ctx.store().dir());
         return notice != null && s.sessionId().equals(notice.sessionId())
                 && !notice.acknowledged();
+    }
+
+    /** The task commands, built on first use (they need the sign-in, which may not exist when the agent starts). */
+    private TaskCommands tasksCommands() {
+        TaskCommands t = taskCommands;
+        if (t == null) {
+            synchronized (this) {
+                t = taskCommands;
+                if (t == null) {
+                    com.keyring.tasks.TaskBoard board = new com.keyring.tasks.TaskBoard(ctx.config() == null
+                            ? new com.keyring.tasks.TaskBoard.Remote() {
+                                private java.io.IOException off() { return new java.io.IOException("the server is not configured (keyring.properties)"); }
+                                @Override public List<Map<String, Object>> list(String w, String e) throws java.io.IOException { throw off(); }
+                                @Override public Map<String, Object> detail(String id) throws java.io.IOException { throw off(); }
+                                @Override public Map<String, Object> time(String id) throws java.io.IOException { throw off(); }
+                            }
+                            : new com.keyring.tasks.SupabaseTaskRemote(ctx.config(), ctx.auth()));
+                    t = new TaskCommands(ctx.agent(), board,
+                            () -> {
+                                AuthState login = ctx.auth().current();
+                                return login == null ? List.of() : ctx.memberships().load(login.userId());
+                            },
+                            ctx::employeeFor,
+                            () -> {
+                                analysis.wake();
+                                activity.wake();
+                            });
+                    taskCommands = t;
+                }
+            }
+        }
+        return t;
     }
 
     private Map<String, Object> recover() throws IOException {

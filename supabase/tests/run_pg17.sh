@@ -35,6 +35,7 @@ for db in current latest; do
   q -d $db -f tests/monitoring_telemetry_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
   q -d $db -f tests/monitoring_evidence_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
   q -d $db -f tests/tasks_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
+  q -d $db -f tests/task_time_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
   q -d $db -f tests/portfolio_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
   q -d $db -f tests/classroom_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
   q -d $db -f tests/workspace_admin_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }

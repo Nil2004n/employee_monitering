@@ -143,6 +143,20 @@ public final class SupabaseClient {
         return out;
     }
 
+    /**
+     * Calls one database function ({@code /rest/v1/rpc/<name>}) as the signed-in user and returns the parsed JSON answer (a map, a list, or null for an empty answer).
+     * The database decides what this user may see; the name is checked here only so it can never alter the request path.
+     */
+    public Object rpc(String accessToken, String function, Map<String, Object> args)
+            throws AuthException, IOException {
+        if (function == null || !function.matches("[a-z][a-z0-9_]{0,62}")) {
+            throw new IllegalArgumentException("not a function name: " + function);
+        }
+        String resp = post("/rest/v1/rpc/" + function, com.keyring.util.JsonOut.write(args == null ? Map.of() : args),
+                "application/json", accessToken);
+        return resp == null || resp.isBlank() ? null : Json.parse(resp);
+    }
+
     /** Finds this employee's device row by hostname, creating it when absent. */
     public String ensureDevice(String accessToken, String tenantId, String employeeId,
                                String deviceId, String hostname, String os)

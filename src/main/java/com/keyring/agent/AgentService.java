@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import com.keyring.tasks.TaskTime;
 
 /**
  * Sole owner of session state. Both the JavaFX UI and the CLI drive
@@ -186,7 +187,7 @@ public final class AgentService {
                     Session nb = new Session(s.sessionId(), s.workspaceCode(),
                             s.employeeId(), s.clockInEpochMilli(), null,
                             SessionState.ON_BREAK, r, at,
-                            withEvent(s, new SessionEvent(UUID.randomUUID().toString(),
+                            withEvent(withTaskStopped(s, at), new SessionEvent(UUID.randomUUID().toString(),
                                     "BREAK_START", at, r)));
                     try {
                         store.save(nb);
@@ -259,7 +260,7 @@ public final class AgentService {
                             s.employeeId(), s.clockInEpochMilli(),
                             now, SessionState.CLOCKED_OUT,
                             null, null,
-                            withEvent(s, new SessionEvent(UUID.randomUUID().toString(),
+                            withEvent(withTaskStopped(s, now), new SessionEvent(UUID.randomUUID().toString(),
                                     "CLOCK_OUT", now, clockNote(wall, now))));
                     try {
                         store.save(closed);
@@ -277,6 +278,81 @@ public final class AgentService {
         }
         notifyClosed(done);
         return done;
+    }
+
+    /**
+     * Starts the timer of one assigned task inside the open session. Only one task can be on at a time: while one is running, no other can start
+     * (stop it first). A task cannot be started on a break or with no session; the event is stamped with the session's own task id so the server reads it back.
+     */
+    public synchronized Session startTask(String taskId) throws AgentException, IOException {
+        String id = canonicalTaskId(taskId);
+        return change(s -> {
+            if (s.state() == SessionState.CLOCKED_OUT) {
+                throw new IllegalStateException("cannot start a task: not clocked in");
+            }
+            if (s.state() == SessionState.ON_BREAK) {
+                throw new IllegalStateException("cannot start a task while on break: resume first");
+            }
+            TaskTime.Active on = TaskTime.active(s.events());
+            if (on != null) {
+                throw new IllegalStateException(on.taskId().equals(id)
+                        ? "this task is already on"
+                        : "another task is already on (" + on.taskId() + "): stop it before starting a different one");
+            }
+            long at = notBefore(s, System.currentTimeMillis());
+            return withEvents(s, new SessionEvent(UUID.randomUUID().toString(), TaskTime.START, at, id));
+        });
+    }
+
+    /** Stops the running task timer; the session itself keeps running. */
+    public synchronized Session stopTask() throws AgentException, IOException {
+        return change(s -> {
+            TaskTime.Active on = s.state() == SessionState.CLOCKED_OUT ? null : TaskTime.active(s.events());
+            if (on == null) {
+                throw new IllegalStateException("no task is on");
+            }
+            long at = notBefore(s, System.currentTimeMillis());
+            return withEvents(s, new SessionEvent(UUID.randomUUID().toString(), TaskTime.STOP, at, on.taskId()));
+        });
+    }
+
+    /** One change to the open session under the store lock; an IllegalStateException from {@code f} becomes the message of an AgentException. */
+    private Session change(java.util.function.UnaryOperator<Session> f) throws AgentException, IOException {
+        try {
+            return store.withLock(() -> {
+                try {
+                    Session next = f.apply(loadOrIdle());
+                    store.save(next);
+                    current = next;
+                    return next;
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+            });
+        } catch (UncheckedIOException e) {
+            throw e.getCause();
+        } catch (IllegalStateException e) {
+            throw new AgentException(e.getMessage());
+        }
+    }
+
+    private static Session withEvents(Session s, SessionEvent extra) {
+        return new Session(s.sessionId(), s.workspaceCode(), s.employeeId(), s.clockInEpochMilli(), null,
+                s.state(), s.breakReason(), s.breakStartEpochMilli(), withEvent(s, extra));
+    }
+
+    /** {@code s}, plus a TASK_STOP at {@code at} when a task timer is running (a break or the clock-out ends it). */
+    private static Session withTaskStopped(Session s, long at) {
+        TaskTime.Active on = TaskTime.active(s.events());
+        return on == null ? s : withEvents(s, new SessionEvent(UUID.randomUUID().toString(), TaskTime.STOP, at, on.taskId()));
+    }
+
+    private static String canonicalTaskId(String taskId) throws AgentException {
+        try {
+            return UUID.fromString(taskId == null ? "" : taskId.trim()).toString();
+        } catch (IllegalArgumentException e) {
+            throw new AgentException("not a task id: " + taskId);
+        }
     }
 
     private void notifyClosed(Session done) {
