@@ -2,7 +2,7 @@
 // what the database returned (ws_my_permissions, ws_members, ws_invitations). Text is always inserted as text.
 import { signUp, resendConfirmation, confirmSignup, hub, wsapi, session } from "./api.js";
 import { config } from "./config.js";
-import { h, UUID, explain, problem, note, loading, roleLabel, fmtDateTimeFull, nav } from "./ui.js";
+import { h, UUID, explain, problem, note, loading, roleLabel, fmtDateTimeFull, nav, WS_ICONS, WS_COLORS, iconGlyph } from "./ui.js";
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const link = (href, text, testid) => h("a", { href, "data-testid": testid, text });
@@ -57,17 +57,29 @@ export function confirmView(confirmToken, done) {
 // ---------------------------------------------------------------- empty state, creating a workspace, accepting an invitation
 const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
 
+/** The four optional workspace fields (description, icon, colour, target date), for the create form and the settings page. */
+function profileFields(v = {}, disabled = false) {
+  const desc = h("textarea", { id: "p-desc", rows: "3", maxlength: "500", disabled, "data-testid": "p-desc", text: v.description || "" });
+  const icon = h("select", { id: "p-icon", disabled, "data-testid": "p-icon" }, [h("option", { value: "", text: "No icon" }), ...Object.keys(WS_ICONS).map((k) => h("option", { value: k, text: iconGlyph(k) + " " + k, selected: v.icon === k }))]);
+  const colors = { ...WS_COLORS }; if (v.color && !(v.color in colors)) colors[v.color] = v.color;
+  const color = h("select", { id: "p-color", disabled, "data-testid": "p-color" }, Object.entries(colors).map(([k, l]) => h("option", { value: k, text: l, selected: (v.color || "") === k })));
+  const date = h("input", { id: "p-date", type: "date", min: "2000-01-01", max: "2100-12-31", value: v.target_date || "", disabled, "data-testid": "p-date" });
+  return { desc, icon, color, date, value: () => ({ description: desc.value.trim(), icon: icon.value, color: color.value, targetDate: date.value }),
+    nodes: [h("label", { for: "p-desc", text: "Description (optional, plain text, up to 500 characters)" }), desc, h("label", { for: "p-icon", text: "Icon (optional)" }), icon,
+      h("label", { for: "p-color", text: "Colour (optional)" }), color, h("label", { for: "p-date", text: "Target date (optional)" }), date] };
+}
+
 export function createWorkspaceView() {
   const name = h("input", { id: "ws-name", maxlength: "80", required: true, "data-testid": "ws-name" });
   const slug = h("input", { id: "ws-slug", maxlength: "40", required: true, pattern: "[a-z0-9][a-z0-9-]{1,38}[a-z0-9]", "data-testid": "ws-slug" });
   let edited = false; slug.addEventListener("input", () => { edited = true; }); name.addEventListener("input", () => { if (!edited) slug.value = slugify(name.value); });
-  const out = h("div");
+  const out = h("div"); const prof = profileFields();
   return h("form", { class: "card narrow", "data-testid": "create-form", onsubmit: async (ev) => {
     ev.preventDefault(); out.replaceChildren();
-    try { const id = await wsapi.create(name.value, slug.value.trim()); location.hash = `#/w/${id}/settings/members`; }
+    try { const id = await wsapi.create(name.value, slug.value.trim(), prof.value()); location.hash = `#/w/${id}/settings/members`; }
     catch (e) { out.replaceChildren(problem(e.status === 409 ? "That identifier is already taken. Choose another." : explain(e))); } } },
     h("h1", { text: "Create a workspace" }), note("You become its Owner. You can invite Admins and Collaborators afterwards. Monitoring access is a separate, explicit setting that you can grant yourself later."),
-    h("label", { for: "ws-name", text: "Name" }), name, h("label", { for: "ws-slug", text: "Identifier (3 to 40 lowercase letters, digits or hyphens; also the workspace code for the desktop agent)" }), slug,
+    h("label", { for: "ws-name", text: "Name" }), name, h("label", { for: "ws-slug", text: "Identifier (3 to 40 lowercase letters, digits or hyphens; also the workspace code for the desktop agent)" }), slug, ...prof.nodes,
     h("button", { type: "submit", "data-testid": "ws-create", text: "Create workspace" }), out, h("p", {}, link("#/", "Cancel")));
 }
 
@@ -115,11 +127,12 @@ async function generalSection(ws, perms, body) {
   const s = await wsapi.settings(ws); const out = h("div");
   const name = h("input", { id: "g-name", maxlength: "80", value: s.name, disabled: !s.can_edit, "data-testid": "g-name" });
   const tz = h("input", { id: "g-tz", maxlength: "64", value: s.timezone, disabled: !s.can_edit, list: "tzlist", "data-testid": "g-tz" });
+  const prof = profileFields(s, !s.can_edit);
   const zones = h("datalist", { id: "tzlist" }, ["UTC", "Europe/Berlin", "Europe/London", "America/New_York", "America/Los_Angeles", "Asia/Kolkata", "Asia/Tokyo", "Australia/Sydney"].map((z) => h("option", { value: z })));
   body.replaceChildren(h("form", { class: "card", "data-testid": "general-form", onsubmit: async (ev) => {
       ev.preventDefault(); out.replaceChildren();
-      try { await wsapi.settingsUpdate(ws, name.value, tz.value.trim()); out.replaceChildren(msg("Saved.", "g-saved")); } catch (e) { out.replaceChildren(problem(explain(e))); } } },
-    h("h2", { text: "General" }), h("label", { for: "g-name", text: "Workspace name" }), name, h("label", { for: "g-tz", text: "Timezone (days in timesheets are days in this zone)" }), tz, zones,
+      try { await wsapi.settingsUpdate(ws, name.value, tz.value.trim()); await wsapi.profileUpdate(ws, prof.value()); out.replaceChildren(msg("Saved.", "g-saved")); } catch (e) { out.replaceChildren(problem(explain(e))); } } },
+    h("h2", { text: "General" }), h("label", { for: "g-name", text: "Workspace name" }), name, h("label", { for: "g-tz", text: "Timezone (days in timesheets are days in this zone)" }), tz, zones, ...prof.nodes,
     h("p", { class: "small" }, "Identifier (agent clock-in code): ", h("code", { "data-testid": "g-identifier", text: s.identifier })),
     s.can_edit ? h("button", { type: "submit", "data-testid": "g-save", text: "Save" }) : note("Only the Owner and Admins can change these settings."), out));
   if (perms.can_manage_members) body.append(await codePanel(ws));

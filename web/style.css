@@ -174,3 +174,9 @@ button + .muted, button + span.muted { margin-left: .6rem; }
 form:not(.filters) > button, label + input + button, textarea + button, input + button[type="submit"] { margin-top: .85rem; }
 ul.cards > li.card, .cards > .card { margin: 0; }
 .cards { gap: 1rem; }
+
+/* workspace face: icon, description, target date (colours are applied from script through the style object, which the CSP allows) */
+.wsicon { font-size: 1.2em; }
+.wsdesc { margin: .25rem 0; max-width: 60ch; white-space: pre-wrap; }
+.wshead { padding-left: .5rem; flex-wrap: wrap; }
+.wshead .wsdesc { flex-basis: 100%; margin: 0; }

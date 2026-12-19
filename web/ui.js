@@ -75,3 +75,25 @@ export const isAdmin = (r) => r === "owner" || r === "manager";
 
 // Where to go after signing in or signing up: an invitation link opened while signed out must survive creating an account (kept in memory only).
 export const nav = { returnTo: null };
+
+
+// ---- task priority and workspace look (labels and glyphs live here; the database stores only the keys) ----
+export const PRIORITY = { urgent: ["Urgent", "warn"], high: ["High", "info"], medium: ["Medium", ""], low: ["Low", ""] };
+export const priorityBadge = (p) => h("span", { class: "badge " + (PRIORITY[p] ? PRIORITY[p][1] : ""), "data-testid": "task-priority", "data-priority": p, text: PRIORITY[p] ? PRIORITY[p][0] : String(p) });
+export const estimateText = (hours) => hours == null || hours === "" ? "No estimate" : `${Number(hours)} h estimated`;
+
+export const WS_ICONS = { folder: "\u{1F4C1}", rocket: "\u{1F680}", book: "\u{1F4DA}", chart: "\u{1F4C8}", code: "\u{1F4BB}", people: "\u{1F465}", star: "\u2B50", flag: "\u{1F6A9}", bolt: "\u26A1", leaf: "\u{1F343}", shield: "\u{1F6E1}", globe: "\u{1F310}" };
+export const WS_COLORS = { "": "No colour", "#2563eb": "Blue", "#16a34a": "Green", "#dc2626": "Red", "#ea580c": "Orange", "#7c3aed": "Purple", "#0d9488": "Teal", "#64748b": "Grey" };
+export const iconGlyph = (name) => WS_ICONS[name] || "";
+/** Colours are set through the style object (allowed by the page's CSP), and only when they are exactly #rrggbb. */
+export function accent(el, color, side = "borderLeft") {
+  if (typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color)) { el.style[side + "Color"] = color; el.style[side + "Style"] = "solid"; el.style[side + "Width"] = "6px"; }
+  return el;
+}
+/** The workspace's own face: icon, name, description and target date, as text. */
+export function workspaceFace(w, tag = "h2", fmtDay) {
+  const day = w.target_date && fmtDay ? fmtDay(w.target_date) : w.target_date;
+  return [h(tag, {}, w.icon ? h("span", { class: "wsicon", "aria-hidden": "true", text: iconGlyph(w.icon) + " " }) : null, w.name),
+    w.description ? h("p", { class: "wsdesc", "data-testid": "ws-description", text: w.description }) : null,
+    w.target_date ? h("p", { class: "small", "data-testid": "ws-target", text: "Target date: " + day }) : null];
+}

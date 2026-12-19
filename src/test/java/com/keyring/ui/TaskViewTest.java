@@ -16,7 +16,7 @@ class TaskViewTest {
     static Map<String, Object> task(String id, String state, boolean startable) {
         Map<String, Object> t = new LinkedHashMap<>();
         t.put("taskId", id); t.put("title", "Write the report"); t.put("state", state); t.put("startable", startable);
-        t.put("workspaceCode", "WS-A"); t.put("workspaceName", "Workspace A"); t.put("deadline", "2026-12-24T10:00:00+00:00");
+        t.put("workspaceCode", "WS-A"); t.put("workspaceName", "Workspace A"); t.put("deadline", "2026-12-24T10:00:00+00:00"); t.put("priority", "high"); t.put("estimatedHours", "2.50");
         return t;
     }
 
@@ -34,7 +34,7 @@ class TaskViewTest {
     @Test
     void aRowShowsTitleWorkspaceStateDeadlineAndWhetherItIsOn() {
         String row = TaskView.rowText(task("t1", "assigned", true), IST, NOW, true);
-        assertEquals("Write the report   ● on now\nWorkspace A · To do · due Thu 24 Dec 2026, 15:30 IST", row);
+        assertEquals("Write the report   ● on now\nWorkspace A · To do · High · 2.5 h · due Thu 24 Dec 2026, 15:30 IST", row);
     }
 
     @Test
@@ -77,10 +77,11 @@ class TaskViewTest {
         Map<String, Object> review = Map.of("decision", "changes_requested", "feedback", "Please add the <b>totals</b>", "reviewer_email", "boss@example.test");
         Map<String, Object> rev = Map.of("revision", 1, "note", "First try", "links", List.of("https://example.test/doc"), "submitted_at", "2026-12-20T05:00:00+00:00", "review", review);
         Map<String, Object> d = new LinkedHashMap<>();
-        d.put("title", "Write the report"); d.put("state", "changes_requested"); d.put("deadline", "2026-12-24T10:00:00+00:00"); d.put("timezone", "Asia/Kolkata");
+        d.put("title", "Write the report"); d.put("state", "changes_requested"); d.put("deadline", "2026-12-24T10:00:00+00:00"); d.put("timezone", "Asia/Kolkata"); d.put("priority", "urgent"); d.put("estimated_hours", "3.00");
         d.put("author_email", "boss@example.test"); d.put("instructions", "Do <b>this</b> & that"); d.put("revisions", List.of(rev));
         String text = TaskView.detailText(d, ZoneId.of("UTC"), NOW);
         assertTrue(text.contains("Instructions\nDo <b>this</b> & that"), text);
+        assertTrue(text.contains("State: Changes requested\nPriority: Urgent\nEstimate: 3 h"), text);
         assertTrue(text.contains("State: Changes requested"));
         assertTrue(text.contains("Due Thu 24 Dec 2026, 15:30 IST"), "the deadline is in the workspace's timezone: " + text);
         assertTrue(text.contains("Assigned by: boss@example.test"));
@@ -106,5 +107,13 @@ class TaskViewTest {
                 TaskView.timeText(Map.of("trackedMs", 60_000L, "running", true), Map.of("total_ms", 3_600_000L)));
         assertTrue(TaskView.timeText(Map.of("trackedMs", 0L), null).contains("not available"));
         assertTrue(TaskView.timeText(Map.of("trackedMs", 0L), Map.of("total_ms", 0L, "has_open_span", true)).contains("unfinished span is not counted"));
+    }
+
+    @Test
+    void theTrackedLineSaysWhatItCountsAndWhereAndSince() {
+        String t = TaskView.trackedText(Map.of("todayMs", 3_723_000L, "weekMs", 67_450_000L, "zone", "Asia/Kolkata", "since", "2026-12-17"));
+        assertEquals("Today 1:02:03 · This week 18:44:10\nOn this computer, in its time zone (Asia/Kolkata), counted since Thu 17 Dec. The server's timesheet is the record.", t);
+        assertEquals("—", TaskView.trackedText(null));
+        assertTrue(TaskView.trackedText(Map.of("todayMs", 0L, "weekMs", 0L, "zone", "UTC")).startsWith("Today 0:00:00 · This week 0:00:00"));
     }
 }

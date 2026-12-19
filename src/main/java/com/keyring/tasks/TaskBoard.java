@@ -28,7 +28,7 @@ public final class TaskBoard {
 
     /** One task in the list. */
     public record Item(String taskId, String title, String workspaceId, String workspaceCode, String workspaceName,
-                       String state, String deadline, int revisionCount) {
+                       String state, String deadline, int revisionCount, String priority, String estimatedHours) {
         /** Work can be recorded on a task that is waiting for work or for changes; not on one already handed in or accepted. */
         public boolean startable() {
             return "assigned".equals(state) || "changes_requested".equals(state);
@@ -44,6 +44,8 @@ public final class TaskBoard {
             m.put("state", state);
             m.put("deadline", deadline);
             m.put("revisionCount", revisionCount);
+            m.put("priority", priority);
+            m.put("estimatedHours", estimatedHours);
             m.put("startable", startable());
             return m;
         }
@@ -77,7 +79,7 @@ public final class TaskBoard {
             try {
                 for (Map<String, Object> row : remote.list(m.workspaceId(), m.employeeId())) {
                     found.add(new Item(str(row, "task_id"), str(row, "title"), m.workspaceId(), m.workspaceCode(), m.workspaceName(),
-                            str(row, "state"), str(row, "deadline"), (int) num(row.get("revision_count"))));
+                            str(row, "state"), str(row, "deadline"), (int) num(row.get("revision_count")), str(row, "priority"), str(row, "estimated_hours")));
                 }
             } catch (IOException e) {
                 problems.add(m.workspaceName() + ": " + e.getMessage());

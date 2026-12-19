@@ -102,6 +102,20 @@ public final class AgentService {
 
     public SessionStore store() { return store; }
 
+    private TrackedLedger ledger;
+
+    private synchronized TrackedLedger ledger() {
+        if (ledger == null) {
+            ledger = new TrackedLedger(store.dir().resolve("tracked-days.json"));
+        }
+        return ledger;
+    }
+
+    /** Today's and this week's tracked time on this computer (see {@link TrackedLedger}). */
+    public synchronized TrackedLedger.Summary tracked(long nowMillis, java.time.ZoneId zone) throws IOException {
+        return ledger().summary(status(), nowMillis, zone);
+    }
+
     private Session loadOrIdle() throws IOException {
         // An active session surviving a restart is NORMAL in this design
         // (closing the UI/CLI never ends a session). We reload it as-is and
@@ -275,6 +289,11 @@ public final class AgentService {
             });
         } catch (UncheckedIOException e) {
             throw (IOException) e.getCause();
+        }
+        try {
+            ledger().record(done, java.time.ZoneId.systemDefault(), System.currentTimeMillis()); // a convenience figure: never allowed to fail a clock-out
+        } catch (Exception ignored) {
+            // the next clock-out rewrites the file; the session itself is already safely closed
         }
         notifyClosed(done);
         return done;

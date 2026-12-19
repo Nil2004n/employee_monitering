@@ -542,6 +542,11 @@ public final class AgentDaemon implements AutoCloseable {
         agent.put("startedAt", startedAt);
         data.put("agent", agent);
         data.put("activeTask", tasksCommands().activeTask(ctx.agent().status()));
+        try {
+            data.put("tracked", ctx.agent().tracked(System.currentTimeMillis(), java.time.ZoneId.systemDefault()).toMap());
+        } catch (IOException e) {
+            data.put("tracked", null);
+        }
         data.put("sync", sync.status());
         data.put("collectors", engine.probeStates());
         data.put("analysis", analysis.status());

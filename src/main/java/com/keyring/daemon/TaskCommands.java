@@ -172,7 +172,9 @@ final class TaskCommands {
                 if (m.workspaceId().equals(String.valueOf(d.get("workspace_id")))) {
                     return new TaskBoard.Item(id, String.valueOf(d.get("title")), m.workspaceId(), m.workspaceCode(), m.workspaceName(),
                             String.valueOf(d.get("state")), d.get("deadline") == null ? null : String.valueOf(d.get("deadline")),
-                            d.get("revision_count") instanceof Number n ? n.intValue() : 0);
+                            d.get("revision_count") instanceof Number n ? n.intValue() : 0,
+                            d.get("priority") == null ? null : String.valueOf(d.get("priority")),
+                            d.get("estimated_hours") == null ? null : String.valueOf(d.get("estimated_hours")));
                 }
             }
         } catch (IOException e) {

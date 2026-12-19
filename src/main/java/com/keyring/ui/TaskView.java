@@ -42,13 +42,41 @@ final class TaskView {
         }
     }
 
-    /** One list row: the title, then workspace, state and deadline. */
+    static String priorityText(Object priority) {
+        return switch (String.valueOf(priority)) {
+            case "urgent" -> "Urgent";
+            case "high" -> "High";
+            case "medium" -> "Medium";
+            case "low" -> "Low";
+            default -> priority == null ? "" : String.valueOf(priority);
+        };
+    }
+
+    /** "2.5 h" for an estimate; empty when there is none. Trailing zeros of the stored two-decimal number are dropped. */
+    static String estimateText(Object hours) {
+        if (hours == null || String.valueOf(hours).isBlank()) {
+            return "";
+        }
+        try {
+            return new java.math.BigDecimal(String.valueOf(hours)).stripTrailingZeros().toPlainString() + " h";
+        } catch (NumberFormatException e) {
+            return String.valueOf(hours) + " h";
+        }
+    }
+
+    /** One list row: the title, then workspace, state, priority, estimate and deadline. */
     static String rowText(Map<String, Object> task, ZoneId zone, Instant now, boolean running) {
         StringBuilder sb = new StringBuilder(String.valueOf(task.get("title")));
         if (running) {
             sb.append("   ● on now");
         }
         sb.append('\n').append(task.get("workspaceName")).append(" · ").append(stateText(task.get("state")));
+        if (task.get("priority") != null) {
+            sb.append(" · ").append(priorityText(task.get("priority")));
+        }
+        if (!estimateText(task.get("estimatedHours")).isEmpty()) {
+            sb.append(" · ").append(estimateText(task.get("estimatedHours")));
+        }
         String due = deadlineText(task.get("deadline"), zone, now, task.get("state"));
         if (!due.isEmpty()) {
             sb.append(" · ").append(due);
@@ -101,6 +129,10 @@ final class TaskView {
         StringBuilder sb = new StringBuilder();
         sb.append(task.get("title")).append("\n\n");
         sb.append("State: ").append(stateText(task.get("state")));
+        if (task.get("priority") != null) {
+            sb.append("\nPriority: ").append(priorityText(task.get("priority")));
+        }
+        sb.append(estimateText(task.get("estimated_hours")).isEmpty() ? "\nNo estimate." : "\nEstimate: " + estimateText(task.get("estimated_hours")));
         String due = deadlineText(task.get("deadline"), zone, now, task.get("state"));
         sb.append(due.isEmpty() ? "\nNo deadline." : "\n" + capitalise(due));
         if (task.get("author_email") != null) {
@@ -151,6 +183,25 @@ final class TaskView {
             }
         }
         return sb.toString();
+    }
+
+    /** "Today" and "this week" (Monday to Sunday) tracked on this computer, with the zone they are counted in and the first day the figures cover. */
+    static String trackedText(Map<?, ?> tracked) {
+        if (tracked == null) {
+            return "—";
+        }
+        long today = tracked.get("todayMs") instanceof Number n ? n.longValue() : 0;
+        long week = tracked.get("weekMs") instanceof Number n ? n.longValue() : 0;
+        String since = "";
+        if (tracked.get("since") != null) {
+            try {
+                since = ", counted since " + java.time.LocalDate.parse(String.valueOf(tracked.get("since"))).format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH));
+            } catch (DateTimeParseException e) {
+                since = "";
+            }
+        }
+        return "Today " + elapsed(today) + " · This week " + elapsed(week)
+                + "\nOn this computer, in its time zone (" + tracked.get("zone") + ")" + since + ". The server's timesheet is the record.";
     }
 
     private static String whenText(Object iso, ZoneId zone) {

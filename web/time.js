@@ -5,6 +5,7 @@ import { minutesSection } from "./minutes.js";
 import { h, UUID, zoneNote, explain, problem, note, loading, fmtTime, fmtClock, fmtDateTimeFull, localDay, fmtDay, addDays, fmtDur } from "./ui.js";
 import { telemetrySection, probeSection } from "./telemetry.js";
 import { screenshotSection, findingsSection, activitySection } from "./evidence.js";
+import { taskTimeSection } from "./tasks.js";
 
 /** When the SESSION ROW first reached the server, and whether that was while the session ran (a live update) or after clock-out. Never used as the receipt time of other evidence. */
 export function receivedText(d) {
@@ -55,6 +56,8 @@ export async function timeIndex(ws, into) {
     table("team", ["Person", "Role", ""], people.map((p) => h("tr", { "data-testid": "team-member" },
       h("td", { text: p.email + (p.is_me ? " (you)" : "") }), h("td", {}, badge(p.role, p.role)),
       h("td", {}, h("a", { href: `#/w/${ws}/e/${p.employee_id}`, "data-testid": "open-employee", text: "Sessions & timesheet" }), " · ", h("a", { href: `#/w/${ws}/p/${p.employee_id}`, "data-testid": "open-profile", text: "Work profile" }))))));
+  const taskBox = h("div"); into.append(taskBox);   // below the people table; a failure here never hides the rest of the page
+  taskTimeSection(ws, { members: people, tz: ctx.timezone, title: "Team time by task" }).then((b) => taskBox.replaceChildren(b)).catch((e) => taskBox.replaceChildren(problem(explain(e))));
 }
 
 /** One person's sessions (paged) and daily timesheet in one workspace. */
@@ -83,6 +86,8 @@ export async function employeePage(ws, emp, into) {
     h("button", { type: "submit", "data-testid": "apply-filter", text: "Apply" }),
     h("button", { type: "button", class: "link", text: "Clear", onclick: async () => { from.value = ""; to.value = ""; filters.from = ""; filters.to = ""; filterMsg.replaceChildren(); await reload(); } }), filterMsg);
   into.replaceChildren(head, form, sessionsBox, sheetBox, weekBox, devBox);
+  const taskBox = h("div"); into.append(taskBox);
+  taskTimeSection(ws, { employee: emp, tz, title: "Time by task" }).then((b) => taskBox.replaceChildren(b)).catch((e) => taskBox.replaceChildren(problem(explain(e))));
 
   async function reload() {
     sessionsBox.replaceChildren(loading("sessions")); sheetBox.replaceChildren();

@@ -32,6 +32,9 @@ node "$HERE/../test/e2e_c.mjs" ${1:+"$1"} | tail -2
 echo "== task workflow (publish, submit, changes, resubmit, accept) in real Chromium (fresh demo data: the earlier API tests changed the shared database)"
 "$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
 node "$HERE/../test/e2e_tasks.mjs" ${1:+"$1"} | tail -2
+echo "== task priority and estimate, search and sorting, workspace face, task time in real Chromium (fresh demo data)"
+"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
+node "$HERE/../test/e2e_fields.mjs" ${1:+"$1"} | tail -2
 echo "== portfolio draft, preview, publish, anonymous view, unpublish in real Chromium (fresh demo data)"
 "$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
 node "$HERE/../test/e2e_portfolio.mjs" ${1:+"$1"} | tail -2

@@ -95,6 +95,7 @@ public final class MainApp extends Application {
     private Label tasksNote;
     private Button tasksRefreshBtn;
     private Label activeTaskLabel;
+    private Label trackedLabel;
     private Button activeTaskStopBtn;
     private HBox activeTaskBox;
     private volatile boolean tasksLoading;
@@ -147,6 +148,7 @@ public final class MainApp extends Application {
         lastUploadLabel = wrapped();
         errorLabel = wrapped();
         tasksNote = wrapped();
+        trackedLabel = wrapped();
         tasksRefreshBtn = new Button("Refresh");
         tasksRefreshBtn.setOnAction(e -> refreshTasks());
         taskList = new ListView<>(taskRows);
@@ -247,6 +249,8 @@ public final class MainApp extends Application {
         grid.add(stateLabel, 1, r++);
         grid.add(new Label("Elapsed:"), 0, r);
         grid.add(elapsedLabel, 1, r++);
+        grid.add(new Label("Tracked:"), 0, r);
+        grid.add(trackedLabel, 1, r++);
         grid.add(activeTaskBox, 0, r++, 2, 1);
         grid.add(new Label("My tasks:"), 0, r);
         grid.add(tasksRefreshBtn, 1, r++);
@@ -599,6 +603,7 @@ public final class MainApp extends Application {
                 + (s.get("nextAction") == null ? "" : " · Next: " + s.get("nextAction")));
 
         renderTasks(s, up);
+        trackedLabel.setText(TaskView.trackedText(s.get("tracked") instanceof Map<?, ?> t ? t : null));
         clockInBtn.setDisable(busy || active);                 // enabled even when the agent is down: Clock in starts it
         clockOutBtn.setDisable(busy || !up || !active);
         breakBtn.setDisable(!up || !running);
