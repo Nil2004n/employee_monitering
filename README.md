@@ -18,7 +18,7 @@ GitHub Actions Windows runners (Windows Server 2022 and 2025), but **not yet on 
 | Run (packaged) | nothing else; the Java runtime is bundled |
 | Linux key store | `libsecret-tools` (`secret-tool`) and an unlocked Secret Service keyring |
 | Linux desktop | Xorg session (Wayland screenshots are reported unsupported) |
-| Windows 11 x64 (experimental) | JDK 21 with `jpackage`, Maven, GNU make, PowerShell 5.1+ (`make install-win` installs the build tools); runs from a per-user folder, no administrator rights. CI-runner evidence only; Windows 10 x64 untested |
+| Windows 11 x64 (experimental) | JDK 21 with `jpackage`, Maven, GNU make **or** `setup.exe` (no make needed), PowerShell 5.1+ (`make install-win` or `setup.exe` installs the build tools); runs from a per-user folder, no administrator rights. CI-runner evidence only; Windows 10 x64 untested |
 | macOS | code and packaging present, **not run** |
 
 On Debian-like systems: `sudo apt install libsecret-tools`. Without a usable
@@ -43,8 +43,14 @@ make login you@example.com ; make start ; keyring-ui        # make ui if the ter
 make windows-collectors-on ; make stop ; make start ; make consents   # collectors are off until you allow them and consent
 make browser          # registers the browser host (Chrome, Edge, Firefox); load the extension once
 ```
+**Without make: `setup.exe`.** Double-click `setup.exe` in the KeyRing folder: a window installs the tools, builds and sets KeyRing up, registers the browsers, starts the agent, then
+offers the optional features (each with its own **Allow** / **Cancel**; Cancel is the default and records nothing), signs you in (the password goes only to `keyring`, never saved or logged)
+and opens the KeyRing window. It runs the same `scripts\windows\keyring.ps1` steps as the Makefile, in the same order. Terminal options (`--dry-run`, `--only status`, `--skip-install`, ...) are in
+`installation.md` section 7. It is built from `installer/` (Go; `installer/build.sh`) and is **unsigned** (SmartScreen may warn). Evidence: Go and PowerShell self-tests, and CI builds and runs its steps
+on two Windows Server runners; the window itself has **not** been seen or clicked on a real Windows desktop.
+
 The Windows collectors (foreground application, idle time, screenshots, browser domains, Event Log monitoring) are implemented but **unverified on a real desktop** and sit behind
-`make windows-collectors-on` plus the usual per-collector consent. There is no Windows installer or uninstaller yet.
+`make windows-collectors-on` plus the usual per-collector consent. There is no signed installer, MSI or uninstaller yet (`setup.exe` is an unsigned launcher for the same steps).
 
 Output: `dist/keyring-agent-<version>-<os>-<arch>/` and an archive of it. Packages
 are unsigned development builds, not installers. Build on the OS you target.
