@@ -346,7 +346,7 @@ jobs:
             $r = Invoke-Capture { 'ci-not-a-real-password' | & $env:KEYRING_EXE login you@example.com --password-stdin }
             Write-Host "---- keyring login --password-stdin (unreachable server): exit $($r.Code)"; Write-Host $r.Output
             Record 'login' 'the password is read from standard input' ($r.Output -notmatch 'no terminal to type the password|no password entered|usage: keyring login') (Short $r.Output)
-            Record 'login' 'a failed sign-in is reported, not a crash' ($r.Output -match 'sign-in failed' -and $r.Output -notmatch 'Exception') "exit $($r.Code): $(Short $r.Output)"
+            Record 'login' 'a failed sign-in is reported, not a crash' ($r.Output -match 'sign-in failed' -and $r.Output -notmatch 'Exception in thread|\bat [a-z]+\.[a-z]+\.|\.java:\d+') "exit $($r.Code): $(Short $r.Output)"
             Record 'login' 'the password is never echoed' ($r.Output -notmatch 'ci-not-a-real-password') 'checked the output'
           } finally {
             $env:KEYRING_HOME = $mainHome

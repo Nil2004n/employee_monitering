@@ -342,7 +342,7 @@ Write-Host "stub $Action"
         'if /i "%~1"=="login" goto login',
         'if /i "%~2"=="on" goto on',
         'exit /b 0',
-        ':login', 'set "PW="', 'set /p PW=',
+        ':login', 'set "PW="', 'set /p PW=', '>"%~dp0login-debug.txt" echo got:[!PW!]',
         'if "!PW!"=="right-pw" goto okpw',
         'echo sign-in failed 1>&2', 'exit /b 4',
         ':okpw', 'echo signed in', 'exit /b 0',
@@ -380,6 +380,10 @@ Write-Host "stub $Action"
     Check ($order -eq 'ps:install | ps:setup | ps:collectors-on | ps:browser | ps:start | exe:apps on | exe:apps on --yes | exe:domains on | exe:screenshots on | exe:screenshots on --yes | exe:login a@b.c --password-stdin | ps:ui') 'steps run in the Makefile order: install, setup, collectors, browser, start, consents, sign-in, window'
     Check (@($res | Where-Object { -not $_.Ok }).Count -eq 0) 'every step reported success'
     foreach ($bad in @($res | Where-Object { -not $_.Ok })) { Write-Host ("      step '" + $bad.Id + "' said: " + $bad.Detail) }
+    $dbg = Join-Path $tmp 'login-debug.txt'
+    if ((@($res | Where-Object { -not $_.Ok }).Count -gt 0) -and (Test-Path $dbg)) {   # the stub's own record of what arrived (fake password, test only)
+      $raw = [System.IO.File]::ReadAllBytes($dbg); Write-Host ("      stub saw bytes: " + (($raw | ForEach-Object { '{0:x2}' -f $_ }) -join ' '))
+    }
     if (@($res | Where-Object { -not $_.Ok }).Count -gt 0) { $logLines | Select-Object -Last 25 | ForEach-Object { Write-Host ("      log: " + $_) } }
     Check ($asked.Count -eq 3) 'each feature was asked separately (three dialogs)'
     Check ($asked[0] -like 'Application names|DISCLOSURE for apps*') 'the dialog shows the feature''s own disclosure text'
