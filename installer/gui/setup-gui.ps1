@@ -371,6 +371,8 @@ exit 0
     Write-Host "calls: $order"
     Check ($order -eq 'ps:install | ps:setup | ps:collectors-on | ps:browser | ps:start | exe:apps on | exe:apps on --yes | exe:domains on | exe:screenshots on | exe:screenshots on --yes | exe:login a@b.c --password-stdin | ps:ui') 'steps run in the Makefile order: install, setup, collectors, browser, start, consents, sign-in, window'
     Check (@($res | Where-Object { -not $_.Ok }).Count -eq 0) 'every step reported success'
+    foreach ($bad in @($res | Where-Object { -not $_.Ok })) { Write-Host ("      step '" + $bad.Id + "' said: " + $bad.Detail) }
+    if (@($res | Where-Object { -not $_.Ok }).Count -gt 0) { $logLines | Select-Object -Last 25 | ForEach-Object { Write-Host ("      log: " + $_) } }
     Check ($asked.Count -eq 3) 'each feature was asked separately (three dialogs)'
     Check ($asked[0] -like 'Application names|DISCLOSURE for apps*') 'the dialog shows the feature''s own disclosure text'
     Check (-not (($order) -match 'domains on --yes')) 'Cancel recorded nothing (no --yes for domains)'

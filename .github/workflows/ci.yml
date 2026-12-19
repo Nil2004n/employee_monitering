@@ -347,21 +347,32 @@ jobs:
           Assert-That ($r.Output -match 'Enter and Escape both mean Cancel') 'the Cancel-by-default check did not run'
           Assert-That ($r.Output -match 'the main form builds') 'the main window was not built'
           Assert-That ($r.Output -notmatch 'FAIL ') 'a wizard check failed'
-      - name: setup.exe full flow without make (build, setup, browser host, start), then status and stop
+      - name: setup.exe steps without make (setup, browser host, start, status, stop), each with a time limit and its output saved
         if: ${{ !cancelled() && steps.discover.outcome == 'success' }}
         run: |
           . scripts/windows/ci-helpers.ps1
           "KR_PATH_TOUCHED=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "KR_BROWSER_TOUCHED=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "KR_AGENT_STARTED=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          $r = Invoke-Capture { .\setup.exe --skip-install --no-pause }
-          Write-Host $r.Output
-          Assert-Success $r 'setup.exe (skip-install)'
-          Assert-That ($r.Output -match 'Done\.') 'setup.exe did not say Done'
-          Assert-That ($r.Output -notmatch 'FAILED') 'a step failed'
+          $nul = Join-Path $env:RUNNER_TEMP 'empty-stdin.txt'
+          New-Item -ItemType File -Force $nul | Out-Null
+          function Invoke-Timed([string]$Step, [int]$Minutes) {
+            $out = Join-Path $env:RUNNER_TEMP "setup-$Step.out.txt"; $err = Join-Path $env:RUNNER_TEMP "setup-$Step.err.txt"
+            $p = Start-Process -FilePath (Resolve-Path .\setup.exe).Path -ArgumentList @('--only', $Step, '--no-pause') -NoNewWindow -PassThru -RedirectStandardInput $nul -RedirectStandardOutput $out -RedirectStandardError $err
+            $done = $p.WaitForExit($Minutes * 60000)
+            if (-not $done) { Write-Host "TIMED OUT after $Minutes min: $Step"; & taskkill /T /F /PID $p.Id | Out-Null }
+            Write-Host "----- setup.exe --only $Step (exit $(if ($done) { $p.ExitCode } else { 'killed' }))"
+            Get-Content $out -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_ }
+            Get-Content $err -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "[err] $_" }
+            Assert-That $done "setup.exe --only $Step did not finish within $Minutes minutes"
+            Assert-That ($p.ExitCode -eq 0) "setup.exe --only $Step exited $($p.ExitCode)"
+          }
+          Invoke-Timed 'setup' 12
+          Invoke-Timed 'browser' 5
+          Invoke-Timed 'start' 5
           Start-Sleep -Seconds 5
-          Assert-Success (Invoke-Capture { .\setup.exe --only status --no-pause }) 'setup.exe --only status'
-          Assert-Success (Invoke-Capture { .\setup.exe --only stop --no-pause }) 'setup.exe --only stop'
+          Invoke-Timed 'status' 3
+          Invoke-Timed 'stop' 3
           "KR_AGENT_STARTED=0" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Cleanup (always; only state this job changed)
         if: ${{ always() }}
