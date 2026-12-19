@@ -125,6 +125,18 @@ winget install --id ezwinports.make -e
 No `winget` (some Windows 10 builds): install **App Installer** from the Microsoft Store and run the two commands, or, from an **administrator** PowerShell with Chocolatey, `choco install git make -y`.
 Windows 10 x64 is untested (the CI stand-in is Windows Server 2022, build 20348, which is **not** Windows 10); Windows ARM and 32-bit Windows are refused.
 
+### Without make: `setup.exe`
+`setup.exe` is a small program that runs the same steps as the Makefile (it calls the same `scripts\windows\keyring.ps1`), so you do not need GNU make. It lives in the KeyRing folder next to `pom.xml`, because the package is built from that source. It is built from `installer\` with `installer\build.sh` (Go) and is **not signed**, so Windows SmartScreen may warn.
+```
+cd keyring
+.\setup.exe                                   # install tools if missing, build, set up, register browsers, start the agent
+.\setup.exe --dry-run                         # print what it would do and change nothing
+.\setup.exe --skip-install --no-browser       # options remove steps
+.\setup.exe --consents --login you@example.com --ui    # also allow the experimental collectors, review each consent, sign in, open the window
+.\setup.exe --only status                     # one step: install, setup, collectors, browser, start, consents, login, ui, status, stop
+```
+Double-clicking it does the same and waits for Enter at the end. It never answers a consent for you: each one is asked in its window by `keyring` itself. A failed step is listed in the summary and gives a non-zero exit; a failed build or tool install stops the run. **Evidence:** the Go unit tests run on Linux, and CI builds and runs it on two Windows Server runners; it has **not** been run on a real Windows 10 or 11 desktop.
+
 ### Get the code, install the tools, build
 ```
 cd $HOME

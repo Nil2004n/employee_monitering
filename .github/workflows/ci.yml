@@ -31,6 +31,12 @@ jobs:
           sh -n scripts/dist.sh scripts/run-cli.sh scripts/run-ui.sh scripts/test-live-consent.sh scripts/test-screenshot-renewal.sh
           make -n setup-linux >/dev/null
           make help >/dev/null
+      - name: setup.exe sources - Go tests and a Windows cross-build
+        run: |
+          cd installer
+          go test ./...
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -o /tmp/setup.exe .
+          file /tmp/setup.exe | grep -q 'PE32+ executable'
       - name: Unit tests
         run: mvn -B -ntp test
       - name: Build the Linux package
@@ -302,6 +308,47 @@ jobs:
         run: |
           . scripts/windows/ci-helpers.ps1
           Assert-Success (Invoke-Capture { & $env:KEYRING_EXE data status }) 'keyring data status'
+      - name: setup.exe (replaces make for a Windows user) - Go tests, build, dry run, refuses outside the KeyRing folder
+        if: ${{ !cancelled() && steps.discover.outcome == 'success' }}
+        run: |
+          . scripts/windows/ci-helpers.ps1
+          Push-Location installer
+          try {
+            go version
+            Assert-Success (Invoke-Capture { go test ./... }) 'go test (installer)'
+            Assert-Success (Invoke-Capture { go build -trimpath -buildvcs=false -o ..\setup.exe . }) 'go build setup.exe'
+          } finally { Pop-Location }
+          Assert-That (Test-Path setup.exe) 'setup.exe was not built'
+          $r = Invoke-Capture { .\setup.exe --dry-run --no-pause }
+          Assert-Success $r 'setup.exe --dry-run'
+          Write-Host $r.Output
+          Assert-That ($r.Output -match 'would run: keyring.ps1 install') 'dry run did not list the install step'
+          Assert-That ($r.Output -match 'would run: keyring.ps1 start') 'dry run did not list the start step'
+          $r = Invoke-Capture { .\setup.exe --only nope --no-pause }
+          Assert-That ($r.Code -eq 2) "an unknown step must exit 2, got $($r.Code)"
+          $far = Join-Path $env:RUNNER_TEMP 'setup-elsewhere'
+          New-Item -ItemType Directory -Force $far | Out-Null
+          Copy-Item setup.exe $far
+          Push-Location $far
+          try { $r = Invoke-Capture { .\setup.exe --no-pause } } finally { Pop-Location }
+          Assert-That ($r.Code -eq 2) "setup.exe outside the KeyRing folder must exit 2, got $($r.Code)"
+          Assert-That ($r.Output -match 'must sit in the KeyRing folder') 'no explanation outside the KeyRing folder'
+      - name: setup.exe full flow without make (build, setup, browser host, start), then status and stop
+        if: ${{ !cancelled() && steps.discover.outcome == 'success' }}
+        run: |
+          . scripts/windows/ci-helpers.ps1
+          "KR_PATH_TOUCHED=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "KR_BROWSER_TOUCHED=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "KR_AGENT_STARTED=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $r = Invoke-Capture { .\setup.exe --skip-install --no-pause }
+          Write-Host $r.Output
+          Assert-Success $r 'setup.exe (skip-install)'
+          Assert-That ($r.Output -match 'Done\.') 'setup.exe did not say Done'
+          Assert-That ($r.Output -notmatch 'FAILED') 'a step failed'
+          Start-Sleep -Seconds 5
+          Assert-Success (Invoke-Capture { .\setup.exe --only status --no-pause }) 'setup.exe --only status'
+          Assert-Success (Invoke-Capture { .\setup.exe --only stop --no-pause }) 'setup.exe --only stop'
+          "KR_AGENT_STARTED=0" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Cleanup (always; only state this job changed)
         if: ${{ always() }}
         run: |
