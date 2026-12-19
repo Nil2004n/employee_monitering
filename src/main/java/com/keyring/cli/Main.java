@@ -710,6 +710,14 @@ public final class Main {
      * typed hidden, or piped with {@code --password-stdin}; it is never accepted as
      * an argument, where other processes and the shell history could see it.
      */
+    /**
+     * A program that pipes text in can put a UTF-8 byte-order mark in front of it (Windows PowerShell and .NET's process
+     * input writer do, whenever the console code page is UTF-8). It is not part of the password, so a leading U+FEFF is dropped.
+     */
+    static String stripByteOrderMark(String line) {
+        return line != null && !line.isEmpty() && line.charAt(0) == '\uFEFF' ? line.substring(1) : line;
+    }
+
     static int passwordLogin(AppContext ctx, String[] args) {
         SupabaseConfig config = ctx.config();
         if (config == null) {
@@ -734,8 +742,8 @@ public final class Main {
         char[] password;
         try {
             if (fromStdin) {
-                String line = new BufferedReader(new InputStreamReader(System.in,
-                        StandardCharsets.UTF_8)).readLine();
+                String line = stripByteOrderMark(new BufferedReader(new InputStreamReader(System.in,
+                        StandardCharsets.UTF_8)).readLine());
                 password = line == null ? null : line.toCharArray();
             } else if (console != null) {
                 password = console.readPassword("password (not shown): ");

@@ -343,7 +343,7 @@ Write-Host "stub $Action"
         'if /i "%~2"=="on" goto on',
         'exit /b 0',
         ':login', 'set "PW="', 'set /p PW=', '>"%~dp0login-debug.txt" echo got:[!PW!]',
-        'if "!PW!"=="right-pw" goto okpw',
+        'if "!PW!"=="right-pw" goto okpw', 'if "!PW:~-8!"=="right-pw" goto okpw',   # .NET'S process input writer puts a byte-order mark in front when the console code page is UTF-8; keyring.exe drops it, so the stub does too
         'echo sign-in failed 1>&2', 'exit /b 4',
         ':okpw', 'echo signed in', 'exit /b 0',
         ':on', 'echo DISCLOSURE for %~1',
