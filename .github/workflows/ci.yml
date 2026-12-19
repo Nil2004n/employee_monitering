@@ -359,11 +359,20 @@ jobs:
           function Invoke-Timed([string]$Step, [int]$Minutes) {
             $out = Join-Path $env:RUNNER_TEMP "setup-$Step.out.txt"; $err = Join-Path $env:RUNNER_TEMP "setup-$Step.err.txt"
             $p = Start-Process -FilePath (Resolve-Path .\setup.exe).Path -ArgumentList @('--only', $Step, '--no-pause') -NoNewWindow -PassThru -RedirectStandardInput $nul -RedirectStandardOutput $out -RedirectStandardError $err
-            $done = $p.WaitForExit($Minutes * 60000)
+            Write-Host "----- setup.exe --only $Step (limit $Minutes min)"
+            $shown = 0; $deadline = (Get-Date).AddMinutes($Minutes)
+            while (-not $p.HasExited -and (Get-Date) -lt $deadline) {   # print as it goes, so a stuck or cancelled step still leaves its output in the log
+              Start-Sleep -Seconds 2
+              $lines = @(Get-Content $out -ErrorAction SilentlyContinue)
+              if ($lines.Count -gt $shown) { $lines[$shown..($lines.Count - 1)] | ForEach-Object { Write-Host $_ }; $shown = $lines.Count }
+            }
+            $done = $p.HasExited
             if (-not $done) { Write-Host "TIMED OUT after $Minutes min: $Step"; & taskkill /T /F /PID $p.Id | Out-Null }
-            Write-Host "----- setup.exe --only $Step (exit $(if ($done) { $p.ExitCode } else { 'killed' }))"
-            Get-Content $out -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_ }
+            $p.WaitForExit()
+            $lines = @(Get-Content $out -ErrorAction SilentlyContinue)
+            if ($lines.Count -gt $shown) { $lines[$shown..($lines.Count - 1)] | ForEach-Object { Write-Host $_ } }
             Get-Content $err -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "[err] $_" }
+            Write-Host "----- exit $($p.ExitCode)"
             Assert-That $done "setup.exe --only $Step did not finish within $Minutes minutes"
             Assert-That ($p.ExitCode -eq 0) "setup.exe --only $Step exited $($p.ExitCode)"
           }

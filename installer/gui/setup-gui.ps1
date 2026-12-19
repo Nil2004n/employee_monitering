@@ -54,7 +54,13 @@ function Invoke-Child {
   $errLines = New-Object System.Collections.Generic.List[string]
   [void]$p.Start()
   try {
-    if ($null -ne $StdIn) { $p.StandardInput.WriteLine($StdIn) }
+    if ($null -ne $StdIn) {
+      # Raw bytes, not WriteLine: the writer's encoding follows the console code page and can put a byte-order mark in front of the text,
+      # which would make a correct password wrong. UTF-8 without a mark, one line, is what keyring reads.
+      $bytes = (New-Object System.Text.UTF8Encoding($false)).GetBytes($StdIn + "`n")
+      $p.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
+      $p.StandardInput.BaseStream.Flush()
+    }
     $p.StandardInput.Close()
     $o = $p.StandardOutput.ReadLineAsync()
     $e = $p.StandardError.ReadLineAsync()
