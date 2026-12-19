@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"os"
 	"path/filepath"
@@ -95,8 +96,8 @@ func TestOnlyUsesTheSafeOrderAndRejectsUnknownSteps(t *testing.T) {
 	if _, err := plan(options{Only: []string{"nope"}}); err == nil {
 		t.Fatal("unknown step accepted")
 	}
-	if _, err := plan(options{Only: []string{"login"}}); err == nil {
-		t.Fatal("login without an email accepted")
+	if got := ids(mustPlan(t, options{Only: []string{"login"}})); !reflect.DeepEqual(got, []string{"login"}) {
+		t.Fatalf("login alone: %v", got) // no email: keyring asks for it
 	}
 }
 
@@ -231,5 +232,122 @@ func TestOnWindowsOnlyGuard(t *testing.T) {
 	var b bytes.Buffer
 	if code := realMain([]string{}, strings.NewReader(""), &b); code != 2 || !strings.Contains(b.String(), "use make") {
 		t.Fatalf("%d %s", code, b.String())
+	}
+}
+
+func answers(lines string) (*bufio.Reader, *bytes.Buffer) {
+	return bufio.NewReader(strings.NewReader(lines)), &bytes.Buffer{}
+}
+
+func TestAtATerminalTheWholeSequenceIsOfferedAndEachPartAsked(t *testing.T) {
+	var o options
+	in, out := answers("\n\nyou@example.com\n\n") // Enter = consents yes, Enter = sign in yes, an email, Enter = window yes
+	askMissing(&o, in, out)
+	got := ids(mustPlan(t, o))
+	want := []string{"install", "setup", "collectors", "browser", "start", "consents", "consents", "consents", "login", "ui"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %v want %v", got, want)
+	}
+	for _, s := range mustPlan(t, o) {
+		if s.ID == "login" && !reflect.DeepEqual(s.Env, []string{"EMAIL=you@example.com"}) {
+			t.Fatalf("%+v", s)
+		}
+	}
+}
+
+func TestSayingNoDropsThePartAndAnEmptyEmailLetsKeyringAsk(t *testing.T) {
+	var o options
+	in, out := answers("n\ny\n\nn\n")
+	askMissing(&o, in, out)
+	got := ids(mustPlan(t, o))
+	if !reflect.DeepEqual(got, []string{"install", "setup", "browser", "start", "login"}) {
+		t.Fatalf("got %v", got)
+	}
+}
+
+func TestWhatAFlagDecidedIsNotAskedAgain(t *testing.T) {
+	var b bytes.Buffer
+	o, err := parse([]string{"--no-consents", "--no-ui", "--login", "a@b.c"}, &b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	in, out := answers("")
+	askMissing(&o, in, out)
+	if out.Len() != 0 {
+		t.Fatalf("asked again: %q", out.String())
+	}
+	if got := ids(mustPlan(t, o)); !reflect.DeepEqual(got, []string{"install", "setup", "browser", "start", "login"}) {
+		t.Fatalf("got %v", got)
+	}
+	if _, err := parse([]string{"--consents", "--no-consents"}, &b); err == nil {
+		t.Fatal("contradictory options accepted")
+	}
+}
+
+func TestNoAnswerIsNeverAssumedWhenInputEnds(t *testing.T) {
+	// If the terminal input is closed, the questions fall back to their defaults, but the consents themselves are still asked by keyring.
+	var o options
+	in, out := answers("")
+	askMissing(&o, in, out)
+	for _, s := range mustPlan(t, o) {
+		if s.ID == "consents" && (len(s.Env) != 0 || len(s.Args) != 3) {
+			t.Fatalf("%+v", s)
+		}
+	}
+}
+
+func TestNoOptionsMeansTheWindow(t *testing.T) {
+	if !wantsGUI(nil) || !wantsGUI([]string{"--gui"}) {
+		t.Fatal("no options (or --gui) must open the window")
+	}
+	for _, a := range [][]string{{"--dry-run"}, {"--cli"}, {"--only", "status"}, {"--gui", "--no-ui"}} {
+		if wantsGUI(a) {
+			t.Fatalf("%v must stay in terminal mode", a)
+		}
+	}
+	var b bytes.Buffer
+	if _, err := parse([]string{"--cli"}, &b); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestTheWizardIsEmbeddedAndKeepsItsConsentRules(t *testing.T) {
+	g := guiScript
+	if len(g) < 5000 || !strings.Contains(g, "Show-ConsentDialog") {
+		t.Fatal("wizard not embedded")
+	}
+	for _, must := range []string{
+		"$f.AcceptButton = $cancel",     // Enter means Cancel
+		"$f.CancelButton = $cancel",     // Escape and the window's close button mean Cancel
+		"'--password-stdin'",            // the password only ever goes to keyring's standard input
+		"--yes",                         // used only after an Allow
+		"if (& $Ui.Ask $f.Title $text)", // the only path to --yes goes through the dialog
+	} {
+		if !strings.Contains(g, must) {
+			t.Errorf("wizard lost %q", must)
+		}
+	}
+	prod := strings.SplitN(g, "# ---------- headless self-test", 2)[0] // the self-test's own stub may mention --yes
+	if strings.Count(prod, "'--yes'") != 1 {
+		t.Errorf("--yes must appear exactly once, after the Allow check")
+	}
+	if strings.Contains(g, "$env:EMAIL") || strings.Contains(strings.ToLower(g), "password =") && strings.Contains(g, "Set-Content") && strings.Contains(g, "password.txt") {
+		t.Error("the wizard must not pass the email or password through the environment or a file")
+	}
+}
+
+func TestGuiArgsPassTheFolderAsOneArgument(t *testing.T) {
+	a := guiArgs(`C:\t\setup-gui.ps1`, `C:\Users\A B\keyring`)
+	if a[len(a)-1] != `C:\Users\A B\keyring` || a[len(a)-2] != "-Root" {
+		t.Fatalf("%v", a)
+	}
+	has := false
+	for _, x := range a {
+		if x == "-STA" {
+			has = true
+		}
+	}
+	if !has {
+		t.Fatal("WinForms needs a single-threaded apartment")
 	}
 }

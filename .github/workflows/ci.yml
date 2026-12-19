@@ -37,6 +37,7 @@ jobs:
           go test ./...
           GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -o /tmp/setup.exe .
           file /tmp/setup.exe | grep -q 'PE32+ executable'
+          pwsh -NoProfile -File gui/setup-gui.ps1 -SelfTest -PsExeOverride "$(command -v pwsh)"
       - name: Unit tests
         run: mvn -B -ntp test
       - name: Build the Linux package
@@ -333,6 +334,19 @@ jobs:
           try { $r = Invoke-Capture { .\setup.exe --no-pause } } finally { Pop-Location }
           Assert-That ($r.Code -eq 2) "setup.exe outside the KeyRing folder must exit 2, got $($r.Code)"
           Assert-That ($r.Output -match 'must sit in the KeyRing folder') 'no explanation outside the KeyRing folder'
+      - name: setup.exe window (wizard) - self-test in Windows PowerShell 5.1 against a stub folder, and the real windows are built
+        if: ${{ !cancelled() && steps.discover.outcome == 'success' }}
+        env:
+          KEYRING_GUI_REQUIRE_FORMS: '1'
+        run: |
+          . scripts/windows/ci-helpers.ps1
+          $r = Invoke-Capture { powershell -NoProfile -STA -ExecutionPolicy Bypass -File installer\gui\setup-gui.ps1 -SelfTest }
+          Write-Host $r.Output
+          Assert-Success $r 'wizard self-test (Windows PowerShell 5.1, STA)'
+          Assert-That ($r.Output -match 'SELFTEST PASSED') 'the wizard self-test did not pass'
+          Assert-That ($r.Output -match 'Enter and Escape both mean Cancel') 'the Cancel-by-default check did not run'
+          Assert-That ($r.Output -match 'the main form builds') 'the main window was not built'
+          Assert-That ($r.Output -notmatch 'FAIL ') 'a wizard check failed'
       - name: setup.exe full flow without make (build, setup, browser host, start), then status and stop
         if: ${{ !cancelled() && steps.discover.outcome == 'success' }}
         run: |

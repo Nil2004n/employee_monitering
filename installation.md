@@ -125,17 +125,28 @@ winget install --id ezwinports.make -e
 No `winget` (some Windows 10 builds): install **App Installer** from the Microsoft Store and run the two commands, or, from an **administrator** PowerShell with Chocolatey, `choco install git make -y`.
 Windows 10 x64 is untested (the CI stand-in is Windows Server 2022, build 20348, which is **not** Windows 10); Windows ARM and 32-bit Windows are refused.
 
-### Without make: `setup.exe`
-`setup.exe` is a small program that runs the same steps as the Makefile (it calls the same `scripts\windows\keyring.ps1`), so you do not need GNU make. It lives in the KeyRing folder next to `pom.xml`, because the package is built from that source. It is built from `installer\` with `installer\build.sh` (Go) and is **not signed**, so Windows SmartScreen may warn.
+### Without make: `setup.exe` (double-click)
+Double-click `setup.exe` in the KeyRing folder (next to `pom.xml`). A window opens and does everything the Makefile's Windows targets do, in this order:
+**install tools** (`install-win`), **build and set up** (`setup-win`), **allow the experimental features to be offered** (`windows-collectors-on`, only if you keep the box ticked), **register browsers** (`browser`), **start the agent** (`start`), **the optional features**, **sign in**, **open the window** (`ui`).
+
+* **Consents:** for each of application names, browser domains and screenshots, the window shows that feature's own disclosure text with **Allow** and **Cancel** buttons. Allow records the consent; Cancel records nothing. Cancel is the default: Enter, Escape or closing the dialog never means Allow. Each feature is asked separately.
+* **Sign in:** type your email and password in the window. The password goes only to `keyring login --password-stdin` (hidden, never an argument, never saved or logged). Leave both empty to sign in later.
+* **Failures:** each step shows its status in the list and the output in the log. A failed tool install or build stops the run; press **Run again** after fixing it. Other failed steps are reported and the rest continue.
+* **Not signed:** `setup.exe` is not code-signed, so Windows SmartScreen may warn. It needs no administrator rights; installing the JDK through winget may show one Windows prompt.
+
+`setup.exe` is a small Go program built from `installer\` with `installer\build.sh`; the window is a PowerShell/WinForms script it embeds (`installer\gui\setup-gui.ps1`). It calls the same `scripts\windows\keyring.ps1` as `make`, so the two cannot drift apart.
+
+Terminal mode (any option switches to it; no make needed either):
 ```
-cd keyring
-.\setup.exe                                   # install tools if missing, build, set up, register browsers, start the agent
 .\setup.exe --dry-run                         # print what it would do and change nothing
 .\setup.exe --skip-install --no-browser       # options remove steps
-.\setup.exe --consents --login you@example.com --ui    # also allow the experimental collectors, review each consent, sign in, open the window
+.\setup.exe --consents --login you@example.com --ui    # decide up front instead of being asked in the terminal
+.\setup.exe --no-consents --no-login --no-ui  # only install, setup, browser, start
 .\setup.exe --only status                     # one step: install, setup, collectors, browser, start, consents, login, ui, status, stop
 ```
-Double-clicking it does the same and waits for Enter at the end. It never answers a consent for you: each one is asked in its window by `keyring` itself. A failed step is listed in the summary and gives a non-zero exit; a failed build or tool install stops the run. **Evidence:** the Go unit tests run on Linux, and CI builds and runs it on two Windows Server runners; it has **not** been run on a real Windows 10 or 11 desktop.
+In terminal mode a consent is answered by you at the keyring prompt; without a terminal nothing is asked and only install, setup, browser and start run.
+
+**Evidence:** the wizard's sequence, Cancel-by-default and password handling are checked by a self-test against a stub folder (it runs on Linux with `pwsh` and on both Windows Server runners), and the Go unit tests run on Linux. The window itself has **not** been seen or clicked on a real Windows 10 or 11 desktop, so layout and behaviour of the buttons are unverified.
 
 ### Get the code, install the tools, build
 ```

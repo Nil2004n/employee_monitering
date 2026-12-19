@@ -22,12 +22,15 @@ type options struct {
 	NoBrowser   bool
 	NoStart     bool
 	UI          bool
-	Login       string // email; "" = no sign-in step
+	Login       string // email handed to the sign-in step; "" lets keyring ask for it
+	LoginNow    bool   // include the sign-in step
 	Consents    bool
 	DryRun      bool
 	NoPause     bool
 	Only        []string
 	Help        bool
+
+	decidedConsents, decidedLogin, decidedUI bool
 }
 
 // knownSteps lists every step id, in the order they can run.
@@ -89,7 +92,7 @@ func plan(o options) ([]step, error) {
 		if o.Consents {
 			ids = append(ids, "consents")
 		}
-		if o.Login != "" {
+		if o.LoginNow || o.Login != "" {
 			ids = append(ids, "login")
 		}
 		if o.UI {
@@ -105,9 +108,6 @@ func plan(o options) ([]step, error) {
 				step{"consents", "Consent: browser domains", []string{"run", "domains", "on"}, nil, false},
 				step{"consents", "Consent: screenshots", []string{"run", "screenshots", "on"}, nil, false})
 			continue
-		}
-		if id == "login" && o.Login == "" {
-			return nil, fmt.Errorf("the login step needs an email: --login you@example.com")
 		}
 		out = append(out, s)
 	}

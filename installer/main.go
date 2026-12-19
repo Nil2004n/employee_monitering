@@ -87,6 +87,7 @@ func findPowerShell() (string, error) {
 func parse(args []string, out io.Writer) (options, error) {
 	var o options
 	var only string
+	var noConsents, noLogin, noUI bool
 	fs := flag.NewFlagSet("setup", flag.ContinueOnError)
 	fs.SetOutput(out)
 	fs.BoolVar(&o.SkipInstall, "skip-install", false, "do not install missing build tools")
@@ -95,12 +96,29 @@ func parse(args []string, out io.Writer) (options, error) {
 	fs.BoolVar(&o.UI, "ui", false, "open the KeyRing window at the end")
 	fs.StringVar(&o.Login, "login", "", "sign in as this email at the end (the password is typed in the window, never here)")
 	fs.BoolVar(&o.Consents, "consents", false, "allow the experimental collectors and review each consent")
+	fs.BoolVar(&noConsents, "no-consents", false, "do not offer the consent review")
+	fs.BoolVar(&noLogin, "no-login", false, "do not offer to sign in")
+	fs.BoolVar(&noUI, "no-ui", false, "do not offer to open the window")
 	fs.BoolVar(&o.DryRun, "dry-run", false, "print what would run and change nothing")
 	fs.BoolVar(&o.NoPause, "no-pause", false, "do not wait for Enter at the end")
 	fs.StringVar(&only, "only", "", "run only these steps, comma separated: "+strings.Join(knownSteps, ","))
 	fs.BoolVar(&o.Help, "help", false, "show this help")
+	fs.Bool("cli", false, "terminal mode with questions (the default when options are given)")
 	if err := fs.Parse(args); err != nil {
 		return o, err
+	}
+	fs.Visit(func(f *flag.Flag) {
+		switch f.Name {
+		case "consents", "no-consents":
+			o.decidedConsents = true
+		case "login", "no-login":
+			o.decidedLogin = true
+		case "ui", "no-ui":
+			o.decidedUI = true
+		}
+	})
+	if (o.Consents && noConsents) || (o.Login != "" && noLogin) || (o.UI && noUI) {
+		return o, fmt.Errorf("an option and its --no- opposite were both given")
 	}
 	if fs.NArg() > 0 {
 		return o, fmt.Errorf("unexpected argument %q", fs.Arg(0))
@@ -118,6 +136,9 @@ func parse(args []string, out io.Writer) (options, error) {
 func usage(w io.Writer) {
 	fmt.Fprintf(w, `KeyRing setup %s (Windows, experimental, unverified on a real desktop)
 
+Double-click setup.exe (or run it with no options) for the window: it does everything, with Allow / Cancel for each consent and a sign-in form.
+The options below are the terminal mode.
+
 Run it from the KeyRing folder. With no options it does: install tools, build and set up, register browsers, start the agent.
 
   setup.exe [options]
@@ -127,12 +148,36 @@ Run it from the KeyRing folder. With no options it does: install tools, build an
     --consents       allow the experimental collectors, then review each consent (you answer each one)
     --login EMAIL    sign in at the end (type the password when asked)
     --ui             open the KeyRing window at the end
+    --no-consents, --no-login, --no-ui   do not offer that part
+
+At a terminal, anything you did not decide with an option is asked once before the run starts.
+Without a terminal (CI, a pipe) it runs only: install, setup, browser, start.
     --only STEPS     run just these steps: %s
+    --cli            terminal mode (questions in this window instead of the wizard)
     --dry-run        print what would run, change nothing
     --no-pause       do not wait for Enter at the end
 
 Nothing is signed, nothing is uploaded, and no consent is ever answered for you.
 `, version, strings.Join(knownSteps, ", "))
+}
+
+// askMissing completes the options at a terminal: whatever was not decided by a flag is asked once, up front,
+// so the run itself needs no further questions except the consents and the password, which keyring asks for itself.
+func askMissing(o *options, in *bufio.Reader, out io.Writer) {
+	if !o.decidedConsents {
+		o.Consents = ask(in, out, "Review the optional monitoring consents (apps, domains, screenshots) after setup? Each one asks you separately; saying no here records nothing.", true)
+	}
+	if !o.decidedLogin {
+		if ask(in, out, "Sign in to your KeyRing account after setup? The password is typed to keyring, not to this program.", true) {
+			o.LoginNow = true
+			fmt.Fprint(out, "Email (leave empty and keyring will ask): ")
+			line, _ := in.ReadString('\n')
+			o.Login = strings.TrimSpace(line)
+		}
+	}
+	if !o.decidedUI {
+		o.UI = ask(in, out, "Open the KeyRing window when it is done?", true)
+	}
 }
 
 func ask(in *bufio.Reader, out io.Writer, q string, def bool) bool {
@@ -196,9 +241,31 @@ func summary(res []result, planned []step, out io.Writer, dry bool) int {
 	return 0
 }
 
+// guiMain is double-click mode: the wizard window does everything, including the questions.
+func guiMain(out io.Writer) int {
+	if !isWindows() {
+		fmt.Fprintln(out, "error: this program drives the Windows setup; on Linux use make. (--dry-run only prints the plan.)")
+		return 2
+	}
+	root, err := findRoot()
+	if err != nil {
+		fmt.Fprintln(out, "error:", err)
+		return 2
+	}
+	ps, err := findPowerShell()
+	if err != nil {
+		fmt.Fprintln(out, "error: Windows PowerShell was not found:", err)
+		return 2
+	}
+	return runGUI(root, ps)
+}
+
 func main() { os.Exit(realMain(os.Args[1:], os.Stdin, os.Stdout)) }
 
 func realMain(args []string, stdin io.Reader, out io.Writer) int {
+	if wantsGUI(args) {
+		return guiMain(out)
+	}
 	o, err := parse(args, out)
 	if err != nil {
 		if err != flag.ErrHelp {
@@ -229,9 +296,8 @@ func realMain(args []string, stdin io.Reader, out io.Writer) int {
 		return finish(2)
 	}
 	in := bufio.NewReader(stdin)
-	if len(args) == 0 && interactive() && !o.DryRun { // plain double-click or "setup.exe": offer the optional extras, default to the safe answer
-		o.UI = ask(in, out, "Open the KeyRing window when it is done?", true)
-		o.Consents = ask(in, out, "Also review the optional monitoring consents (apps, domains, screenshots) now? You answer each one.", false)
+	if interactive() && !o.DryRun && len(o.Only) == 0 { // at a terminal the default is the whole sequence; each part is asked first
+		askMissing(&o, in, out)
 	}
 	steps, err := plan(o)
 	if err != nil {
