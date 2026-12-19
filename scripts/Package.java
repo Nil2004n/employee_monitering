@@ -27,7 +27,17 @@ public class Package {
             + "java.net.http,java.xml,jdk.httpserver,jdk.management,jdk.net,jdk.crypto.ec,"
             + "jdk.unsupported";
 
+    /** A build that cannot run (no Maven, Maven failed) is an expected failure: one clear line and exit 1, not a stack trace. */
     public static void main(String[] args) throws Exception {
+        try {
+            build();
+        } catch (IllegalStateException e) {
+            System.err.println("package build failed: " + e.getMessage());
+            System.exit(1);
+        }
+    }
+
+    static void build() throws Exception {
         Path root = Path.of("").toAbsolutePath();
         if (!Files.isRegularFile(root.resolve("pom.xml"))) {
             throw new IllegalStateException("run from the repository root");
@@ -148,7 +158,13 @@ public class Package {
     static void run(Path dir, String... command) throws Exception {
         ProcessBuilder pb = new ProcessBuilder(command).directory(dir.toFile()).inheritIO();
         pb.environment().put("JAVA_HOME", System.getProperty("java.home"));
-        int exit = pb.start().waitFor();
+        Process process;
+        try {
+            process = pb.start();
+        } catch (IOException e) {
+            throw new IllegalStateException("cannot start " + command[0] + " (" + e.getMessage() + "); is Maven installed? set MVN to its full path");
+        }
+        int exit = process.waitFor();
         if (exit != 0) {
             throw new IllegalStateException(command[0] + " failed with exit " + exit);
         }
