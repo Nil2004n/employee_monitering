@@ -332,31 +332,33 @@ if ($env:STUB_FAIL -eq $Action) { Write-Host "stub failing $Action"; exit 3 }
 Write-Host "stub $Action"
 '@
     Set-Content -Path (Join-Path $tmp 'scripts/windows/keyring.ps1') -Value $stub -Encoding UTF8
-    # a stand-in for keyring.exe: one program for both platforms (a PowerShell script run by the same shell)
-    $kstub = Join-Path $tmp 'keyring-stub.ps1'
-    $k = @'
-param([Parameter(ValueFromRemainingArguments)][string[]]$Rest)
-$here = Split-Path -Parent $MyInvocation.MyCommand.Path
-Add-Content -Path (Join-Path $here 'calls.txt') -Value ("exe:" + ($Rest -join ' '))
-if ($Rest[0] -eq 'login') {
-  $pw = [Console]::In.ReadLine()
-  if ($pw -eq 'right-pw') { Write-Host 'signed in'; exit 0 } else { [Console]::Error.WriteLine('sign-in failed'); exit 4 }
-}
-if ($Rest.Count -ge 2 -and $Rest[1] -eq 'on') {
-  Write-Host ("DISCLOSURE for " + $Rest[0])
-  if ($Rest -contains '--yes') { Write-Host ($Rest[0] + ' monitoring is ON.'); exit 0 }
-  [Console]::Error.WriteLine('error: no terminal to confirm in'); exit 2
-}
-exit 0
-'@
-    Set-Content -Path $kstub -Value $k -Encoding UTF8
-    # Invoke-Child needs one executable: wrap the stub in a launcher the platform can run directly
+    # A stand-in for keyring.exe that is a plain batch file (Windows) or shell script (Linux), not a PowerShell script:
+    # a PowerShell stub would put PowerShell's own handling of redirected input between the wizard and the check.
     if ($win) {
       $launcher = Join-Path $tmp 'keyring-stub.cmd'
-      Set-Content -Path $launcher -Value ('@echo off' + "`r`n" + '"' + $script:PsExe + '" -NoProfile -ExecutionPolicy Bypass -File "' + $kstub + '" %*') -Encoding ASCII
+      $batch = @(
+        '@echo off', 'setlocal EnableDelayedExpansion',
+        '>>"%~dp0calls.txt" echo exe:%*',
+        'if /i "%~1"=="login" goto login',
+        'if /i "%~2"=="on" goto on',
+        'exit /b 0',
+        ':login', 'set "PW="', 'set /p PW=',
+        'if "!PW!"=="right-pw" goto okpw',
+        'echo sign-in failed 1>&2', 'exit /b 4',
+        ':okpw', 'echo signed in', 'exit /b 0',
+        ':on', 'echo DISCLOSURE for %~1',
+        'if /i "%~3"=="--yes" goto yes',
+        'echo error: no terminal to confirm in 1>&2', 'exit /b 2',
+        ':yes', 'echo %~1 monitoring is ON.', 'exit /b 0')
+      Set-Content -Path $launcher -Value ($batch -join "`r`n") -Encoding ASCII
     } else {
       $launcher = Join-Path $tmp 'keyring-stub.sh'
-      Set-Content -Path $launcher -Value ("#!/bin/sh`nexec " + $script:PsExe + ' -NoProfile -File "' + $kstub + '" "$@"') -Encoding ASCII
+      $sh = @(
+        '#!/bin/sh', 'echo "exe:$*" >> "$(dirname "$0")/calls.txt"',
+        'if [ "$1" = login ]; then read pw; if [ "$pw" = right-pw ]; then echo signed in; exit 0; fi; echo sign-in failed >&2; exit 4; fi',
+        'if [ "$2" = on ]; then echo "DISCLOSURE for $1"; if [ "$3" = --yes ]; then echo "$1 monitoring is ON."; exit 0; fi; echo "error: no terminal to confirm in" >&2; exit 2; fi',
+        'exit 0')
+      Set-Content -Path $launcher -Value ($sh -join "`n") -Encoding ASCII
       chmod +x $launcher
     }
     $script:Root = $tmp
@@ -405,10 +407,8 @@ exit 0
     # 4. a feature that is not offered shows no dialog
     Remove-Item $calls; $asked.Clear()
     $ui2 = @{ Log = { param($l) }; Status = { param($i, $t) }; Ask = { param($t, $x) $asked.Add($t); return $true } }
-    $empty = Join-Path $tmp 'empty-stub.ps1'
-    Set-Content -Path $empty -Value '[Console]::Error.WriteLine("not available on Windows in this release"); exit 2' -Encoding UTF8
-    if ($win) { $l2 = Join-Path $tmp 'empty.cmd'; Set-Content -Path $l2 -Value ('@echo off' + "`r`n" + '"' + $script:PsExe + '" -NoProfile -ExecutionPolicy Bypass -File "' + $empty + '"') -Encoding ASCII }
-    else { $l2 = Join-Path $tmp 'empty.sh'; Set-Content -Path $l2 -Value ("#!/bin/sh`nexec " + $script:PsExe + ' -NoProfile -File "' + $empty + '"') -Encoding ASCII; chmod +x $l2 }
+    if ($win) { $l2 = Join-Path $tmp 'empty.cmd'; Set-Content -Path $l2 -Value ("@echo off`r`necho not available on Windows in this release 1>&2`r`nexit /b 2") -Encoding ASCII }
+    else { $l2 = Join-Path $tmp 'empty.sh'; Set-Content -Path $l2 -Value ("#!/bin/sh`necho 'not available on Windows in this release' >&2`nexit 2") -Encoding ASCII; chmod +x $l2 }
     $script:KeyringExeOverride = $l2
     $res = Invoke-Sequence @{ Consents = $true; Email = ''; Password = ''; OpenWindow = $false } $ui2
     Check ($asked.Count -eq 0) 'no dialog is shown for a feature keyring does not offer'

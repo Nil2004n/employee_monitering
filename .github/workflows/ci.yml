@@ -292,6 +292,75 @@ jobs:
           Remove-Item Env:KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS
           Assert-Success (Invoke-Capture { make windows-collectors-off }) 'make windows-collectors-off'
           Assert-That ([string]::IsNullOrEmpty([Environment]::GetEnvironmentVariable('KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS', 'User'))) 'the user-level switch was not cleared'
+      - name: Diagnose make consents and make login - every check is reported on its own, so the failing one is named (throwaway profiles only)
+        if: ${{ !cancelled() && steps.discover.outcome == 'success' }}
+        run: |
+          . scripts/windows/ci-helpers.ps1
+          $rows = New-Object System.Collections.Generic.List[object]
+          function Record([string]$Area, [string]$Check, [bool]$Ok, [string]$Detail) {
+            $rows.Add([pscustomobject]@{ Area = $Area; Check = $Check; Result = $(if ($Ok) { 'PASS' } else { 'FAIL' }); Detail = $Detail })
+          }
+          function Short([string]$t) { (($t -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -Last 3) -join ' / ') }
+          $mainHome = $env:KEYRING_HOME
+          try {
+            $env:KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS = '1'   # the stale-terminal case has its own step; here the consent text must be reachable
+
+            # ---- make consents: each feature on its own, then the make target as a whole
+            foreach ($f in 'apps', 'domains', 'screenshots') {
+              $r = Invoke-Capture { 'no' | & $env:KEYRING_EXE $f on }
+              Write-Host "---- keyring $f on (no terminal): exit $($r.Code)"; Write-Host $r.Output
+              Record 'consents' "$f shows its own disclosure" (($r.Output -split "`n").Count -gt 3 -and $r.Output -notmatch 'not available on Windows|Exception|usage: keyring') (Short $r.Output)
+              Record 'consents' "$f refuses without a terminal and says why" ($r.Output -match 'no terminal to confirm in' -and $r.Code -eq 2) "exit $($r.Code)"
+            }
+            $m = Invoke-Capture { make consents }
+            Write-Host '---- make consents'; Write-Host $m.Output
+            Record 'consents' 'make consents reaches all three prompts' ([regex]::Matches($m.Output, 'no terminal to confirm in').Count -eq 3) "prompts reached: $([regex]::Matches($m.Output, 'no terminal to confirm in').Count) of 3"
+            Record 'consents' 'make consents is not refused by the platform gate' ($m.Output -notmatch 'not available on Windows') (Short $m.Output)
+
+            # ---- the explicit-consent path the setup window's Allow button uses: keyring <feature> on --yes (a throwaway profile on this runner)
+            $yes = Join-Path $env:RUNNER_TEMP 'keyring-ci-yes'
+            New-Item -ItemType Directory -Force $yes | Out-Null
+            Copy-Item (Join-Path $mainHome 'keyring.properties') $yes
+            $env:KEYRING_HOME = $yes
+            $r = Invoke-Capture { & $env:KEYRING_EXE apps on --yes }
+            Write-Host '---- keyring apps on --yes'; Write-Host $r.Output
+            Record 'consents' 'apps on --yes records the consent' ($r.Code -eq 0 -and $r.Output -match 'ON') "exit $($r.Code): $(Short $r.Output)"
+            $r = Invoke-Capture { & $env:KEYRING_EXE apps off }
+            Record 'consents' 'apps off undoes it' ($r.Code -eq 0) "exit $($r.Code): $(Short $r.Output)"
+            $env:KEYRING_HOME = $mainHome
+
+            # ---- make login: does the email word reach keyring, and what happens without a terminal
+            foreach ($form in @(@{ N = 'make login you@example.com'; B = { make login you@example.com } }, @{ N = 'make login EMAIL=you@example.com'; B = { make login EMAIL=you@example.com } })) {
+              $l = Invoke-Capture $form.B
+              Write-Host "---- $($form.N): exit $($l.Code)"; Write-Host $l.Output
+              Record 'login' "$($form.N): make accepts it" ($l.Output -notmatch 'No rule to make target|unknown action') (Short $l.Output)
+              Record 'login' "$($form.N): the email reaches keyring" ($l.Output -notmatch 'usage: keyring login') (Short $l.Output)
+              Record 'login' "$($form.N): asks for a terminal instead of guessing" ($l.Output -match 'no terminal to type the password|no keyring.properties') (Short $l.Output)
+            }
+
+            # ---- the password path itself: standard input, against a server that cannot answer (nothing leaves the runner)
+            $dead = Join-Path $env:RUNNER_TEMP 'keyring-ci-dead-server'
+            New-Item -ItemType Directory -Force $dead | Out-Null
+            (Get-Content (Join-Path $mainHome 'keyring.properties')) -replace '^supabase\.url=.*', 'supabase.url=http://127.0.0.1:9' | Set-Content (Join-Path $dead 'keyring.properties')
+            $env:KEYRING_HOME = $dead
+            $r = Invoke-Capture { 'ci-not-a-real-password' | & $env:KEYRING_EXE login you@example.com --password-stdin }
+            Write-Host "---- keyring login --password-stdin (unreachable server): exit $($r.Code)"; Write-Host $r.Output
+            Record 'login' 'the password is read from standard input' ($r.Output -notmatch 'no terminal to type the password|no password entered|usage: keyring login') (Short $r.Output)
+            Record 'login' 'a failed sign-in is reported, not a crash' ($r.Output -match 'sign-in failed' -and $r.Output -notmatch 'Exception') "exit $($r.Code): $(Short $r.Output)"
+            Record 'login' 'the password is never echoed' ($r.Output -notmatch 'ci-not-a-real-password') 'checked the output'
+          } finally {
+            $env:KEYRING_HOME = $mainHome
+            Remove-Item Env:KEYRING_EXPERIMENTAL_WINDOWS_COLLECTORS -ErrorAction SilentlyContinue
+          }
+          $rows | Format-Table Area, Result, Check, Detail -AutoSize -Wrap | Out-String -Width 220 | Write-Host
+          $md = @('### make consents and make login', '', '| Area | Result | Check | Detail |', '|---|---|---|---|')
+          foreach ($x in $rows) { $md += "| $($x.Area) | $($x.Result) | $($x.Check) | $(($x.Detail -replace '\|', '/') -replace '\s+', ' ') |" }
+          $md | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          foreach ($a in 'consents', 'login') {
+            $bad = @($rows | Where-Object { $_.Area -eq $a -and $_.Result -eq 'FAIL' })
+            Write-Host ("AREA {0}: {1}" -f $a, $(if ($bad.Count -eq 0) { 'all checks passed' } else { "$($bad.Count) FAILED: " + (($bad | ForEach-Object { $_.Check }) -join '; ') }))
+          }
+          Assert-That (@($rows | Where-Object { $_.Result -eq 'FAIL' }).Count -eq 0) 'a make consents / make login check failed (see the table above for which one)'
       - name: make browser registers the per-user native host, uninstall removes it
         if: ${{ !cancelled() && steps.discover.outcome == 'success' }}
         run: |
@@ -356,10 +425,10 @@ jobs:
           "KR_AGENT_STARTED=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           $nul = Join-Path $env:RUNNER_TEMP 'empty-stdin.txt'
           New-Item -ItemType File -Force $nul | Out-Null
-          function Invoke-Timed([string]$Step, [int]$Minutes) {
+          function Invoke-Timed([string]$Step, [string[]]$SetupArgs, [int]$Minutes) {
             $out = Join-Path $env:RUNNER_TEMP "setup-$Step.out.txt"; $err = Join-Path $env:RUNNER_TEMP "setup-$Step.err.txt"
-            $p = Start-Process -FilePath (Resolve-Path .\setup.exe).Path -ArgumentList @('--only', $Step, '--no-pause') -NoNewWindow -PassThru -RedirectStandardInput $nul -RedirectStandardOutput $out -RedirectStandardError $err
-            Write-Host "----- setup.exe --only $Step (limit $Minutes min)"
+            $p = Start-Process -FilePath (Resolve-Path .\setup.exe).Path -ArgumentList ($SetupArgs + '--no-pause') -NoNewWindow -PassThru -RedirectStandardInput $nul -RedirectStandardOutput $out -RedirectStandardError $err
+            Write-Host "----- setup.exe $Step $($SetupArgs -join ' ') (limit $Minutes min)"
             $shown = 0; $deadline = (Get-Date).AddMinutes($Minutes)
             while (-not $p.HasExited -and (Get-Date) -lt $deadline) {   # print as it goes, so a stuck or cancelled step still leaves its output in the log
               Start-Sleep -Seconds 2
@@ -373,15 +442,19 @@ jobs:
             if ($lines.Count -gt $shown) { $lines[$shown..($lines.Count - 1)] | ForEach-Object { Write-Host $_ } }
             Get-Content $err -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "[err] $_" }
             Write-Host "----- exit $($p.ExitCode)"
-            Assert-That $done "setup.exe --only $Step did not finish within $Minutes minutes"
-            Assert-That ($p.ExitCode -eq 0) "setup.exe --only $Step exited $($p.ExitCode)"
+            Assert-That $done "setup.exe $Step did not finish within $Minutes minutes"
+            Assert-That ($p.ExitCode -eq 0) "setup.exe $Step exited $($p.ExitCode)"
           }
-          Invoke-Timed 'setup' 12
-          Invoke-Timed 'browser' 5
-          Invoke-Timed 'start' 5
+          Invoke-Timed 'setup' @('--only', 'setup') 12
+          Invoke-Timed 'browser' @('--only', 'browser') 5
+          Invoke-Timed 'start' @('--only', 'start') 5
           Start-Sleep -Seconds 5
-          Invoke-Timed 'status' 3
-          Invoke-Timed 'stop' 3
+          Invoke-Timed 'status' @('--only', 'status') 3
+          Invoke-Timed 'stop' @('--only', 'stop') 3
+          # the whole default run in one process (the shape that hung when its output was captured through a pipe): output goes to files here
+          Invoke-Timed 'combined' @('--skip-install') 12
+          Start-Sleep -Seconds 3
+          Invoke-Timed 'stop-again' @('--only', 'stop') 3
           "KR_AGENT_STARTED=0" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Cleanup (always; only state this job changed)
         if: ${{ always() }}
