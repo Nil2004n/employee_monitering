@@ -23,6 +23,7 @@ try {
         insert into workspace_members(workspace_id,employee_id,role) values ('${ID(1)}','00000000-0000-4000-8000-0000000000c1','manager'),('${ID(1)}','00000000-0000-4000-8000-0000000000c2','employee');
         insert into announcements(id,workspace_id,author_employee_id,title,body) values ('${ID(4)}','${ID(1)}','00000000-0000-4000-8000-0000000000c1','${sq(M)}','${sq(M)}');
         insert into tasks(id,workspace_id,assignee_employee_id,created_by_employee_id,title,instructions,state,revision_count) values ('${ID(5)}','${ID(1)}','00000000-0000-4000-8000-0000000000c2','00000000-0000-4000-8000-0000000000c1','${sq(M)}','${sq(M)}','changes_requested',1);
+        insert into task_assignees(task_id,employee_id) select id, assignee_employee_id from tasks where id = '${ID(5)}';   -- a task written straight into the table needs the assignee row that task_create would have written
         insert into task_submissions(id,task_id,revision,note,links) values ('${ID(6)}','${ID(5)}',1,'${sq(M)}','["https://example.org/ok"]');
         insert into task_reviews(id,submission_id,decision,feedback,reviewer_employee_id) values ('${ID(7)}','${ID(6)}','changes_requested','${sq(M)}','00000000-0000-4000-8000-0000000000c1');
         insert into portfolio_entries(id,employee_id,workspace_id,task_id,display_name,title,contribution,summary,status) values ('${ID(8)}','00000000-0000-4000-8000-0000000000c2','${ID(1)}','${ID(5)}','${sq(S)}','${sq(S)}','${sq(M)}','${sq(M)}','draft');`);

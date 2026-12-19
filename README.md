@@ -29,7 +29,7 @@ cannot keep a sign-in; it says so in `keyring status`.
 
 ```sh
 export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64   # any JDK 21+
-mvn test                       # 445 tests (Linux: 5 skipped, the real-Windows ones; the Windows CI jobs skip the Linux-only ones)
+mvn test                       # 452 tests (Linux: 5 skipped, the real-Windows ones; the Windows CI jobs skip the Linux-only ones)
 sh scripts/dist.sh             # Linux/macOS package with bundled runtime
 java scripts\Package.java      # the same on Windows (experimental: see below)
 ```

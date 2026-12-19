@@ -28,10 +28,12 @@ pg.types.setTypeParser(1082, (v) => v);                // date -> "YYYY-MM-DD" (
 pg.types.setTypeParser(1114, (v) => v);                // timestamp without time zone -> raw
 pg.types.setTypeParser(1184, (v) => new Date(v).toISOString());   // timestamptz -> ISO instant
 
+// Parameters that are real SQL arrays (uuid[]), passed as arrays; every other object or array argument is jsonb and is passed as JSON text. The hosted API reads the function signature for this.
+const ARRAY_PARAMS = new Set(["p_more_assignees"]);
 export const RPCS = new Set(["hub_my_workspaces", "hub_people", "hub_join", "hub_join_set", "hub_join_info", "hub_set_role", "hub_remove_member", "hub_list_announcements", "hub_post_announcement",
   "hub_update_announcement", "hub_delete_announcement", "mon_workspace_context", "mon_live_board", "mon_minutes", "mon_sessions", "mon_session_detail", "mon_timesheet", "mon_telemetry", "mon_observations", "mon_probe_summary", "mon_devices",
-  "mon_screenshots", "mon_screenshot_ref", "mon_findings", "mon_activity", "mon_rating", "task_create", "task_submit", "task_review", "task_list", "task_detail", "task_time_summary", "task_time_report",
-  "ws_create", "ws_my_permissions", "ws_members", "ws_invite", "ws_invitations", "ws_invite_revoke", "ws_invite_resend", "ws_invite_lookup", "ws_invite_accept", "ws_settings", "ws_settings_update", "ws_profile_update", "ws_transfer_ownership", "ws_set_monitoring",
+  "mon_screenshots", "mon_screenshot_ref", "mon_findings", "mon_activity", "mon_rating", "task_create", "task_submit", "task_review", "task_list", "task_detail", "task_time_summary", "task_time_report", "task_set_status", "task_activity",
+  "ws_create", "ws_my_permissions", "ws_members", "ws_invite", "ws_invitations", "ws_invite_revoke", "ws_invite_resend", "ws_invite_lookup", "ws_invite_accept", "ws_settings", "ws_settings_update", "ws_profile_update", "ws_archive", "ws_unarchive", "ws_delete", "ws_restore", "ws_deleted_list", "ws_transfer_ownership", "ws_set_monitoring",
   "portfolio_status", "portfolio_save", "portfolio_mine", "portfolio_publish", "portfolio_unpublish", "public_portfolio_list", "public_portfolio_entry", "profile_history",
   ...(process.env.EXTRA_RPCS ? process.env.EXTRA_RPCS.split(",") : [])]);
 export const TABLES = new Set(["announcements", "workspaces", "workspace_members", "employees", "work_sessions", "session_events", "telemetry_samples", "devices", "observations", "screenshots", "analysis_windows",
@@ -111,7 +113,7 @@ async function rpc(req, res, fn) {
   const keys = Object.keys(args);
   const [s, out] = await run(identity(req), async (c) => {
     const named = keys.map((k, i) => `${qi(k)} => $${i + 1}`).join(", ");
-    const r = await c.query(`select * from public.${qi(fn)}(${named})`, keys.map((k) => (args[k] !== null && typeof args[k] === "object" ? JSON.stringify(args[k]) : args[k])));
+    const r = await c.query(`select * from public.${qi(fn)}(${named})`, keys.map((k) => (args[k] !== null && typeof args[k] === "object" && !(Array.isArray(args[k]) && ARRAY_PARAMS.has(k)) ? JSON.stringify(args[k]) : args[k])));
     const cols = r.fields.map((f) => f.name);
     if (cols.length === 1 && cols[0] === fn) return r.rows.length && r.rows[0][fn] !== "" ? r.rows[0][fn] : null;
     return r.rows;

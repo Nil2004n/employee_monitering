@@ -97,3 +97,10 @@ export function workspaceFace(w, tag = "h2", fmtDay) {
     w.description ? h("p", { class: "wsdesc", "data-testid": "ws-description", text: w.description }) : null,
     w.target_date ? h("p", { class: "small", "data-testid": "ws-target", text: "Target date: " + day }) : null];
 }
+
+// ---- task status (the board's columns). The database stores the keys; labels live here. ----
+export const STATUS = { todo: ["To do", ""], in_progress: ["In progress", "info"], in_review: ["In review", "info"], on_hold: ["On hold", "warn"], completed: ["Completed", "ok"] };
+export const STATUS_ORDER = ["todo", "in_progress", "in_review", "on_hold", "completed"];
+export const statusBadge = (s) => h("span", { class: "badge " + (STATUS[s] ? STATUS[s][1] : ""), "data-testid": "task-status", "data-status": s, text: STATUS[s] ? STATUS[s][0] : String(s) });
+/** The people a task is assigned to, as text (the first assignee is the one the list used to show alone). */
+export const assigneeText = (t) => (t.assignees && t.assignees.length ? t.assignees.map((a) => a.email).join(", ") : t.assignee_email);

@@ -91,8 +91,12 @@ final class TaskCommands {
         if (item == null) {
             return fail(2, "this task is not in your list: refresh the list and try again");
         }
+        if (item.workspaceArchived()) {
+            return fail(2, "the workspace of this task is archived: it is read-only, so no time can be recorded on its tasks");
+        }
         if (!item.startable()) {
-            return fail(2, "this task is " + item.state().replace('_', ' ') + ": time can only be recorded on a task that is waiting for work");
+            String what = item.status() != null && !"todo".equals(item.status()) && !"in_progress".equals(item.status()) ? item.status() : item.state();
+            return fail(2, "this task is " + what.replace('_', ' ') + ": time can only be recorded on a task that is waiting for work (To do or In progress)");
         }
         try {
             Session s = agent.status();
@@ -174,7 +178,9 @@ final class TaskCommands {
                             String.valueOf(d.get("state")), d.get("deadline") == null ? null : String.valueOf(d.get("deadline")),
                             d.get("revision_count") instanceof Number n ? n.intValue() : 0,
                             d.get("priority") == null ? null : String.valueOf(d.get("priority")),
-                            d.get("estimated_hours") == null ? null : String.valueOf(d.get("estimated_hours")));
+                            d.get("estimated_hours") == null ? null : String.valueOf(d.get("estimated_hours")),
+                            d.get("status") == null ? null : String.valueOf(d.get("status")),
+                            Boolean.TRUE.equals(d.get("workspace_archived")), TaskBoard.emails(d.get("assignees")));
                 }
             }
         } catch (IOException e) {

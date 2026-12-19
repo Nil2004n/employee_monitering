@@ -1,4 +1,4 @@
-import { hub, session, signIn, signOut, resendConfirmation, adoptSession, restoreSession } from "./api.js";
+import { hub, wsapi, session, signIn, signOut, resendConfirmation, adoptSession, restoreSession } from "./api.js";
 import { config } from "./config.js";
 import { h, UUID, explain, problem, roleLabel, isAdmin, nav, accent, iconGlyph, fmtDay } from "./ui.js";
 import { teamPage } from "./team.js";
@@ -50,15 +50,25 @@ async function landing() {
   try { list = await hub.workspaces(); } catch (e) { if (!session.signedIn) return; return show(problem(explain(e))); }   // a session that just ended has already shown the sign-in form
   const joinBox = joinForm();
   if (!list.length) return show(h("p", { class: "visually-hidden", "data-testid": "no-workspaces", text: "You are not a member of any workspace yet." }), emptyState(joinBox));
+  const deletedBox = h("div"); deletedPanel(deletedBox);
   show(h("h1", { text: "Your workspaces" }), h("p", {}, h("a", { href: "#/new", class: "button", "data-testid": "to-create", text: "Create a workspace" })), joinBox, h("ul", { class: "cards", "data-testid": "workspace-list" }, list.map((w) =>
     accent(h("li", { class: "card", "data-testid": "workspace" },
-      h("h2", {}, w.icon ? h("span", { class: "wsicon", "aria-hidden": "true", text: iconGlyph(w.icon) + " " }) : null, h("a", { href: "#/w/" + w.workspace_id, text: w.name })),
+      h("h2", {}, w.icon ? h("span", { class: "wsicon", "aria-hidden": "true", text: iconGlyph(w.icon) + " " }) : null, h("a", { href: "#/w/" + w.workspace_id, text: w.name }), w.archived_at ? [" ", h("span", { class: "badge warn", "data-testid": "ws-archived", text: "Archived: read-only" })] : null),
       w.description ? h("p", { class: "wsdesc", "data-testid": "ws-description", text: w.description }) : null,
       w.target_date ? h("p", { class: "small", "data-testid": "ws-target", text: "Target date: " + fmtDay(w.target_date) }) : null,
       h("span", { class: "badge " + w.role, "data-testid": "role", "data-role": w.role, text: roleLabel(w.role) }),
       h("p", { class: "hint", text: "Clock-in code for the agent: " }, h("code", { text: w.clock_in_code }),
-        " (used to start a session on your device; it is not a way to join a workspace)")), w.color))));
+        " (used to start a session on your device; it is not a way to join a workspace)")), w.color))), deletedBox);
 }
+
+/** Workspaces the person owns that they deleted in the last 30 days, with Restore. Shown only when there are some. */
+async function deletedPanel(box) {
+  let rows = []; try { rows = await wsapi.deleted(); } catch (e) { return; }
+  if (!rows.length) return;
+  box.replaceChildren(h("section", { class: "card", "data-testid": "deleted-workspaces" }, h("h2", { text: "Deleted workspaces" }),
+    h("p", { class: "hint", text: "Hidden from everyone. The Owner can restore a deleted workspace for 30 days; it comes back archived (read-only)." }),
+    h("ul", {}, rows.map((r) => h("li", { "data-testid": "deleted-row" }, `${r.name} (${r.identifier}), deleted ${fmtDay(String(r.deleted_at).slice(0, 10))}. `,
+      r.restorable ? h("button", { type: "button", "data-testid": "restore-workspace", text: "Restore", onclick: async (ev) => { ev.target.disabled = true; try { await wsapi.restore(r.workspace_id); route(); } catch (e) { ev.target.disabled = false; box.append(problem(explain(e))); } } }) : "The 30 days have passed: it can no longer be restored."))))); }
 
 function joinForm() {
   const input = h("input", { id: "join-code", "data-testid": "join-code", maxlength: "20", autocomplete: "off", spellcheck: "false" });
@@ -95,6 +105,7 @@ async function workspace(id, tab, extra) {
     // replaceChildren turns a null argument into the TEXT "null": only real nodes are passed
     head.replaceChildren(...[w.icon ? h("span", { class: "wsicon", "aria-hidden": "true", text: iconGlyph(w.icon) + " " }) : null, h("span", { class: "wsname", "data-testid": "ws-name", text: w.name }), " ", h("span", { class: "badge " + w.role, "data-testid": "ws-role", "data-role": w.role, text: roleLabel(w.role) }),
       w.description ? h("p", { class: "wsdesc small", "data-testid": "ws-description", text: w.description }) : null, w.target_date ? h("p", { class: "small", "data-testid": "ws-target", text: "Target date: " + fmtDay(w.target_date) }) : null].filter((x) => x != null));
+    if (w.archived_at) head.append(h("span", { class: "badge warn", "data-testid": "ws-archived", text: "Archived: read-only" }));
     accent(head, w.color);
     if (isAdmin(w.role)) { teamTab.hidden = false; liveTab.hidden = false; }
   }).catch(() => {});

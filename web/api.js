@@ -156,10 +156,14 @@ export async function fetchEvidenceImage(path) {
 // Tasks, submissions and private reviews (Phase 3c). Every transition is a database function; the UI only calls them.
 export const tasks = {
   list: (workspaceId, o = {}) => rpc("task_list", { p_workspace: workspaceId, p_assignee: o.assignee || null, p_state: o.state || null, p_limit: o.limit || 25, p_before: o.before || null,
-    p_search: o.search || null, p_sort: o.sort || "newest", p_offset: o.offset || 0 }),
+    p_search: o.search || null, p_sort: o.sort || "newest", p_offset: o.offset || 0, p_status: o.status || null }),
   detail: (taskId) => rpc("task_detail", { p_task: taskId }),
-  create: (workspaceId, assigneeId, title, instructions, deadlineIso, priority, estimatedHours) => rpc("task_create", { p_workspace: workspaceId, p_assignee: assigneeId, p_title: title, p_instructions: instructions, p_deadline: deadlineIso || null,
-    p_priority: priority || "medium", p_estimated_hours: estimatedHours === "" || estimatedHours == null ? null : Number(estimatedHours) }),
+  create: (workspaceId, assigneeId, title, instructions, deadlineIso, priority, estimatedHours, moreAssignees) => rpc("task_create", { p_workspace: workspaceId, p_assignee: assigneeId, p_title: title, p_instructions: instructions, p_deadline: deadlineIso || null,
+    p_priority: priority || "medium", p_estimated_hours: estimatedHours === "" || estimatedHours == null ? null : Number(estimatedHours), p_more_assignees: moreAssignees || [] }),
+  /** Owners and Admins move a task between the board's columns (status: todo | in_progress | in_review | on_hold | completed). */
+  setStatus: (taskId, status, noteText) => rpc("task_set_status", { p_task: taskId, p_status: status, p_note: noteText || null }),
+  /** The task's history, newest first (assignees and the workspace's Owner and Admins). */
+  activity: (taskId, limit = 50, before = null) => rpc("task_activity", { p_task: taskId, p_limit: limit, p_before: before }),
   /** Time worked on one task (the assignee, or an Owner/Admin of its workspace): total, spans, and whether a span is still open (never counted). */
   time: (taskId) => rpc("task_time_summary", { p_task: taskId }),
   /** Time per task and person in a workspace, optionally for one person, one task and a range of instants. */
@@ -189,6 +193,11 @@ export const pub = { list: (o = {}) => anonRpc("public_portfolio_list", { p_limi
 // Workspace administration (Owner / Admin / Collaborator). Every call is authorized by the database; the page only draws what these return.
 export const wsapi = {
   create: (name, slug, d = {}) => rpc("ws_create", { p_name: name, p_slug: slug, p_description: d.description || null, p_icon: d.icon || null, p_color: d.color || null, p_target_date: d.targetDate || null }),
+  archive: (workspaceId) => rpc("ws_archive", { p_workspace: workspaceId }),
+  unarchive: (workspaceId) => rpc("ws_unarchive", { p_workspace: workspaceId }),
+  remove: (workspaceId, confirmation) => rpc("ws_delete", { p_workspace: workspaceId, p_confirm: confirmation }),
+  restore: (workspaceId) => rpc("ws_restore", { p_workspace: workspaceId }),
+  deleted: () => rpc("ws_deleted_list", {}),
   profileUpdate: (workspaceId, d = {}) => rpc("ws_profile_update", { p_workspace: workspaceId, p_description: d.description || null, p_icon: d.icon || null, p_color: d.color || null, p_target_date: d.targetDate || null }),
   permissions: (workspaceId) => rpc("ws_my_permissions", { p_workspace: workspaceId }),
   members: (workspaceId) => rpc("ws_members", { p_workspace: workspaceId }),

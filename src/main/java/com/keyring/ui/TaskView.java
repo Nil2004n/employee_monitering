@@ -28,6 +28,24 @@ final class TaskView {
         };
     }
 
+    /** The board column's name. Empty for a server that sends no status. */
+    static String statusText(Object status) {
+        return switch (String.valueOf(status)) {
+            case "todo" -> "To do";
+            case "in_progress" -> "In progress";
+            case "in_review" -> "In review";
+            case "on_hold" -> "On hold";
+            case "completed" -> "Completed";
+            case "null" -> "";
+            default -> String.valueOf(status);
+        };
+    }
+
+    /** The status when the server has statuses, else the delivery state: what the person should read as "where this task stands". */
+    static String standing(Map<?, ?> task, Object status) {
+        return status != null ? statusText(status) : stateText(task.get("state"));
+    }
+
     /** The deadline as the person reads it ("Thu 24 Dec 2026, 15:30 IST"), with "overdue" when it has passed on a task still open. Empty when there is none. */
     static String deadlineText(Object iso, ZoneId zone, Instant now, Object state) {
         if (iso == null) {
@@ -70,7 +88,10 @@ final class TaskView {
         if (running) {
             sb.append("   ● on now");
         }
-        sb.append('\n').append(task.get("workspaceName")).append(" · ").append(stateText(task.get("state")));
+        sb.append('\n').append(task.get("workspaceName")).append(" · ").append(standing(task, task.get("status")));
+        if (Boolean.TRUE.equals(task.get("workspaceArchived"))) {
+            sb.append(" · workspace archived");
+        }
         if (task.get("priority") != null) {
             sb.append(" · ").append(priorityText(task.get("priority")));
         }
@@ -110,8 +131,11 @@ final class TaskView {
             Object title = active.get("title");
             return new Control("Start task", false, "Another task is on" + (title == null ? "" : " (" + title + ")") + ". Stop it first; only one task can be on at a time.", false);
         }
+        if (Boolean.TRUE.equals(task.get("workspaceArchived"))) {
+            return new Control("Start task", false, "This workspace is archived: it is read-only, so no time can be recorded on its tasks.", false);
+        }
         if (!Boolean.TRUE.equals(task.get("startable"))) {
-            return new Control("Start task", false, "This task is \"" + stateText(task.get("state")).toLowerCase(Locale.ENGLISH) + "\": time can only be recorded on a task that is waiting for work.", false);
+            return new Control("Start task", false, "This task is \"" + standing(task, task.get("status")).toLowerCase(Locale.ENGLISH) + "\": time can only be recorded on a task that is waiting for work (To do or In progress).", false);
         }
         if ("ON_BREAK".equals(status.get("state"))) {
             return new Control("Start task", false, "You are on a break. Resume first.", false);
@@ -128,15 +152,25 @@ final class TaskView {
         ZoneId zone = zoneOf(task.get("timezone"), fallbackZone);
         StringBuilder sb = new StringBuilder();
         sb.append(task.get("title")).append("\n\n");
-        sb.append("State: ").append(stateText(task.get("state")));
+        if (task.get("status") != null) {
+            sb.append("Status: ").append(statusText(task.get("status"))).append("\nDelivery: ").append(stateText(task.get("state")));
+        } else {
+            sb.append("State: ").append(stateText(task.get("state")));
+        }
         if (task.get("priority") != null) {
             sb.append("\nPriority: ").append(priorityText(task.get("priority")));
         }
         sb.append(estimateText(task.get("estimated_hours")).isEmpty() ? "\nNo estimate." : "\nEstimate: " + estimateText(task.get("estimated_hours")));
         String due = deadlineText(task.get("deadline"), zone, now, task.get("state"));
         sb.append(due.isEmpty() ? "\nNo deadline." : "\n" + capitalise(due));
+        if (task.get("assignees") instanceof List<?> who && who.size() > 1) {
+            sb.append("\nAssigned to: ").append(String.join(", ", com.keyring.tasks.TaskBoard.emails(who)));
+        }
         if (task.get("author_email") != null) {
             sb.append("\nAssigned by: ").append(task.get("author_email"));
+        }
+        if (Boolean.TRUE.equals(task.get("workspace_archived"))) {
+            sb.append("\nThis workspace is archived: it is read-only.");
         }
         sb.append("\n\nInstructions\n").append(task.get("instructions"));
         List<?> revisions = task.get("revisions") instanceof List<?> l ? l : List.of();

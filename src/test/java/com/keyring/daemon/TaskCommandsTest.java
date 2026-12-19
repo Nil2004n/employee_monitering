@@ -235,4 +235,37 @@ class TaskCommandsTest {
         active = cmds.activeTask(agent.status());
         assertEquals("Write the report", active.get("title"));
     }
+
+    @Test
+    void aTaskThatIsOnHoldInReviewOrCompletedCannotBeStartedAndAnArchivedWorkspaceExplainsItself() throws Exception {
+        remote.rows.put(WA, List.of(withStatus(row(T1, "On hold task", "assigned"), "on_hold", false), withStatus(row(T2, "Reviewing", "assigned"), "in_review", false),
+                withStatus(row(T3, "Done early", "assigned"), "completed", false), withStatus(row(T4, "Archived one", "assigned"), "todo", true), withStatus(row(T5, "Open one", "changes_requested"), "in_progress", false)));
+        cmds.list();
+        assertRefused(cmds.start(T1), "on hold");
+        assertRefused(cmds.start(T2), "in review");
+        assertRefused(cmds.start(T3), "completed");
+        assertRefused(cmds.start(T4), "archived");
+        assertEquals(1, agent.status().events().size() + (agent.status().isActive() ? 0 : 1), "nothing was written by any refused start (and nobody was clocked in)");
+        assertOk(cmds.start(T5));
+    }
+
+    @Test
+    void aTaskStartedFromItsDetailCarriesItsStatusAndArchivedFlagFromTheServer() throws Exception {
+        remote.rows.put(WA, List.of());
+        Map<String, Object> d = new LinkedHashMap<>();
+        d.put("is_assignee", true); d.put("workspace_id", WA); d.put("title", "From detail"); d.put("state", "assigned"); d.put("status", "on_hold"); d.put("revision_count", 0);
+        d.put("assignees", List.of(Map.of("id", "e", "email", "x@example.test")));
+        remote.details.put("a1000000-0000-0000-0000-0000000000cc", d);
+        assertRefused(cmds.start("a1000000-0000-0000-0000-0000000000cc"), "on hold");
+        d.put("status", "todo"); d.put("workspace_archived", true);
+        assertRefused(cmds.start("a1000000-0000-0000-0000-0000000000cc"), "archived");
+        d.put("workspace_archived", false);
+        assertOk(cmds.start("a1000000-0000-0000-0000-0000000000cc"));
+    }
+
+    static Map<String, Object> withStatus(Map<String, Object> r, String status, boolean archived) {
+        r.put("status", status); r.put("workspace_archived", archived);
+        r.put("assignees", List.of(Map.of("id", "emp-1", "email", "me@example.test"), Map.of("id", "emp-2", "email", "other@example.test")));
+        return r;
+    }
 }

@@ -116,4 +116,35 @@ class TaskViewTest {
         assertEquals("—", TaskView.trackedText(null));
         assertTrue(TaskView.trackedText(Map.of("todayMs", 0L, "weekMs", 0L, "zone", "UTC")).startsWith("Today 0:00:00 · This week 0:00:00"));
     }
+
+    @Test
+    void theWindowSpeaksInStatusesAndSaysWhenAWorkspaceIsArchived() {
+        Map<String, Object> t = task("t1", "assigned", true);
+        t.put("status", "in_progress");
+        assertTrue(TaskView.rowText(t, IST, NOW, false).contains("Workspace A · In progress · High"), TaskView.rowText(t, IST, NOW, false));
+        t.put("workspaceArchived", true);
+        assertTrue(TaskView.rowText(t, IST, NOW, false).contains("workspace archived"));
+        t.put("startable", false);
+        TaskView.Control c = TaskView.control(t, null, Map.of("active", false, "state", "CLOCKED_OUT"), true, false);
+        assertFalse(c.enabled());
+        assertTrue(c.hint().contains("archived"), c.hint());
+        t.put("workspaceArchived", false); t.put("status", "on_hold");
+        assertTrue(TaskView.control(t, null, Map.of("active", false), true, false).hint().contains("on hold"), "the hint names the status, not the delivery state");
+        assertEquals("In review", TaskView.statusText("in_review"));
+        assertEquals("", TaskView.statusText(null));
+    }
+
+    @Test
+    void theDetailShowsStatusDeliveryAndEveryAssignee() {
+        Map<String, Object> d = new LinkedHashMap<>();
+        d.put("title", "Shared"); d.put("state", "changes_requested"); d.put("status", "in_progress"); d.put("instructions", "i"); d.put("revisions", List.of());
+        d.put("assignees", List.of(Map.of("id", "1", "email", "a@example.test"), Map.of("id", "2", "email", "b@example.test"))); d.put("workspace_archived", true);
+        String text = TaskView.detailText(d, IST, NOW);
+        assertTrue(text.contains("Status: In progress\nDelivery: Changes requested"), text);
+        assertTrue(text.contains("Assigned to: a@example.test, b@example.test"), text);
+        assertTrue(text.contains("This workspace is archived: it is read-only."), text);
+        d.remove("status"); d.put("assignees", List.of(Map.of("id", "1", "email", "a@example.test"))); d.remove("workspace_archived");
+        String legacy = TaskView.detailText(d, IST, NOW);
+        assertTrue(legacy.contains("State: Changes requested") && !legacy.contains("Assigned to:"), legacy);
+    }
 }

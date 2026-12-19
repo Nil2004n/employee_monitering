@@ -168,3 +168,7 @@ insert into portfolio_entries(id,employee_id,workspace_id,task_id,display_name,t
 
 -- ================= Workspace administration (local demo): explicit Owners of the synthetic workspaces, and an explicit monitoring grant (monitoring is not an administration right) =================
 update workspace_members set monitoring_access = true where role = 'owner';
+
+-- Tasks seeded above were written straight into the table, so they get what task_create and the workflow would have given them: their assignee row, and the status that matches their state.
+insert into task_assignees (task_id, employee_id) select id, assignee_employee_id from tasks on conflict do nothing;
+update tasks set status = case state when 'assigned' then 'todo' when 'changes_requested' then 'in_progress' when 'submitted' then 'in_review' else 'completed' end;

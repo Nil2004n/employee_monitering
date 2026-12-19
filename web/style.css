@@ -180,3 +180,13 @@ ul.cards > li.card, .cards > .card { margin: 0; }
 .wsdesc { margin: .25rem 0; max-width: 60ch; white-space: pre-wrap; }
 .wshead { padding-left: .5rem; flex-wrap: wrap; }
 .wshead .wsdesc { flex-basis: 100%; margin: 0; }
+
+/* board */
+.board { display: grid; grid-template-columns: repeat(5, minmax(14rem, 1fr)); gap: .75rem; overflow-x: auto; align-items: start; }
+.kcol { background: #f3f4f6; border-radius: .5rem; padding: .5rem; min-height: 6rem; }
+.kcol h2 { font-size: 1rem; margin: .1rem 0 .5rem; }
+.kcard { background: #fff; border: 1px solid #d1d5db; border-radius: .4rem; padding: .5rem; margin-bottom: .5rem; }
+.kcard[draggable="true"] { cursor: grab; }
+.views button[aria-pressed="true"] { font-weight: 700; text-decoration: underline; }
+.activity { padding-left: 1.2rem; }
+.danger { border: 1px solid #b91c1c; }

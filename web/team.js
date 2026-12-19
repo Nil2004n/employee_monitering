@@ -9,7 +9,8 @@ export async function teamPage(ws, into) {
   if (!perms.can_manage_members) { into.replaceChildren(problem("Only the Owner and Admins can see the team overview.")); return; }
   const [members, list] = await Promise.all([wsapi.members(ws), tasks.list(ws, { limit: 100 })]);
   const by = new Map();
-  for (const t of list) { const c = by.get(t.assignee_id) || { assigned: 0, submitted: 0, changes_requested: 0, accepted: 0 }; c[t.state] = (c[t.state] || 0) + 1; by.set(t.assignee_id, c); }
+  // a task counts for EVERY one of its assignees
+  for (const t of list) for (const a of (t.assignees && t.assignees.length ? t.assignees.map((x) => x.id) : [t.assignee_id])) { const c = by.get(a) || { assigned: 0, submitted: 0, changes_requested: 0, accepted: 0 }; c[t.state] = (c[t.state] || 0) + 1; by.set(a, c); }
   const n = (m, k) => (by.get(m.employee_id) || {})[k] || 0;
   const th = (x) => h("th", { scope: "col", text: x });
   const rows = members.map((m) => h("tr", { "data-testid": "team-row", "data-email": m.email, "data-role": m.role },

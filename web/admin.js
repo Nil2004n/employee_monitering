@@ -136,6 +136,29 @@ async function generalSection(ws, perms, body) {
     h("p", { class: "small" }, "Identifier (agent clock-in code): ", h("code", { "data-testid": "g-identifier", text: s.identifier })),
     s.can_edit ? h("button", { type: "submit", "data-testid": "g-save", text: "Save" }) : note("Only the Owner and Admins can change these settings."), out));
   if (perms.can_manage_members) body.append(await codePanel(ws));
+  if (s.is_owner) body.append(lifecyclePanel(ws, s));
+  else if (s.archived_at) body.append(note("This workspace is archived: it is read-only. Only the Owner can restore it.", "g-archived"));
+}
+
+/** Archive and delete, for the Owner only. Archiving makes the workspace read-only and can be undone; deleting hides it everywhere and can be undone for 30 days. */
+function lifecyclePanel(ws, s) {
+  const out = h("div"); const archived = !!s.archived_at;
+  const run = (fn, after) => async () => { out.replaceChildren(); try { await fn(); after(); } catch (e) { out.replaceChildren(problem(explain(e))); } };
+  const box = h("section", { class: "card danger", "data-testid": "lifecycle" }, h("h2", { text: archived ? "This workspace is archived" : "Archive or delete this workspace" }));
+  if (!archived) {
+    const confirmBtn = h("button", { type: "button", hidden: true, "data-testid": "archive-confirm", text: "Yes, archive it", onclick: run(() => wsapi.archive(ws), () => location.reload()) });
+    box.append(note("Archiving makes the workspace read-only for everyone: nothing new can be published, submitted, reviewed, moved on the board, announced or invited, and nobody can join. Everything already there stays readable. You can restore it at any time."),
+      h("button", { type: "button", "data-testid": "archive", text: "Archive this workspace", onclick: (ev) => { confirmBtn.hidden = false; ev.target.hidden = true; } }), confirmBtn);
+  } else {
+    const typed = h("input", { id: "del-confirm", autocomplete: "off", "data-testid": "delete-confirm-text", placeholder: s.identifier });
+    box.append(note("The workspace is read-only. Restore it to work in it again, or delete it."),
+      h("button", { type: "button", "data-testid": "unarchive", text: "Restore this workspace", onclick: run(() => wsapi.unarchive(ws), () => location.reload()) }),
+      h("h3", { text: "Delete" }), note(`Deleting hides the workspace, its tasks and its records from everyone. It is not erased: you can restore it for 30 days from your workspace list. Type the identifier (${s.identifier}) to confirm.`),
+      h("label", { for: "del-confirm", text: "Identifier" }), typed,
+      h("button", { type: "button", "data-testid": "delete", text: "Delete this workspace", onclick: run(() => wsapi.remove(ws, typed.value), () => { location.hash = "#/"; }) }));
+  }
+  box.append(out);
+  return box;
 }
 
 // ---- class code (moved here from People): owners and Admins

@@ -35,6 +35,9 @@ node "$HERE/../test/e2e_tasks.mjs" ${1:+"$1"} | tail -2
 echo "== task priority and estimate, search and sorting, workspace face, task time in real Chromium (fresh demo data)"
 "$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
 node "$HERE/../test/e2e_fields.mjs" ${1:+"$1"} | tail -2
+echo "== task board, statuses, activity history, several assignees, workspace archive and delete in real Chromium (fresh demo data)"
+"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
+node "$HERE/../test/e2e_board.mjs" ${1:+"$1"} | tail -2
 echo "== portfolio draft, preview, publish, anonymous view, unpublish in real Chromium (fresh demo data)"
 "$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
 node "$HERE/../test/e2e_portfolio.mjs" ${1:+"$1"} | tail -2

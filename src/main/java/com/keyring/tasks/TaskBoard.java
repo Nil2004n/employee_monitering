@@ -28,10 +28,16 @@ public final class TaskBoard {
 
     /** One task in the list. */
     public record Item(String taskId, String title, String workspaceId, String workspaceCode, String workspaceName,
-                       String state, String deadline, int revisionCount, String priority, String estimatedHours) {
-        /** Work can be recorded on a task that is waiting for work or for changes; not on one already handed in or accepted. */
+                       String state, String deadline, int revisionCount, String priority, String estimatedHours,
+                       String status, boolean workspaceArchived, List<String> assignees) {
+        /**
+         * Work can be recorded on a task that is waiting for work or for changes (delivery state), that the Owner or an Admin has not put On hold, In review or Completed
+         * (board status), in a workspace that is not archived. A server that has no statuses yet sends none, and then only the delivery state decides.
+         */
         public boolean startable() {
-            return "assigned".equals(state) || "changes_requested".equals(state);
+            boolean open = "assigned".equals(state) || "changes_requested".equals(state);
+            boolean statusOk = status == null || "todo".equals(status) || "in_progress".equals(status);
+            return open && statusOk && !workspaceArchived;
         }
 
         Map<String, Object> toMap() {
@@ -46,6 +52,9 @@ public final class TaskBoard {
             m.put("revisionCount", revisionCount);
             m.put("priority", priority);
             m.put("estimatedHours", estimatedHours);
+            m.put("status", status);
+            m.put("workspaceArchived", workspaceArchived);
+            m.put("assignees", assignees);
             m.put("startable", startable());
             return m;
         }
@@ -79,7 +88,8 @@ public final class TaskBoard {
             try {
                 for (Map<String, Object> row : remote.list(m.workspaceId(), m.employeeId())) {
                     found.add(new Item(str(row, "task_id"), str(row, "title"), m.workspaceId(), m.workspaceCode(), m.workspaceName(),
-                            str(row, "state"), str(row, "deadline"), (int) num(row.get("revision_count")), str(row, "priority"), str(row, "estimated_hours")));
+                            str(row, "state"), str(row, "deadline"), (int) num(row.get("revision_count")), str(row, "priority"), str(row, "estimated_hours"),
+                            str(row, "status"), Boolean.TRUE.equals(row.get("workspace_archived")), emails(row.get("assignees"))));
                 }
             } catch (IOException e) {
                 problems.add(m.workspaceName() + ": " + e.getMessage());
@@ -112,6 +122,19 @@ public final class TaskBoard {
 
     public Map<String, Object> time(String taskId) throws IOException {
         return remote.time(taskId);
+    }
+
+    /** The e-mail addresses in an {@code assignees} array of {@code {id, email}} objects (empty when the server sends none). */
+    public static List<String> emails(Object assignees) {
+        List<String> out = new ArrayList<>();
+        if (assignees instanceof List<?> list) {
+            for (Object o : list) {
+                if (o instanceof Map<?, ?> m && m.get("email") != null) {
+                    out.add(String.valueOf(m.get("email")));
+                }
+            }
+        }
+        return out;
     }
 
     private static String str(Map<String, Object> m, String k) {

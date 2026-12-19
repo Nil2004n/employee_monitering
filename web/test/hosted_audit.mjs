@@ -5,7 +5,8 @@
 // probe explicitly declared as expected-to-be-denied; a probe that SUCCEEDS stops the run (an operation outside the access contract).
 export class FailClosed extends Error {}
 
-const RPC_READ = new Set(["hub_my_workspaces", "hub_people", "hub_list_announcements"]);
+// ws_deleted_list: the workspace list page also asks which of the person's own workspaces they deleted (read-only; an empty answer, or an error before that migration, draws nothing).
+const RPC_READ = new Set(["hub_my_workspaces", "hub_people", "hub_list_announcements", "ws_deleted_list"]);
 const RPC_WRITE = { hub_post_announcement: "created", hub_update_announcement: "edited", hub_delete_announcement: "deleted" };
 const TABLES = new Set(["announcements", "workspace_members", "workspaces", "employees", "work_sessions"]);
 
