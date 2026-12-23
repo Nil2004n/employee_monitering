@@ -25,7 +25,7 @@ try {
   check("S1 a Collaborator sees General settings read-only, no Members section, no class code", await e.eval(`!${q("settings-members")} && !${q("code-panel")} && ${q("g-name")}.disabled && !${q("g-save")}`));
   await go(e, `#/w/${DESIGN}/people`); await e.waitFor(`${qa("person")}.length>=2`);
   check("S2 on People a Collaborator sees the Owner and Admins and themselves, with only Leave for themselves", await e.eval(`${qa("person")}.length===2 && !${q("manage-members")} && !${q("remove")} && !!${q("leave")}`));
-  const o = await login("olive"); await o.eval(`${q("join-code")}.value=${JSON.stringify(code)}; ${q("join-submit")}.click()`);
+  const o = await login("olive"); await o.waitFor(`!!${q("workspace-list")} || !!${q("join-form")}`); await o.eval(`location.hash="#/workspaces"`); await o.waitFor(`!!${q("join-code")}`); await o.eval(`${q("join-code")}.value=${JSON.stringify(code)}; ${q("join-submit")}.click()`);
   check("J1 a member of another organisation cannot join with a valid code", await o.waitFor(`!!${q("problem")}`) && await o.eval(`!location.hash.includes('${DESIGN}')`));
   const n = await login("newt"); await n.shot(SHOTS, "c2-newt-landing");
   check("J2 a person in no workspace sees the empty state: create a workspace or accept an invitation, plus the code form", await n.eval(`!!${q("empty-state")} && !!${q("to-create")} && !!${q("invite-hint")} && !!${q("join-form")}`));

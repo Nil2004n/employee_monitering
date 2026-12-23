@@ -95,6 +95,7 @@ try {
   check("L4 deleting with the wrong identifier is refused and nothing is deleted", await m.waitFor(`!!${q("problem")}`) && await m.eval(`location.hash.includes('/settings')`));
   await set(m, "delete-confirm-text", "LIFECYCLE-LAB-1"); await m.eval(`${q("delete")}.click()`);
   check("L5 typing the identifier deletes it: it leaves the workspace list", await m.waitFor(`location.hash==='#/' && ${qa("workspace")}.length>=1`) && await m.eval(`!${qa("workspace")}.some((c) => c.innerText.includes('Lifecycle Lab'))`));
+  await go(m, "#/workspaces");   // the deleted-workspaces panel lives on the My workspace page, not on the dashboard
   check("L6 the Deleted workspaces section offers Restore", await m.waitFor(`!!${q("deleted-workspaces")} && ${qa("deleted-row")}.some((r) => r.innerText.includes('Lifecycle Lab'))`));
   await m.eval(`${q("restore-workspace")}.click()`);
   check("L7 restoring brings it back, archived", await m.waitFor(`${qa("workspace")}.some((c) => c.innerText.includes('Lifecycle Lab') && c.querySelector('[data-testid="ws-archived"]'))`));

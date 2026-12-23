@@ -27,7 +27,7 @@ try {
         insert into task_submissions(id,task_id,revision,note,links) values ('${ID(6)}','${ID(5)}',1,'${sq(M)}','["https://example.org/ok"]');
         insert into task_reviews(id,submission_id,decision,feedback,reviewer_employee_id) values ('${ID(7)}','${ID(6)}','changes_requested','${sq(M)}','00000000-0000-4000-8000-0000000000c1');
         insert into portfolio_entries(id,employee_id,workspace_id,task_id,display_name,title,contribution,summary,status) values ('${ID(8)}','00000000-0000-4000-8000-0000000000c2','${ID(1)}','${ID(5)}','${sq(S)}','${sq(S)}','${sq(M)}','${sq(M)}','draft');`);
-  let m = await login("maya");
+  let m = await login("maya"); await m.waitFor(`!!${q("workspace-list")}`); await m.eval(`location.hash="#/workspaces"`); await m.waitFor(`!!${q("join-form")}`);
   check("K1 the workspace NAME with markup is shown as text on the landing page", await m.eval(`[...document.querySelectorAll('[data-testid="workspace"] h2 a')].some((a) => a.textContent.includes('<img src=x'))`) && await clean(m));
   await go(m, `#/w/${ID(1)}`);
   check("K2 the announcement title and body are text", await m.waitFor(`!!${q("feed")} && document.querySelectorAll('[data-testid="announcement"]').length===1`) && await m.eval(`${q("a-title")}.textContent===${JSON.stringify(M)} && ${q("a-body")}.textContent===${JSON.stringify(M)}`) && await clean(m));

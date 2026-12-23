@@ -108,9 +108,42 @@ export async function confirmSignup(confirmToken) {
 const rpc = (name, args) => request("/rest/v1/rpc/" + name, { method: "POST", body: args || {} });
 
 // Every call below is authorized by the database. The UI only decides what to draw.
+export const messages = {
+  start: (workspaceId, employeeId) => rpc("msg_start", { p_workspace: workspaceId, p_with: employeeId }),
+  list: () => rpc("msg_conversations"),
+  thread: (conversationId, limit = 50, beforeSeq = null) => rpc("msg_thread", { p_conversation: conversationId, p_limit: limit, p_before_seq: beforeSeq }),
+  send: (conversationId, body) => rpc("msg_send", { p_conversation: conversationId, p_body: body }),
+  markRead: (conversationId) => rpc("msg_mark_read", { p_conversation: conversationId }),
+  unread: () => rpc("msg_unread_count"),
+};
+
+export const notifications = {
+  list: (limit = 25, before = null, unreadOnly = false) => rpc("notif_list", { p_limit: limit, p_before: before, p_unread_only: unreadOnly }),
+  unread: () => rpc("notif_unread_count"),
+  markRead: (ids) => rpc("notif_mark_read", { p_ids: ids }),
+  markAll: () => rpc("notif_mark_all_read"),
+};
+
+export const search = {
+  all: (text, limit = 10) => rpc("search_all", { p_query: text, p_limit: limit }),
+};
+
+export const account = {
+  get: () => rpc("profile_get"),
+  update: (displayName) => rpc("profile_update", { p_display_name: displayName }),
+};
+
 export const hub = {
   workspaces: () => rpc("hub_my_workspaces"),
-  people: (workspaceId) => rpc("hub_people", { p_workspace: workspaceId }),
+  // The people the caller may see, each with the display name they chose (null if none, or if the profile migration is not applied yet).
+  people: async (workspaceId) => {
+    const rows = await rpc("hub_people", { p_workspace: workspaceId });
+    try {
+      const names = new Map((await rpc("profile_names", { p_workspace: workspaceId })).map((n) => [n.employee_id, n.display_name]));
+      for (const r of rows) r.display_name = names.get(r.employee_id) || null;
+    } catch (e) { /* names are optional: without them the email is shown */ }
+    return rows;
+  },
   join: (code) => rpc("hub_join", { p_code: code }),
   joinInfo: (workspaceId) => rpc("hub_join_info", { p_workspace: workspaceId }),
   joinSet: (workspaceId, enabled, rotate = false) => rpc("hub_join_set", { p_workspace: workspaceId, p_enabled: enabled, p_rotate: rotate }),

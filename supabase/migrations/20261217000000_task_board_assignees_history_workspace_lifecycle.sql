@@ -1,6 +1,6 @@
 -- Task statuses (To Do, In Progress, In Review, On Hold, Completed) for a board; several assignees per task; a task activity history;
 -- workspace archive and delete (soft delete, restorable for 30 days).
--- PREPARED LOCALLY, NOT APPLIED. Depends on every earlier migration, including 20261216000000_task_fields_workspace_profile.sql (also not applied).
+-- APPLIED to the hosted project on 2026-12-23. Depends on every earlier migration, including 20261216000000_task_fields_workspace_profile.sql (also not applied).
 -- One transaction: it either applies completely or not at all. Existing data is carried over: every task keeps its first assignee (now row one of task_assignees),
 -- and gets the status that matches its workflow state (assigned -> To Do, changes requested -> In Progress, submitted -> In Review, accepted -> Completed);
 -- a "created / assigned / submitted / reviewed" history is rebuilt from the existing rows with their original times.

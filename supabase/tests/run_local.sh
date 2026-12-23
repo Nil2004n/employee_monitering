@@ -48,6 +48,10 @@ for db in current latest; do
   q -d $db -f tests/workspace_admin_isolation.sql -o /dev/null >>"$WORK/$db.out" 2>&1 || { cat "$WORK/$db.out"; exit 1; }
   q -d $db -f tests/live_board_isolation.sql -o /dev/null >>"$WORK/$db.out" 2>&1 || { cat "$WORK/$db.out"; exit 1; }
   q -d $db -f tests/live_evidence_isolation.sql -o /dev/null >>"$WORK/$db.out" 2>&1 || { cat "$WORK/$db.out"; exit 1; }
+  q -d $db -f tests/profile_isolation.sql -o /dev/null >>"$WORK/$db.out" 2>&1 || { cat "$WORK/$db.out"; exit 1; }
+  q -d $db -f tests/search_isolation.sql -o /dev/null >>"$WORK/$db.out" 2>&1 || { cat "$WORK/$db.out"; exit 1; }
+  q -d $db -f tests/notifications_isolation.sql -o /dev/null >>"$WORK/$db.out" 2>&1 || { cat "$WORK/$db.out"; exit 1; }
+  q -d $db -f tests/messages_isolation.sql -o /dev/null >>"$WORK/$db.out" 2>&1 || { cat "$WORK/$db.out"; exit 1; }
   sed 's/^.*NOTICE:  //' "$WORK/$db.out"
   echo "$db: $(grep -c 'NOTICE:  PASS' "$WORK/$db.out") PASS, $(grep -c 'NOTICE:  EDIT' "$WORK/$db.out") EDIT, $(grep -c 'NOTICE:  LIMIT' "$WORK/$db.out") LIMIT"
 done

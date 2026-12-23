@@ -82,12 +82,12 @@ try {
   await set(m, "p-desc", "Ship the <b>redesign</b> & the new site"); await set(m, "p-icon", "rocket"); await set(m, "p-color", "#2563eb"); await set(m, "p-date", "2027-03-01");
   await m.eval(`${q("g-save")}.click()`);
   check("W2 saving works", await m.waitFor(`!!${q("g-saved")}`));
-  await go(m, "#/"); await m.waitFor(`${qa("workspace")}.length>=1`);
+  await go(m, "#/workspaces"); await m.waitFor(`${qa("workspace")}.length>=1`);   // the workspace face (icon, description, date, colour) is on the My workspace page
   check("W3 the workspace list shows the icon, description (as text), target date and colour", await m.eval(`(() => { const c = ${qa("workspace")}.find((x) => x.innerText.includes('Design')); return !!c && c.innerText.includes('\\u{1F680}') && c.querySelector('[data-testid="ws-description"]').textContent === 'Ship the <b>redesign</b> & the new site' && !c.querySelector('b') && c.querySelector('[data-testid="ws-target"]').textContent.includes('2027') && getComputedStyle(c).borderLeftColor === 'rgb(37, 99, 235)'; })()`));
   await go(m, `#/w/${DESIGN}`); await m.waitFor(`!!${q("ws-header")}`); await sleep(400);
   check("W4 the workspace header shows the same, and never the word null", await m.eval(`${q("ws-header")}.innerText.includes('Ship the') && !/\\bnull\\b|undefined/.test(${q("ws-header")}.innerText)`));
   await m.shot(SHOTS, "f3-workspace-face");
-  await go(e, "#/"); await e.waitFor(`${qa("workspace")}.length>=1`);
+  await go(e, "#/workspaces"); await e.waitFor(`${qa("workspace")}.length>=1`);
   check("W5 a Collaborator sees the fields in their list", await e.eval(`${qa("workspace")}.some((c) => c.innerText.includes('Design') && c.querySelector('[data-testid="ws-description"]'))`));
   await go(e, `#/w/${DESIGN}/settings`); await e.waitFor(`!!${q("g-name")}`);
   check("W6 ... but cannot change them: the fields are disabled", await e.eval(`${q("p-desc")}.disabled && ${q("p-icon")}.disabled && ${q("p-color")}.disabled && ${q("p-date")}.disabled && !${q("g-save")}`));
@@ -101,7 +101,7 @@ try {
   await set(m, "ws-name", "Fields Lab"); await set(m, "ws-slug", "fields-lab-1"); await set(m, "p-desc", "A workspace made with every field"); await set(m, "p-icon", "book"); await set(m, "p-color", "#16a34a"); await set(m, "p-date", "2027-12-31");
   await m.eval(`${q("ws-create")}.click()`);
   check("C1 creating a workspace with all four fields works", await m.waitFor(`location.hash.includes('/settings')`));
-  await go(m, "#/"); await m.waitFor(`${qa("workspace")}.length>=2`);
+  await go(m, "#/workspaces"); await m.waitFor(`${qa("workspace")}.length>=2`);
   check("C2 the new workspace appears with its fields", await m.eval(`${qa("workspace")}.some((c) => c.innerText.includes('Fields Lab') && c.innerText.includes('A workspace made with every field') && c.innerText.includes('\\u{1F4DA}'))`));
 } finally { await chrome.close(); }
 console.log(`\n${total - failed}/${total} priority, search, sorting, workspace-face and task-time browser checks passed`); process.exit(failed ? 1 : 0);

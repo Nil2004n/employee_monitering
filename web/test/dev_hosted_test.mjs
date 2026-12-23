@@ -118,7 +118,7 @@ try {
   // sign in, load a workspace
   recorded.length = 0; await signIn(p); const loaded = await p.waitFor(`!!${q("workspace-list")}`);
   check("the app loads, signs in and lists the workspace (response from the scripted double)", loaded && await p.eval(`document.body.innerText.includes('Mock Workspace')`));
-  await p.eval(`document.querySelector('[data-testid="workspace"] h2 a').click()`); await p.waitFor(`!!${q("feed")}`); await sleep(300);
+  await p.eval(`document.querySelector('[data-testid="workspace"] [data-testid="ws-link"]').click()`); await p.waitFor(`!!${q("feed")}`); await sleep(300);
   const tok = recorded.find((r) => r.path === "/auth/v1/token");
   check("Auth request: POST https://peicgddznzeumuftieok.supabase.co/auth/v1/token?grant_type=password, publishable key in apikey, NO Authorization header", !!tok && tok.m === "POST" && tok.search === "?grant_type=password" && tok.h.apikey === DUMMY && !("authorization" in tok.h), JSON.stringify(tok));
   const rpcs = recorded.filter((r) => r.path.startsWith("/rest/v1/rpc/"));
@@ -135,7 +135,7 @@ try {
   check("RELOAD keeps the user signed in with NO new sign-in request to the provider; the data requests carry the stored access token as the bearer and the publishable key in apikey", stay && !recorded.some((r) => r.path === "/auth/v1/token") && recorded.some((r) => r.path === "/rest/v1/rpc/hub_my_workspaces" && r.h.authorization === `Bearer ${ACCESS}` && r.h.apikey === DUMMY), JSON.stringify(recorded.slice(0, 3).map((r) => [r.path, r.h.authorization && r.h.authorization.slice(0, 20), r.h.apikey && r.h.apikey.slice(0, 12)])));
   // renewal with the refresh token (a short-lived access token)
   mode = "short"; const ps = await page(); await signIn(ps); await ps.waitFor(`!!${q("workspace-list")}`); await sleep(5000); recorded.length = 0;
-  await ps.eval(`document.querySelector('[data-testid="workspace"] h2 a').click()`); await ps.waitFor(`!!${q("feed")}`); await sleep(300);
+  await ps.eval(`document.querySelector('[data-testid="workspace"] [data-testid="ws-link"]').click()`); await ps.waitFor(`!!${q("feed")}`); await sleep(300);
   const ref = recorded.find((r) => r.path === "/auth/v1/token" && r.search === "?grant_type=refresh_token");
   check("when the access token is about to expire the app renews it: POST /auth/v1/token?grant_type=refresh_token with the refresh token alone in the body, the publishable key in apikey and NO Authorization header", !!ref && JSON.parse(ref.body).refresh_token === "REFRESH-1" && Object.keys(JSON.parse(ref.body)).length === 1 && ref.h.apikey === DUMMY && !("authorization" in ref.h), JSON.stringify(ref));
   const after = recorded.filter((r) => r.path.startsWith("/rest/v1/rpc/") && recorded.indexOf(r) > recorded.indexOf(ref));

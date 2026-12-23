@@ -27,6 +27,16 @@ npm run test:unit             # the checks that need nothing outside this folder
 | `dev/` | local demo only: `up.sh`, `down.sh`, `gateway.py`, `seed.sql`, `run_checks.sh` |
 | `test/` | `access_api_test.py` (HTTP, ordinary identities), `e2e.mjs` (real Chromium, demo), `csp_unit_test.py` and `csp_browser.mjs` (the served CSP, header and meta, in real Chromium with no live API call), `cdp.mjs` (shared DevTools helper) |
 
+## The application frame and the dashboard (`shell.js`, `dashboard.js`)
+
+Signed-in pages sit in one frame that follows the dashboard mockup (`ui.jpg` in the repository root): a sidebar (account menu, search, navigation, the person's workspaces with a menu each, "Create workspace") and the content area.
+- `#/` Dashboard: stat cards, Total Hours & Tasks chart, Tracked Time, My Workspaces, My Tasks. Every figure is the signed-in person's own, computed in the browser from `hub_my_workspaces`, `task_list` and `mon_timesheet` (see `pending.md` section 7 for the limits).
+- `#/tasks`, `#/members`, `#/activity`: the same data across all workspaces. `#/workspaces`: the earlier landing page (cards, class code, deleted workspaces).
+- `#/invitations`, `#/download`, `#/help`: "Coming soon" pages. The database has nothing behind them yet; nothing is faked. `pending.md` lists the backend work for each.
+- `#/notifications` (list, mark read, unread badge on the sidebar item, refreshed on every page change and every minute), `#/messages` and `#/messages/<id>` (two-person conversations inside one workspace; polled every 10 s while open), `#/search/<text>` (the sidebar box), `#/account` (the display name). Contracts: `supabase/NOTIFICATIONS_CONTRACT.md`, `MESSAGES_CONTRACT.md`, `ACCOUNT_SEARCH_CONTRACT.md`. Browser checks: `e2e_notifications.mjs`, `e2e_messages.mjs`, `e2e_search.mjs`, `e2e_account.mjs`. The migrations behind them are applied to the hosted project (2026-12-23); a signed-in check against hosted data has not been made yet.
+- A Collaborator sees task statuses as badges; only an Owner or Admin gets the status dropdown (the database enforces it). No inline styles are used anywhere (the CSP forbids them).
+- Browser check: `node test/e2e_dashboard.mjs` (part of `dev/run_checks.sh`).
+
 ## Click-through: sessions and timesheets (Phase 3b slice 1; synthetic data)
 ```sh
 npm run db:start && npm run db:setup && npm run db:seed   # once (see the root README)

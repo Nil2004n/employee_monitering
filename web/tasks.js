@@ -1,6 +1,6 @@
 // Phase 3c: tasks, submissions and private reviews. The UI offers actions; the database decides who may take them and in which state.
 import { hub, mon, tasks } from "./api.js";
-import { h, UUID, explain, problem, note, loading, fmtTime, fmtDateTimeFull, fmtDur, localToInstant, safeLink, PRIORITY, priorityBadge, estimateText, STATUS, STATUS_ORDER, statusBadge, assigneeText } from "./ui.js";
+import { h, UUID, explain, problem, note, loading, fmtTime, fmtDateTimeFull, fmtDur, localToInstant, safeLink, PRIORITY, priorityBadge, estimateText, STATUS, STATUS_ORDER, statusBadge, assigneeText, personLabel } from "./ui.js";
 import { ApiError } from "./api.js";
 
 const STATE = { assigned: ["Assigned", ""], submitted: ["Submitted: awaiting review", "info"], changes_requested: ["Changes requested", "warn"], accepted: ["Accepted", "ok"] };
@@ -67,9 +67,9 @@ export async function tasksIndex(ws, into) {
 async function newTaskForm(ws, tz, after) {
   const people = (await hub.people(ws)).filter((p) => !p.is_me);
   const title = h("input", { id: "n-title", maxlength: "120", required: true, "data-testid": "new-task-title" }), body = h("textarea", { id: "n-body", rows: "4", maxlength: "5000", required: true, "data-testid": "new-task-body" });
-  const who = h("select", { id: "n-who", required: true, "data-testid": "new-task-assignee" }, people.map((p) => h("option", { value: p.employee_id, text: p.email })));
+  const who = h("select", { id: "n-who", required: true, "data-testid": "new-task-assignee" }, people.map((p) => h("option", { value: p.employee_id, text: personLabel(p) })));
   const due = h("input", { id: "n-due", type: "datetime-local", "data-testid": "new-task-deadline" }); const msg = h("div");
-  const more = h("select", { id: "n-more", multiple: true, size: "4", "data-testid": "new-task-more-assignees" }, people.map((p) => h("option", { value: p.employee_id, text: p.email })));
+  const more = h("select", { id: "n-more", multiple: true, size: "4", "data-testid": "new-task-more-assignees" }, people.map((p) => h("option", { value: p.employee_id, text: personLabel(p) })));
   const prio = h("select", { id: "n-prio", "data-testid": "new-task-priority" }, Object.entries(PRIORITY).map(([k, v]) => h("option", { value: k, text: v[0], selected: k === "medium" })));
   const est = h("input", { id: "n-est", type: "number", min: "0.25", max: "1000", step: "0.25", inputmode: "decimal", "data-testid": "new-task-estimate" });
   return h("details", { class: "card", "data-testid": "new-task" }, h("summary", { text: "Publish a new task" }),

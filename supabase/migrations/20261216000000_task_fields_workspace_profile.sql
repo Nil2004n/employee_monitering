@@ -1,5 +1,5 @@
 -- Task priority and estimated hours; task search and sorting; workspace description, icon, colour and target date; task time per task and person.
--- PREPARED LOCALLY, NOT APPLIED. Depends on the hub, monitoring-sessions, tasks, workspace-admin and task-time migrations (all already on the hosted project).
+-- APPLIED to the hosted project on 2026-12-23. Depends on the hub, monitoring-sessions, tasks, workspace-admin and task-time migrations (all already on the hosted project).
 -- Additive: new columns with safe defaults (existing tasks become priority 'medium' with no estimate; existing workspaces get no description, icon, colour or date).
 -- Three functions change SIGNATURE by gaining optional trailing parameters (task_create, task_list, ws_create) and one gains output columns (hub_my_workspaces): the old
 -- signatures are dropped and re-created with the same checks and the same grants (default deny, authenticated only), so a caller using the old argument lists keeps working.

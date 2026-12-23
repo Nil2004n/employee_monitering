@@ -2,7 +2,7 @@
 // All numbers come from the database functions (mon_*), which also decide who may read what. A "day" is a day in the WORKSPACE timezone.
 import { hub, mon, wsapi } from "./api.js";
 import { minutesSection } from "./minutes.js";
-import { h, UUID, zoneNote, explain, problem, note, loading, fmtTime, fmtClock, fmtDateTimeFull, localDay, fmtDay, addDays, fmtDur } from "./ui.js";
+import { h, UUID, zoneNote, explain, problem, note, loading, fmtTime, fmtClock, fmtDateTimeFull, localDay, fmtDay, addDays, fmtDur, personLabel } from "./ui.js";
 import { telemetrySection, probeSection } from "./telemetry.js";
 import { screenshotSection, findingsSection, activitySection } from "./evidence.js";
 import { taskTimeSection } from "./tasks.js";
@@ -67,7 +67,7 @@ export async function employeePage(ws, emp, into) {
   const filters = { from: "", to: "" }; let rows = [], more = false, tz = "UTC", ctx;
   ctx = await mon.context(ws); tz = ctx.timezone;
   const first = await mon.sessions(ws, emp, { limit: 25 });                       // the database authorizes this call
-  let label = "this person"; try { const p = (await hub.people(ws)).find((x) => x.employee_id === emp); if (p) label = p.email + (p.is_me ? " (you)" : ""); } catch (e) { /* the label is optional */ }
+  let label = "this person"; try { const p = (await hub.people(ws)).find((x) => x.employee_id === emp); if (p) label = personLabel(p); } catch (e) { /* the label is optional */ }
   const own = first.length ? first[0].is_own : ctx.my_employee_id === emp;
   const head = h("div", {}, h("p", { class: "crumbs" }, h("a", { href: `#/w/${ws}/time`, text: "Sessions & timesheets" }), " › ", label),
     h("h1", { "data-testid": "employee-title", text: own ? "Your sessions" : `Sessions of ${label}` }),

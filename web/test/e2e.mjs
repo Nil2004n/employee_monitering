@@ -39,7 +39,10 @@ try {
   check("manager signs in and sees the workspace landing page", await p.waitFor(`${qa("workspace")}.length===2`));
   const cards = await p.eval(`${qa("workspace")}.map(c=>c.innerText.replace(/\\s+/g,' '))`);
   check("landing lists Design Team as Owner and Support Team as Collaborator", cards.some((c) => /Design Team/.test(c) && /Owner/.test(c)) && cards.some((c) => /Support Team/.test(c) && /Collaborator/.test(c)), JSON.stringify(cards));
-  check("the clock-in code is shown as an agent code, not a join credential", cards.every((c) => /not a way to join/.test(c)));
+  await p.eval(`location.hash="#/workspaces"`); await p.waitFor(`${qa("workspace")}.length===2 && !!${q("join-form")}`);   // the clock-in code note lives on the My workspace page
+  const wsCards = await p.eval(`${qa("workspace")}.map(c=>c.innerText.replace(/\\s+/g,' '))`);
+  check("the clock-in code is shown as an agent code, not a join credential", wsCards.length === 2 && wsCards.every((c) => /not a way to join/.test(c)));
+  await p.eval(`location.hash="#/"`); await p.waitFor(`${qa("workspace")}.length===2`);
   await p.shot(SHOTS, "2-landing-manager");
   await p.send("Page.reload");
   check("reloading the page keeps the signed-in session (the landing page reappears, no sign-in form)", await p.waitFor(`${qa("workspace")}.length===2`) && await p.eval(`!${q("signin")} && document.getElementById('who').textContent==='maya@example.test'`));

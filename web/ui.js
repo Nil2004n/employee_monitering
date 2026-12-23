@@ -70,6 +70,8 @@ export function safeLink(url) {
 
 // Words for the stored roles (owner = Owner, manager = Admin, employee = Collaborator). Display only: the database decides what each may do.
 export const ROLE_LABEL = { owner: "Owner", manager: "Admin", employee: "Collaborator" };
+/** How a person is written in a list: the name they chose with their email, or the email alone. `p` is a row from hub.people. */
+export const personLabel = (p) => (p.display_name ? `${p.display_name} (${p.email})` : p.email) + (p.is_me ? " (you)" : "");
 export const roleLabel = (r) => ROLE_LABEL[r] || "Member";
 export const isAdmin = (r) => r === "owner" || r === "manager";
 

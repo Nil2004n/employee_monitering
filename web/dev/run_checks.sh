@@ -38,6 +38,21 @@ node "$HERE/../test/e2e_fields.mjs" ${1:+"$1"} | tail -2
 echo "== task board, statuses, activity history, several assignees, workspace archive and delete in real Chromium (fresh demo data)"
 "$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
 node "$HERE/../test/e2e_board.mjs" ${1:+"$1"} | tail -2
+echo "== application frame, dashboard, cross-workspace pages and coming-soon pages in real Chromium (fresh demo data)"
+"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
+node "$HERE/../test/e2e_dashboard.mjs" ${1:+"$1"} | tail -2
+echo "== account page and chosen display name in real Chromium (fresh demo data)"
+"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
+node "$HERE/../test/e2e_account.mjs" ${1:+"$1"} | tail -2
+echo "== global search in real Chromium (fresh demo data)"
+"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
+node "$HERE/../test/e2e_search.mjs" ${1:+"$1"} | tail -2
+echo "== notifications: badge, list, mark read in real Chromium (fresh demo data)"
+"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
+node "$HERE/../test/e2e_notifications.mjs" ${1:+"$1"} | tail -2
+echo "== direct messages: conversations, unread badge, who can read in real Chromium (fresh demo data)"
+"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
+node "$HERE/../test/e2e_messages.mjs" ${1:+"$1"} | tail -2
 echo "== portfolio draft, preview, publish, anonymous view, unpublish in real Chromium (fresh demo data)"
 "$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
 node "$HERE/../test/e2e_portfolio.mjs" ${1:+"$1"} | tail -2

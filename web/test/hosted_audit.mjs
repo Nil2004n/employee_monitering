@@ -6,7 +6,8 @@
 export class FailClosed extends Error {}
 
 // ws_deleted_list: the workspace list page also asks which of the person's own workspaces they deleted (read-only; an empty answer, or an error before that migration, draws nothing).
-const RPC_READ = new Set(["hub_my_workspaces", "hub_people", "hub_list_announcements", "ws_deleted_list"]);
+// The dashboard (the signed-in landing page) reads, for each workspace, mon_workspace_context, task_list and mon_timesheet; all three are read-only and refuse anyone without access.
+const RPC_READ = new Set(["mon_workspace_context", "task_list", "mon_timesheet", "profile_get", "profile_names", "search_all", "notif_list", "notif_unread_count", "msg_conversations", "msg_unread_count", "hub_my_workspaces", "hub_people", "hub_list_announcements", "ws_deleted_list"]);
 const RPC_WRITE = { hub_post_announcement: "created", hub_update_announcement: "edited", hub_delete_announcement: "deleted" };
 const TABLES = new Set(["announcements", "workspace_members", "workspaces", "employees", "work_sessions"]);
 

@@ -150,7 +150,7 @@ class Admin(unittest.TestCase):
         self.assertEqual(rpc(joiner, "hub_join", p_code=code)[0], 200); self.assertEqual(sql(f"select count(*) from workspace_members where workspace_id = '{ws}'"), "2")
         # the Java agent's own lookups, exactly as it sends them, for an account that joined by code: one employee record, then its workspace through the embedded read
         uid = call("GET", "/auth/v1/user", joiner)[1]["id"]
-        s, emp = call("GET", f"/rest/v1/employees?auth_user_id=eq.{uid}", joiner); self.assertEqual((s, len(emp), sorted(emp[0])[:3] if emp else None), (200, 1, ["auth_user_id", "created_at", "email"]))
+        s, emp = call("GET", f"/rest/v1/employees?auth_user_id=eq.{uid}", joiner); self.assertEqual((s, len(emp), sorted(emp[0]) if emp else None), (200, 1, ["auth_user_id", "created_at", "display_name", "email", "id", "tenant_id"]))
         self.assertEqual(emp[0]["email"], U("joiner")); eid = emp[0]["id"]
         s, mem = call("GET", f"/rest/v1/workspace_members?employee_id=eq.{eid}&select=workspace:workspaces(id,code,name,tenant_id)", joiner)
         self.assertEqual((s, [(m["workspace"]["id"], m["workspace"]["code"], m["workspace"]["tenant_id"] == emp[0]["tenant_id"]) for m in mem]), (200, [(ws, slug.upper(), True)]))

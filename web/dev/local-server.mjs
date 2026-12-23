@@ -29,8 +29,8 @@ pg.types.setTypeParser(1114, (v) => v);                // timestamp without time
 pg.types.setTypeParser(1184, (v) => new Date(v).toISOString());   // timestamptz -> ISO instant
 
 // Parameters that are real SQL arrays (uuid[]), passed as arrays; every other object or array argument is jsonb and is passed as JSON text. The hosted API reads the function signature for this.
-const ARRAY_PARAMS = new Set(["p_more_assignees"]);
-export const RPCS = new Set(["hub_my_workspaces", "hub_people", "hub_join", "hub_join_set", "hub_join_info", "hub_set_role", "hub_remove_member", "hub_list_announcements", "hub_post_announcement",
+const ARRAY_PARAMS = new Set(["p_more_assignees", "p_ids"]);
+export const RPCS = new Set(["profile_get", "profile_update", "profile_names", "search_all", "notif_list", "notif_unread_count", "notif_mark_read", "notif_mark_all_read", "msg_start", "msg_conversations", "msg_thread", "msg_send", "msg_mark_read", "msg_unread_count", "hub_my_workspaces", "hub_people", "hub_join", "hub_join_set", "hub_join_info", "hub_set_role", "hub_remove_member", "hub_list_announcements", "hub_post_announcement",
   "hub_update_announcement", "hub_delete_announcement", "mon_workspace_context", "mon_live_board", "mon_minutes", "mon_sessions", "mon_session_detail", "mon_timesheet", "mon_telemetry", "mon_observations", "mon_probe_summary", "mon_devices",
   "mon_screenshots", "mon_screenshot_ref", "mon_findings", "mon_activity", "mon_rating", "task_create", "task_submit", "task_review", "task_list", "task_detail", "task_time_summary", "task_time_report", "task_set_status", "task_activity",
   "ws_create", "ws_my_permissions", "ws_members", "ws_invite", "ws_invitations", "ws_invite_revoke", "ws_invite_resend", "ws_invite_lookup", "ws_invite_accept", "ws_settings", "ws_settings_update", "ws_profile_update", "ws_archive", "ws_unarchive", "ws_delete", "ws_restore", "ws_deleted_list", "ws_transfer_ownership", "ws_set_monitoring",

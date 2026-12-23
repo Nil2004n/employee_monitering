@@ -41,6 +41,7 @@ insert into work_sessions(id,tenant_id,workspace_id,employee_id,device_id,clock_
  ('6a000000-0000-0000-0000-00000000000d','1c000000-0000-0000-0000-000000000001','2c000000-0000-0000-0000-00000000000b','ec000000-0000-0000-0000-00000000000d','dc000000-0000-0000-0000-00000000000d','2026-03-24 08:00+00','2026-03-24 16:00+00');
 insert into session_events(id,session_id,type,at) values (gen_random_uuid(),'6a000000-0000-0000-0000-000000000001','CLOCK_IN','2026-03-24 08:00+00'),(gen_random_uuid(),'6a000000-0000-0000-0000-000000000001','CLOCK_OUT','2026-03-24 16:00+00');
 insert into tasks(id,workspace_id,assignee_employee_id,created_by_employee_id,title,instructions,state) values ('7c000000-0000-0000-0000-000000000001','2c000000-0000-0000-0000-00000000000a','ec000000-0000-0000-0000-000000000001','ec000000-0000-0000-0000-00000000000a','A task','x','assigned');
+insert into task_assignees(task_id,employee_id) values ('7c000000-0000-0000-0000-000000000001','ec000000-0000-0000-0000-000000000001');   -- a task inserted directly needs its assignee row (task_create makes it)
 create table public.tk(name text primary key, tok text, iid uuid); grant all on public.tk to authenticated;
 \set WA '''2c000000-0000-0000-0000-00000000000a'''
 \set WB '''2c000000-0000-0000-0000-00000000000b'''

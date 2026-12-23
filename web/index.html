@@ -11,13 +11,32 @@
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <header class="top">
+  <header class="top" id="top">
     <a class="brand" href="#/">KeyRing workspace hub</a>
-    <span id="who" class="who" data-testid="who"></span>
-    <button id="signout" class="link" hidden>Sign out</button>
   </header>
-  <div id="banner" class="banner" hidden></div>
-  <main id="app" tabindex="-1"></main>
+  <div class="shell">
+    <aside class="side" id="side" aria-label="Sidebar" hidden>
+      <div class="userbox">
+        <button type="button" id="usermenu-btn" class="userbtn" aria-haspopup="menu" aria-expanded="false" aria-controls="usermenu" data-testid="usermenu">
+          <span class="avatar" id="avatar" aria-hidden="true"></span><span class="uname" id="uname"></span><span class="chev" aria-hidden="true">&#9662;</span>
+        </button>
+        <div class="menu usermenu" id="usermenu" hidden>
+          <span id="who" class="who" data-testid="who"></span>
+          <a href="#/account" class="link" data-testid="account-link">Account</a>
+          <button id="signout" class="link" type="button">Sign out</button>
+        </div>
+      </div>
+      <div class="searchwrap"><span id="searchico" class="searchico"></span><input id="gsearch" class="gsearch" type="search" placeholder="Search" maxlength="100" aria-label="Search workspaces, tasks and people" data-testid="gsearch"></div>
+      <nav id="sidenav" class="sidenav" aria-label="Main"></nav>
+      <p class="sidelabel">WORKSPACES</p>
+      <div id="sidews" class="sidews"></div>
+      <button type="button" id="helplink" class="helplink">Help &amp; feedback</button>
+    </aside>
+    <div class="content">
+      <div id="banner" class="banner" hidden></div>
+      <main id="app" tabindex="-1"></main>
+    </div>
+  </div>
   <script type="module" src="/app.js"></script>
 </body>
 </html>

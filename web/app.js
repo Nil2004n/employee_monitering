@@ -1,24 +1,46 @@
-import { hub, wsapi, session, signIn, signOut, resendConfirmation, adoptSession, restoreSession } from "./api.js";
+import { hub, wsapi, account, notifications, messages, session, signIn, signOut, resendConfirmation, adoptSession, restoreSession } from "./api.js";
 import { config } from "./config.js";
-import { h, UUID, explain, problem, roleLabel, isAdmin, nav, accent, iconGlyph, fmtDay } from "./ui.js";
+import { h, UUID, explain, problem, roleLabel, isAdmin, nav, accent, iconGlyph, fmtDay, personLabel } from "./ui.js";
 import { teamPage } from "./team.js";
 import { livePage } from "./live.js";
 import { signUpView, confirmView, confirmFailedView, createWorkspaceView, emptyState, inviteView, settingsPage } from "./admin.js";
 import { timeIndex, employeePage, sessionPage } from "./time.js";
 import { tasksIndex, taskPage } from "./tasks.js";
 import { profilePage, publicView } from "./profile.js";
+import { initShell, setSignedIn, setUnread, drawSidebar, drawWorkspaces, comingSoon } from "./shell.js";
+import { notificationsPage } from "./notifications.js";
+import { messagesPage, leaveMessages } from "./messages.js";
+import { accountPage } from "./account.js";
+import { searchPage } from "./search.js";
+import { dashboardPage, tasksOverviewPage, membersOverviewPage, activityOverviewPage } from "./dashboard.js";
 
 const app = document.getElementById("app");
-const who = document.getElementById("who");
 const signoutBtn = document.getElementById("signout");
 const banner = document.getElementById("banner");
 
 const show = (...nodes) => { app.replaceChildren(...nodes); app.focus({ preventScroll: true }); };
 const fmt = (iso) => new Date(iso).toLocaleString();
 
+let notifTimer = null;
+const refreshUnread = () => { notifications.unread().then((n) => setUnread(n, "notifications")).catch(() => {}); messages.unread().then((n) => setUnread(n, "messages")).catch(() => {}); };   // optional: without the notifications migration the badge simply stays hidden
+/** Keeps the Notifications badge current while someone is signed in: once now, then every minute while the tab is visible. */
+function watchNotifications() {
+  if (!session.signedIn) { if (notifTimer) { clearInterval(notifTimer); notifTimer = null; } setUnread(0, "notifications"); setUnread(0, "messages"); return; }
+  if (notifTimer) { refreshUnread(); return; }   // every page change also refreshes the count
+  refreshUnread(); notifTimer = setInterval(() => { if (document.visibilityState === "visible") refreshUnread(); }, 60000);
+}
+let profileFor = null, profileReady = Promise.resolve(), chosenName = null;
+/** Reads the chosen name once per signed-in account; without the profile migration (or on any error) the email-derived name stays. */
+function ensureProfile() {
+  if (!session.signedIn) { profileFor = null; chosenName = null; return Promise.resolve(); }
+  if (profileFor !== session.email) {
+    profileFor = session.email;
+    profileReady = account.get().then((p) => { chosenName = p.display_name || null; }).catch(() => { chosenName = null; }).then(() => setSignedIn(session.email, chosenName));
+  }
+  return profileReady;
+}
 function chrome() {
-  who.textContent = session.signedIn ? session.email : "";
-  signoutBtn.hidden = !session.signedIn;
+  setSignedIn(session.signedIn ? session.email : null, chosenName);
   if (config.demoNotice) { banner.hidden = false; banner.textContent = config.demoNotice; }
 }
 
@@ -44,10 +66,21 @@ function signInView(message) {
   show(form);
 }
 
-async function landing() {
+/** Home: the dashboard. A person with no workspace yet gets the first-steps page instead. */
+async function home() {
   show(h("p", { text: "Loading your workspaces…" }));
   let list;
   try { list = await hub.workspaces(); } catch (e) { if (!session.signedIn) return; return show(problem(explain(e))); }   // a session that just ended has already shown the sign-in form
+  drawWorkspaces(list, null);
+  if (!list.length) return landing(list);
+  const box = h("section", { class: "dash" }); show(box);
+  try { await dashboardPage(box, list); } catch (e) { box.replaceChildren(problem(explain(e))); }
+}
+
+/** "My workspace": every workspace as a card, the class-code form, and the deleted workspaces that can still be restored. */
+async function landing(known) {
+  let list = known;
+  if (!list) { show(h("p", { text: "Loading your workspaces…" })); try { list = await hub.workspaces(); } catch (e) { if (!session.signedIn) return; return show(problem(explain(e))); } drawWorkspaces(list, null); }
   const joinBox = joinForm();
   if (!list.length) return show(h("p", { class: "visually-hidden", "data-testid": "no-workspaces", text: "You are not a member of any workspace yet." }), emptyState(joinBox));
   const deletedBox = h("div"); deletedPanel(deletedBox);
@@ -83,6 +116,7 @@ function joinForm() {
 
 async function workspace(id, tab, extra) {
   if (!UUID.test(id)) return show(problem("That workspace link is not valid."));
+  sidebar("workspaces", id);
   const head = h("div", { class: "wshead", "data-testid": "ws-header" });
   const teamTab = h("a", { href: "#/w/" + id + "/team", class: tab === "team" ? "on" : "", "aria-current": tab === "team" ? "page" : null, "data-testid": "tab-team", hidden: true, text: "Team" });
   const liveTab = h("a", { href: "#/w/" + id + "/live", class: tab === "live" ? "on" : "", "aria-current": tab === "live" ? "page" : null, "data-testid": "tab-live", hidden: true, text: "Live" });
@@ -135,7 +169,7 @@ async function peopleView(id, into) {
     h("table", { "data-testid": "people" },
       h("thead", {}, h("tr", {}, h("th", { text: "Email" }), h("th", { text: "Role" }), h("th", { text: "Joined" }), h("th", { text: "" }))),
       h("tbody", {}, rows.map((r) => h("tr", { "data-testid": "person", "data-role": r.role },
-        h("td", { text: r.email + (r.is_me ? " (you)" : "") }),
+        h("td", { text: personLabel(r) }),
         h("td", {}, h("span", { class: "badge " + r.role, "data-testid": "person-role", text: roleLabel(r.role) })),
         h("td", { text: fmt(r.joined_at) }),
         h("td", {}, r.is_me && r.role !== "owner" ? h("button", { type: "button", "data-testid": "leave", text: "Leave workspace", onclick: async () => { status.replaceChildren(); if (!confirm("Leave this workspace?")) return; try { await hub.removeMember(id, r.employee_id); location.hash = "#/"; } catch (e) { status.replaceChildren(problem(explain(e))); } } }) : null)))))];
@@ -218,15 +252,18 @@ async function authFragment() {
 
 async function route() {
   if (/^#(access_token|error)=/.test(location.hash)) return authFragment();
+  leaveMessages();
   chrome();
+  await ensureProfile();
+  watchNotifications();
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   if (parts[0] === "p") { const box = h("section"); show(h("p", { class: "crumbs" }, session.signedIn ? h("a", { href: "#/", text: "Back to your workspaces" }) : h("a", { href: "#/signin", text: "Sign in" })), box); return publicView(parts, box); }
   if (parts[0] === "signup") return show(signUpView());
   if (parts[0] === "confirm" && parts[1]) return show(confirmView(parts[1], () => route()));
   if (!session.signedIn && parts[0] === "invite") nav.returnTo = location.hash;   // come back to this invitation after signing in or creating an account
   if (!session.signedIn) { const m = pendingNotice; pendingNotice = null; return signInView(m || (parts[0] === "invite" ? "Sign in with the invited account to see this invitation." : undefined)); }
-  if (parts[0] === "new") return show(createWorkspaceView());
-  if (parts[0] === "invite" && parts[1]) return show(inviteView(parts[1]));
+  if (parts[0] === "new") { sidebar("workspaces"); return show(createWorkspaceView()); }
+  if (parts[0] === "invite" && parts[1]) { sidebar("invitations"); return show(inviteView(parts[1])); }
   if (parts[0] === "w" && parts[1]) {
     const sec = parts[2];
     if (sec === "settings") return workspace(parts[1], "settings", parts[3] === "members" ? "members" : "general");
@@ -242,11 +279,34 @@ async function route() {
     if (sec === "s" && parts[3]) return workspace(parts[1], "session", parts[3]);
     return workspace(parts[1], "announcements");
   }
-  return landing();
+  if (parts[0] === "account") return section("account", (box) => accountPage(box, session.email, (n) => { chosenName = n; setSignedIn(session.email, n); }), true);
+  if (parts[0] === "search") { let q = ""; try { q = decodeURIComponent(parts[1] || ""); } catch { /* a broken escape is treated as no text */ } return section("search", (box) => searchPage(box, q), true); }
+  if (parts[0] === "messages") { const c = UUID.test(parts[1] || "") ? parts[1] : null; return section("messages", (box) => messagesPage(box, c, refreshUnread), true); }
+  if (parts[0] === "notifications") return section("notifications", (box) => notificationsPage(box, refreshUnread), true);
+  if (parts[0] === "workspaces") return section("workspaces", landing);
+  if (parts[0] === "tasks") return section("tasks", tasksOverviewPage, true);
+  if (parts[0] === "members") return section("members", membersOverviewPage, true);
+  if (parts[0] === "activity") return section("activity", activityOverviewPage, true);
+  if (["invitations", "download", "help"].includes(parts[0])) { sidebar(NAV_FOR[parts[0]] || null); return show(comingSoon(parts[0])); }
+  sidebar("dashboard");
+  return home();
+}
+
+const NAV_FOR = { invitations: "invitations", messages: "messages", download: "download", notifications: "notifications" };
+/** The sidebar for this page; the workspace list is fetched in the background and never holds the page up. */
+function sidebar(active, wsId) { drawSidebar(active, lastList, wsId || null); hub.workspaces().then((l) => { lastList = l; drawWorkspaces(l, wsId || null); }).catch(() => {}); }
+let lastList = [];
+/** A cross-workspace page in the new frame. `fill` receives the page element. */
+async function section(key, fn, withBox) {
+  sidebar(key);
+  if (!withBox) return fn();
+  const box = h("section", { class: "dash" }); show(box);
+  try { await fn(box); } catch (e) { box.replaceChildren(problem(explain(e))); }
 }
 
 let pendingNotice = null;   // shown once on the next sign-in page (the route pass that follows a hash change would otherwise wipe it)
 window.addEventListener("keyring:session-expired", () => { pendingNotice = "Your session has expired. Sign in again."; if (location.hash !== "#/") location.hash = "#/"; else route(); });
 signoutBtn.addEventListener("click", () => { signOut(); location.hash = "#/"; route(); });
 window.addEventListener("hashchange", route);
+initShell();
 restoreSession().catch(() => false).then(() => route());   // pick up this tab's session first, so a reload does not sign you out
