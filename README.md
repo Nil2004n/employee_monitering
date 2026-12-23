@@ -135,7 +135,7 @@ finish after a boundary are discarded.
 | Collector | Default | Content | Limits |
 |---|---|---|---|
 | CPU, RAM | 5 s | system CPU %, memory bytes | |
-| Screenshots | 300 s | one selected display, JPEG | no Wayland; no video |
+| Screenshots | 1800 s (30 min) | one selected display, JPEG | no Wayland; no video |
 | Processes | 60 s | own processes: name, pid, CPU %, RSS (top 15) | no arguments or titles |
 | Network | 30 s | interface byte counters; Linux: TCP connections per own process | no payloads or addresses; no per-process bytes |
 | GPU | 30 s | utilization, VRAM | NVIDIA or Linux amdgpu only |

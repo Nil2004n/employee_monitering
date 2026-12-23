@@ -77,7 +77,7 @@ class ConfigTest {
                 + "supabase.anon.key=anon-key\n");
         SupabaseConfig c = SupabaseConfig.fromFile(p);
         assertEquals(5, c.sampleSec());
-        assertEquals(300, c.shotSec());
+        assertEquals(1800, c.shotSec());
         assertEquals(-1, c.displayIndex(), "no selection means automatic detection of the primary display");
         assertEquals(0.7f, c.shotQuality());
         assertEquals(256L * 1024L * 1024L, c.maxStoreBytes());

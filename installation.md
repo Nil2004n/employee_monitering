@@ -53,7 +53,7 @@ keyring live-screenshots on       # also screenshots during the session (needs s
 Each is a separate consent, applies from your **next** clock-in, and `off` stops further sends at once (nothing already received is retracted). Everything is still sent after clock-out too.
 
 ### Settings worth knowing (`~/.keyring-agent/keyring.properties`)
-`screenshot.interval-sec=60` (default 300; the first screenshot comes one interval after clock-in, so a shorter session captures none), `activity.approved-apps` and `activity.approved-domains` (only listed names are recorded by name, everything else is `OTHER`), `collect.interval-sec`. `make setup` adds sensible starters if missing and never overwrites your edits.
+`screenshot.interval-sec=1800` (default 1800, one screenshot per 30 minutes of running time; the first comes one interval after clock-in, so a shorter session captures none), `activity.approved-apps` and `activity.approved-domains` (only listed names are recorded by name, everything else is `OTHER`), `collect.interval-sec`. `make setup` adds sensible starters if missing and never overwrites your edits.
 
 ### Rating
 A rating is computed at clock-out only when: a policy applies (`~/.keyring-agent/policy.json`, a starter is created for you; edit it), apps (and optionally domains) are on, and at least 80% of observed active time is categorised by the policy. Otherwise the page says "insufficient data", which is not a score of zero. Applications are matched by their window class (`xprop WM_CLASS`, lowercase); add the ones you use to both the approved list and the policy.

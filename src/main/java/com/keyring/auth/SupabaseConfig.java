@@ -138,7 +138,7 @@ public final class SupabaseConfig {
         boolean persist = Boolean.parseBoolean(
                 String.valueOf(trim(props.getProperty("auth.persist-tokens"))));
         int sampleSec = intProp(props, p, "collect.interval-sec", 5, 1, 3600);
-        int shotSec = intProp(props, p, "screenshot.interval-sec", 300, 10, 86400);
+        int shotSec = intProp(props, p, "screenshot.interval-sec", 1800, 10, 86400);
         String displayRaw = trim(props.getProperty("screenshot.display"));
         // Default and "auto": the PRIMARY display, detected at every capture (-1). A number selects one display explicitly.
         int display = displayRaw == null || displayRaw.isEmpty() || displayRaw.equalsIgnoreCase("auto") ? -1 : intProp(props, p, "screenshot.display", 0, 0, 32);
@@ -298,7 +298,7 @@ public final class SupabaseConfig {
     public boolean persistTokens() { return persistTokens; }
     /** Telemetry sampling interval, seconds (default 5). */
     public int sampleSec() { return sampleSec; }
-    /** Screenshot interval, seconds of RUNNING time (default 300). */
+    /** Screenshot interval, seconds of RUNNING time (default 1800 = 30 minutes). */
     public int shotSec() { return shotSec; }
     /** Selected display index; -1 (the default) means automatic: the primary display, detected at every capture. */
     public int displayIndex() { return displayIndex; }
