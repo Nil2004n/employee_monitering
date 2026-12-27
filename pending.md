@@ -1,5 +1,7 @@
 # Pending backend work
 
+**Update 2026-12-27:** sections 7 (dashboard aggregates, `completed_at`) and 8 (cross-workspace tasks and members lists with search and paging) are now BUILT in `20261222000000_dashboard_overview.sql` (APPLIED to the hosted project 2026-12-27); see `supabase/DASHBOARD_CONTRACT.md`. Still open from section 8: a cross-workspace live view for managers.
+
 **Update 2026-12-24:** items 1 (notifications), 2 (messages, per workspace only), 5 (global search) and 6 (display name; no avatar picture) are now BUILT locally, with migrations `20261216`..`20261221` APPLIED to the hosted project on 2026-12-23. See `supabase/NOTIFICATIONS_CONTRACT.md`, `MESSAGES_CONTRACT.md`, `ACCOUNT_SEARCH_CONTRACT.md`. The sections below keep the original wording for history; what remains of them: cross-workspace messages (undecided), email notifications, an invitation link target in notifications, avatar uploads, search over comments or attachments (do not exist yet). Items 3, 4, 7, 8 and 9 are unchanged.
 
 The portal now follows the dashboard mockup (`ui.jpg`): sidebar frame, Dashboard, and cross-workspace Task, Member and Activity Monitoring pages.

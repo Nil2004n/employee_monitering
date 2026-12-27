@@ -108,6 +108,16 @@ export async function confirmSignup(confirmToken) {
 const rpc = (name, args) => request("/rest/v1/rpc/" + name, { method: "POST", body: args || {} });
 
 // Every call below is authorized by the database. The UI only decides what to draw.
+export const dash = {
+  overview: (months = 6) => rpc("dash_overview", { p_months: months }),
+};
+export const taskAll = {
+  list: (o = {}) => rpc("task_list_all", { p_scope: o.scope || "assigned", p_workspace: o.workspace || null, p_status: o.status || null, p_search: o.search || null, p_sort: o.sort || "deadline", p_limit: o.limit || 25, p_offset: o.offset || 0 }),
+};
+export const peopleAll = {
+  list: (o = {}) => rpc("people_all", { p_search: o.search || null, p_workspace: o.workspace || null, p_limit: o.limit || 25, p_offset: o.offset || 0 }),
+};
+
 export const messages = {
   start: (workspaceId, employeeId) => rpc("msg_start", { p_workspace: workspaceId, p_with: employeeId }),
   list: () => rpc("msg_conversations"),

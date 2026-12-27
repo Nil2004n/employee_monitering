@@ -303,3 +303,6 @@ li.notif { padding: .6rem .25rem; } li.notif.unread { font-weight: 600; backgrou
 .msglog { max-height: 28rem; overflow-y: auto; display: flex; flex-direction: column; gap: .5rem; padding: .5rem 0; }
 .msg { align-self: flex-start; max-width: 80%; background: #f1efea; border-radius: 10px; padding: .45rem .7rem; } .msg.mine { align-self: flex-end; background: #e3ecff; }
 .msgbody { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* cross-workspace list paging */
+.pager { display: flex; gap: .6rem; align-items: center; margin: .8rem 0; } .pager .small { margin-right: auto; }

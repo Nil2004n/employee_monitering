@@ -1,7 +1,7 @@
 // The signed-in home page and the pages that look across all of a person's workspaces: Dashboard, Task, Member, Activity Monitoring.
 // Every number here is read from data the person may already see (their workspaces, their own tasks, their own timesheet days) and combined in the browser;
 // nothing is stored. Where an exact figure would need a new database function it is approximated and said so (pending.md lists them).
-import { hub, mon, tasks, session } from "./api.js";
+import { hub, tasks, session, dash as dashApi, taskAll, peopleAll } from "./api.js";
 import { h, explain, problem, loading, roleLabel, isAdmin, localDay, addDays, fmtTime, STATUS_ORDER, priorityBadge, viewDay, personLabel } from "./ui.js";
 import { tile, icon, myName } from "./shell.js";
 
@@ -20,20 +20,19 @@ export const STATUS_LOOK = { todo: ["To Do", "st-todo"], in_progress: ["In Progr
 export const statusPill = (s) => h("span", { class: "pill " + (STATUS_LOOK[s] ? STATUS_LOOK[s][1] : ""), "data-testid": "task-status", "data-status": s }, h("i", { class: "dot", "aria-hidden": "true" }), STATUS_LOOK[s] ? STATUS_LOOK[s][0] : String(s));
 
 // ------------------------------------------------------------------ data
-/** Everything the cross-workspace pages need, loaded once per visit: for each workspace, my tasks and my timesheet days for the last 180 days. */
+/** Everything the cross-workspace pages need, in three calls however many workspaces there are: the workspace list, the database's own summary (counts, months, days) and the
+ *  person's assigned tasks (the 100 soonest, for the lists; the counts do not depend on that limit). */
 export async function loadOverview() {
-  const list = await hub.workspaces();
-  const now = new Date(), today = viewDay(now.toISOString()), from = addDays(today, -179);
-  const ranges = [0, 1, 2].map((i) => [addDays(from, i * 60), addDays(from, i * 60 + 59)]);
-  const per = await Promise.all(list.map(async (w) => {
-    const o = { w, ctx: null, tasks: [], days: [], failed: null, truncated: false };
-    try {
-      o.ctx = await mon.context(w.workspace_id);
-      const [tl, ...chunks] = await Promise.all([tasks.list(w.workspace_id, { assignee: o.ctx.my_employee_id, limit: 100 }), ...ranges.map(([a, b]) => mon.timesheet(w.workspace_id, o.ctx.my_employee_id, a, b))]);
-      o.tasks = tl; o.truncated = tl.length >= 100; o.days = chunks.flat().map((d) => ({ day: String(d.day).slice(0, 10), ms: Number(d.work_ms) || 0 }));
-    } catch (e) { o.failed = e; }
-    return o;
-  }));
+  const [list, dash, mine] = await Promise.all([hub.workspaces(), dashApi.overview(6), taskAll.list({ scope: "assigned", sort: "deadline", limit: 100 })]);
+  const now = new Date(), today = viewDay(now.toISOString());
+  const byWs = new Map(dash.workspaces.map((x) => [x.workspace_id, x])); const rows = new Map();
+  for (const t of mine) { if (!rows.has(t.workspace_id)) rows.set(t.workspace_id, []); rows.get(t.workspace_id).push(t); }
+  const per = list.map((w) => {
+    const d = byWs.get(w.workspace_id);
+    if (!d) return { w, ctx: null, tasks: [], days: [], failed: new Error("This workspace could not be summarised right now."), summary: null };
+    return { w, ctx: { timezone: d.timezone, is_manager: d.is_manager, my_employee_id: d.my_employee_id }, tasks: rows.get(w.workspace_id) || [], failed: null, summary: d,
+             days: d.days.map((x) => ({ day: String(x.day).slice(0, 10), ms: Number(x.ms) || 0 })) };
+  });
   return { list, per, now, today };
 }
 const msBetween = (days, a, b) => days.reduce((n, d) => (d.day >= a && d.day <= b ? n + d.ms : n), 0);
@@ -125,8 +124,9 @@ export async function dashboardPage(into, list) {
   const tk = allTasks(ok), month = today.slice(0, 7), prevMonth = (() => { const [y, m] = month.split("-").map(Number); return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`; })();
 
   // --- stat cards
-  const open = tk.filter(isOpen), late = open.filter((t) => overdue(t, now)), dueToday = open.filter((t) => dueDay(t) === localDay(now.toISOString(), t.tz) && !overdue(t, now));
-  const doneNow = tk.filter((t) => !isOpen(t) && monthOf(t.updated_at, t.tz) === month).length, donePrev = tk.filter((t) => !isOpen(t) && monthOf(t.updated_at, t.tz) === prevMonth).length;
+  const sumC = (k) => ok.reduce((n, o) => n + (o.summary ? Number(o.summary.counts[k]) || 0 : 0), 0);
+  const open = { length: sumC("open") }, late = { length: sumC("overdue") }, dueToday = { length: sumC("due_today") };   // exact counts from the database, not limited to the 100 listed tasks
+  const doneNow = sumC("completed_this_month"), donePrev = sumC("completed_last_month");
   const h30 = sumHours(ok, addDays(today, -29), today), hPrev30 = sumHours(ok, addDays(today, -59), addDays(today, -30));
   const activeWs = ov.list.filter((w) => !w.archived_at).length;
   const dd = doneNow - donePrev, hp = pct(h30, hPrev30);
@@ -140,14 +140,14 @@ export async function dashboardPage(into, list) {
   const drawChart = (n) => {
     const months = []; { let [y, m] = month.split("-").map(Number); for (let i = 0; i < n; i++) { months.unshift({ key: `${y}-${String(m).padStart(2, "0")}`, label: MONTHS[m - 1] }); m -= 1; if (m === 0) { m = 12; y -= 1; } } }
     const idx = new Map(months.map((m, i) => [m.key, i])); const sr = { hours: months.map(() => 0), created: months.map(() => 0), completed: months.map(() => 0) };
-    for (const o of ok) for (const d of o.days) { const i = idx.get(d.day.slice(0, 7)); if (i != null) sr.hours[i] += d.ms; }
-    for (const t of tk) { const c = idx.get(monthOf(t.created_at, t.tz)); if (c != null) sr.created[c] += 1; if (!isOpen(t)) { const k = idx.get(monthOf(t.updated_at, t.tz)); if (k != null) sr.completed[k] += 1; } }
+    for (const o of ok) for (const m of o.summary.monthly) { const i = idx.get(m.month); if (i != null) sr.hours[i] += Number(m.tracked_ms) || 0; }
+    for (const o of ok) for (const m of o.summary.monthly) { const i = idx.get(m.month); if (i != null) { sr.created[i] += Number(m.created) || 0; sr.completed[i] += Number(m.completed) || 0; } }
     const sum = (a) => a.reduce((x, y) => x + y, 0), cr = sum(sr.created), cp = sum(sr.completed);
     fill(chartCard, h("div", { class: "panelhead" }, h("h2", { text: "Total Hours & Tasks" }), select([[3, "Last 3 Months"], [6, "Last 6 Months"]], n, (v) => drawChart(Number(v)), "Chart period")),
       h("p", { class: "legend2" }, h("span", {}, h("i", { class: "dot g" }), "Hours tracked"), h("span", {}, h("i", { class: "dot k" }), "Tasks created"), h("span", {}, h("i", { class: "line b" }), "Tasks completed")),
       barChart(months, sr), chartTable(months, sr),
       h("div", { class: "sums" }, [["Hours", hhmm(sum(sr.hours)), "sum-hours"], ["Tasks created", String(cr), "sum-created"], ["Tasks completed", String(cp), "sum-completed"], ["Completion", cr ? Math.min(100, Math.round((cp / cr) * 100)) + "%" : "–", "sum-completion"]].map(([l, v, id]) => h("div", {}, h("span", { class: "statlabel", text: l }), h("strong", { "data-testid": id, text: v })))),
-      ok.some((o) => o.truncated) ? h("p", { class: "hint", text: "Counts use each workspace's 100 most recent tasks. A task counts as completed in the month it was last updated." }) : null);
+      h("p", { class: "hint", text: "Months are calendar months in each workspace's time zone. A task counts as completed in the month it was completed." }));
   };
   drawChart(3);
 
@@ -166,8 +166,8 @@ export async function dashboardPage(into, list) {
   const drawMine = (days) => {
     const a = addDays(today, -(days - 1));
     for (const o of per) { const r = wsRows.get(o.w.workspace_id); if (!r) continue; if (o.failed) { r.sub.textContent = roleLabel(o.w.role) + " · figures unavailable"; continue; }
-      const done = o.tasks.filter((t) => !isOpen(t)).length; const ms = msBetween(o.days, a, today);
-      r.sub.textContent = `${roleLabel(o.w.role)} · ${done}/${o.tasks.length} tasks completed`; r.hrs.textContent = ms ? hm(ms) : "–"; }
+      const done = Number(o.summary.counts.by_status.completed) || 0, total = Number(o.summary.counts.total) || 0; const ms = msBetween(o.days, a, today);
+      r.sub.textContent = `${roleLabel(o.w.role)} · ${done}/${total} tasks completed`; r.hrs.textContent = ms ? hm(ms) : "–"; }
   };
   drawMine(30);
   mine.querySelector(".panelhead").append(select([[30, "Last 30 Days"], [90, "Last 90 Days"]], 30, (v) => drawMine(Number(v)), "Workspaces period"));
@@ -180,38 +180,75 @@ export async function dashboardPage(into, list) {
     ordered.length ? h("ul", { class: "tasklist", "data-testid": "task-rows" }, ordered.map((t) => h("li", { class: "taskrow", "data-testid": "dash-task", "data-id": t.task_id, "data-status": t.status },
       h("span", { class: "tmain" }, h("a", { class: "ttitle", href: `#/w/${t.workspace_id || t.ws.workspace_id}/t/${t.task_id}`, text: t.title }), h("span", { class: "tmeta" }, dueText(t) + " · " + t.ws.name), overdue(t, now) ? h("span", { class: "pill st-late", text: "Overdue" }) : null),
       statusControl(t)))) : h("p", { class: "hint", "data-testid": "no-tasks", text: "No tasks are assigned to you." }),
-    tk.length > ordered.length ? h("p", { class: "viewall" }, h("a", { href: "#/tasks", text: `View all ${tk.length} tasks` })) : null);
+    sumC("total") > ordered.length ? h("p", { class: "viewall" }, h("a", { href: "#/tasks", text: `View all ${sumC("total")} tasks` })) : null);
 }
 
 // ------------------------------------------------------------------ Task (across workspaces)
+const PAGE = 25;
+/** A cross-workspace list row, given the fields the shared status control and due text expect. */
+const taskRow = (r) => ({ ...r, ws: { workspace_id: r.workspace_id, name: r.workspace_name }, tz: r.workspace_timezone, mgr: r.workspace_role === "owner" || r.workspace_role === "manager" });
+/** "Showing 26 to 50 of 61" with Previous and Next; `go(page)` loads another page. */
+function pager(total, page, shown, go, testid) {
+  const from = total ? page * PAGE + 1 : 0, to = page * PAGE + shown;
+  return h("div", { class: "pager", "data-testid": testid }, h("span", { class: "small", "data-testid": testid + "-count", text: total ? `Showing ${from} to ${to} of ${total}` : "" }),
+    h("button", { type: "button", "data-testid": testid + "-prev", disabled: page === 0, onclick: () => go(page - 1), text: "Previous" }),
+    h("button", { type: "button", "data-testid": testid + "-next", disabled: to >= total, onclick: () => go(page + 1), text: "Next" }));
+}
+const debounce = (fn, ms = 250) => { let t = null; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+
 export async function tasksOverviewPage(into) {
   fill(into, h("h1", { text: "Tasks" }), loading("your tasks"));
-  const ov = await loadOverview(); const tk = allTasks(ov.per.filter((o) => !o.failed)).sort((a, b) => (isOpen(b) - isOpen(a)) || compareDue(a, b));
-  const f = { q: "", status: "", ws: "" }; const body = h("div"); const now = new Date();
-  const draw = () => {
-    const rows = tk.filter((t) => (!f.status || t.status === f.status) && (!f.ws || t.ws.workspace_id === f.ws) && (!f.q || t.title.toLowerCase().includes(f.q.toLowerCase())));
-    fill(body, rows.length ? h("div", { class: "scroll" }, h("table", { "data-testid": "all-tasks" }, h("thead", {}, h("tr", {}, ["Task", "Workspace", "Priority", "Due", "Status"].map((x) => h("th", { text: x })))),
-      h("tbody", {}, rows.map((t) => h("tr", { "data-testid": "all-task-row" }, h("td", {}, h("a", { href: `#/w/${t.ws.workspace_id}/t/${t.task_id}`, text: t.title })), h("td", { text: t.ws.name }), h("td", {}, priorityBadge(t.priority)),
-        h("td", { class: "small" }, dueText(t), overdue(t, now) ? [" ", h("span", { class: "pill st-late", text: "Overdue" })] : null), h("td", {}, statusControl(t))))))) : h("p", { class: "hint", "data-testid": "no-tasks", text: tk.length ? "No task matches these filters." : "No tasks are assigned to you." }));
+  const list = await hub.workspaces();
+  const manages = list.some((w) => isAdmin(w.role));
+  const f = { scope: "assigned", q: "", status: "", ws: "", sort: "deadline", page: 0 }; const body = h("div"), foot = h("div"); const now = new Date(); let ticket = 0;
+  const load = async () => {
+    const mine = ++ticket; body.replaceChildren(loading("tasks"));
+    let rows; try { rows = await taskAll.list({ scope: f.scope, workspace: f.ws, status: f.status, search: f.q, sort: f.sort, limit: PAGE, offset: f.page * PAGE }); } catch (e) { if (mine === ticket) { fill(body, problem(explain(e))); foot.replaceChildren(); } return; }
+    if (mine !== ticket) return;
+    const total = rows.length ? Number(rows[0].total_count) : 0, tk = rows.map(taskRow);
+    if (!rows.length && f.page > 0) { f.page = 0; return load(); }   // the list shrank under the page: go back to the first page
+    fill(body, tk.length ? h("div", { class: "scroll" }, h("table", { "data-testid": "all-tasks" }, h("thead", {}, h("tr", {}, ["Task", "Workspace", "Priority", "Due", "Status"].map((x) => h("th", { text: x })))),
+      h("tbody", {}, tk.map((t) => h("tr", { "data-testid": "all-task-row" }, h("td", {}, h("a", { href: `#/w/${t.ws.workspace_id}/t/${t.task_id}`, text: t.title })), h("td", { text: t.ws.name }), h("td", {}, priorityBadge(t.priority)),
+        h("td", { class: "small" }, dueText(t), overdue(t, now) ? [" ", h("span", { class: "pill st-late", text: "Overdue" })] : null), h("td", {}, statusControl(t))))))) :
+      h("p", { class: "hint", "data-testid": "no-tasks", text: f.q || f.status || f.ws ? "No task matches these filters." : f.scope === "assigned" ? "No tasks are assigned to you." : "No tasks here yet." }));
+    foot.replaceChildren(total > PAGE || f.page > 0 ? pager(total, f.page, tk.length, (p) => { f.page = p; load(); }, "tasks-pager") : "");
   };
-  const q = h("input", { type: "search", class: "filterin", placeholder: "Search tasks", "aria-label": "Search tasks", oninput: (ev) => { f.q = ev.target.value; draw(); } });
-  const st = h("select", { class: "pillsel", "aria-label": "Status", onchange: (ev) => { f.status = ev.target.value; draw(); } }, h("option", { value: "", text: "All statuses" }), STATUS_ORDER.map((k) => h("option", { value: k, text: STATUS_LOOK[k][0] })));
-  const wsel = h("select", { class: "pillsel", "aria-label": "Workspace", onchange: (ev) => { f.ws = ev.target.value; draw(); } }, h("option", { value: "", text: "All workspaces" }), ov.list.map((w) => h("option", { value: w.workspace_id, text: w.name })));
-  const failed = ov.per.filter((o) => o.failed);
-  fill(into, h("h1", { text: "Tasks" }), h("p", { class: "hint", text: "Tasks assigned to you, across all your workspaces. Open a task to submit work or see its history." }), h("div", { class: "filters" }, q, st, wsel), body,
-    failed.length ? h("p", { class: "hint", text: `${failed.map((o) => o.w.name).join(", ")} could not be read right now.` }) : null);
-  draw();
+  const reload = () => { f.page = 0; load(); };
+  const q = h("input", { type: "search", class: "filterin", placeholder: "Search tasks", maxlength: "100", "aria-label": "Search tasks", "data-testid": "tasks-search", oninput: debounce((ev) => { f.q = ev.target.value; reload(); }) });
+  const st = h("select", { class: "pillsel", "aria-label": "Status", "data-testid": "tasks-status", onchange: (ev) => { f.status = ev.target.value; reload(); } }, h("option", { value: "", text: "All statuses" }), STATUS_ORDER.map((k) => h("option", { value: k, text: STATUS_LOOK[k][0] })));
+  const wsel = h("select", { class: "pillsel", "aria-label": "Workspace", "data-testid": "tasks-workspace", onchange: (ev) => { f.ws = ev.target.value; reload(); } }, h("option", { value: "", text: "All workspaces" }), list.map((w) => h("option", { value: w.workspace_id, text: w.name })));
+  const sel = h("select", { class: "pillsel", "aria-label": "Sort", "data-testid": "tasks-sort", onchange: (ev) => { f.sort = ev.target.value; reload(); } },
+    [["deadline", "Due soonest"], ["newest", "Newest"], ["oldest", "Oldest"], ["priority", "Priority"], ["title", "Title"], ["status", "Status"], ["workspace", "Workspace"]].map(([v, t]) => h("option", { value: v, text: t })));
+  const scope = manages ? h("select", { class: "pillsel", "aria-label": "Which tasks", "data-testid": "tasks-scope", onchange: (ev) => { f.scope = ev.target.value; reload(); } },
+    [["assigned", "Assigned to me"], ["managed", "In workspaces I manage"], ["all", "Both"]].map(([v, t]) => h("option", { value: v, text: t }))) : null;
+  fill(into, h("h1", { text: "Tasks" }), h("p", { class: "hint", text: manages ? "Tasks assigned to you, or every task of the workspaces you own or administer, across all your workspaces. Open a task to submit work or see its history." : "Tasks assigned to you, across all your workspaces. Open a task to submit work or see its history." }),
+    h("div", { class: "filters" }, scope, q, st, wsel, sel), body, foot);
+  await load();
 }
 
 // ------------------------------------------------------------------ Member (across workspaces)
 export async function membersOverviewPage(into) {
   fill(into, h("h1", { text: "Members" }), loading("members"));
   const list = await hub.workspaces();
-  const sets = await Promise.all(list.map(async (w) => { try { return { w, rows: await hub.people(w.workspace_id) }; } catch (e) { return { w, err: e }; } }));
-  fill(into, h("h1", { text: "Members" }), h("p", { class: "hint", text: "Owners and Admins see everyone in a workspace; Collaborators see the Owner, the Admins and themselves." }),
-    ...sets.map(({ w, rows, err }) => h("section", { class: "card panel", "data-testid": "members-card" }, h("div", { class: "panelhead" }, h("span", { class: "titlewithtile" }, tile(w), h("h2", { text: w.name })), isAdmin(w.role) ? h("a", { href: `#/w/${w.workspace_id}/settings/members`, text: "Manage" }) : null),
-      err ? problem(explain(err)) : h("div", { class: "scroll" }, h("table", {}, h("thead", {}, h("tr", {}, ["Email", "Role", "Joined"].map((x) => h("th", { text: x })))),
-        h("tbody", {}, rows.map((r) => h("tr", { "data-testid": "member-row" }, h("td", { text: personLabel(r) }), h("td", {}, h("span", { class: "badge " + r.role, text: roleLabel(r.role) })), h("td", { class: "small", text: fmtTime(r.joined_at) })))))))));
+  const f = { q: "", ws: "", page: 0 }; const body = h("div"), foot = h("div"); let ticket = 0;
+  const load = async () => {
+    const mine = ++ticket; body.replaceChildren(loading("members"));
+    let rows; try { rows = await peopleAll.list({ search: f.q, workspace: f.ws, limit: PAGE, offset: f.page * PAGE }); } catch (e) { if (mine === ticket) { fill(body, problem(explain(e))); foot.replaceChildren(); } return; }
+    if (mine !== ticket) return;
+    if (!rows.length && f.page > 0) { f.page = 0; return load(); }
+    const total = rows.length ? Number(rows[0].total_count) : 0;
+    fill(body, rows.length ? h("div", { class: "scroll" }, h("table", { "data-testid": "members-table" }, h("thead", {}, h("tr", {}, ["Person", "Workspace", "Role", "Joined"].map((x) => h("th", { text: x })))),
+      h("tbody", {}, rows.map((r) => h("tr", { "data-testid": "member-row" }, h("td", { text: personLabel(r) }),
+        h("td", {}, h("a", { href: `#/w/${r.workspace_id}/people`, text: r.workspace_name }), r.can_manage ? [" ", h("a", { class: "small", href: `#/w/${r.workspace_id}/settings/members`, text: "Manage" })] : null),
+        h("td", {}, h("span", { class: "badge " + r.role, text: roleLabel(r.role) })), h("td", { class: "small", text: fmtTime(r.joined_at) })))))) :
+      h("p", { class: "hint", "data-testid": "no-members", text: f.q || f.ws ? "Nobody matches these filters." : "No members to show." }));
+    foot.replaceChildren(total > PAGE || f.page > 0 ? pager(total, f.page, rows.length, (p) => { f.page = p; load(); }, "members-pager") : "");
+  };
+  const reload = () => { f.page = 0; load(); };
+  const q = h("input", { type: "search", class: "filterin", placeholder: "Search by name or email", maxlength: "100", "aria-label": "Search members", "data-testid": "members-search", oninput: debounce((ev) => { f.q = ev.target.value; reload(); }) });
+  const wsel = h("select", { class: "pillsel", "aria-label": "Workspace", "data-testid": "members-workspace", onchange: (ev) => { f.ws = ev.target.value; reload(); } }, h("option", { value: "", text: "All workspaces" }), list.map((w) => h("option", { value: w.workspace_id, text: w.name })));
+  fill(into, h("h1", { text: "Members" }), h("p", { class: "hint", text: "Owners and Admins see everyone in a workspace; Collaborators see the Owner, the Admins and themselves." }), h("div", { class: "filters" }, q, wsel), body, foot);
+  await load();
 }
 
 // ------------------------------------------------------------------ Activity Monitoring (across workspaces)

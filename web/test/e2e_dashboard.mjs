@@ -29,7 +29,7 @@ try {
   await go(p, "#/tasks");
   check("D10 the Task page lists the same three tasks with filters, and the search narrows them", await p.waitFor(`${qa("all-task-row")}.length===3`) && await p.eval(`(()=>{ const i = document.querySelector('input[type=search].filterin'); i.value = 'zzzz-no-such'; i.dispatchEvent(new Event('input', {bubbles: true})); return true; })()`) && await p.waitFor(`${qa("all-task-row")}.length===0 && !!${q("no-tasks")}`));
   await go(p, "#/members");
-  check("D11 the Member page shows each workspace's people", await p.waitFor(`${qa("members-card")}.length===2 && ${qa("member-row")}.length>=2`));
+  check("D11 the Member page lists the people of every workspace, with the workspace named", await p.waitFor(`!!${q("members-table")} && ${qa("member-row")}.length>=2`) && await p.eval(`${qa("member-row")}.every((r) => r.cells.length===4)`));
   await go(p, "#/activity");
   check("D12 the Activity Monitoring page shows a card per workspace with its links", await p.waitFor(`${qa("activity-card")}.length===2`) && await p.eval(`${qa("activity-card")}[0].querySelectorAll('a').length>=1`));
   await go(p, "#/workspaces");
