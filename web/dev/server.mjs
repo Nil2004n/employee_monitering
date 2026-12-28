@@ -9,7 +9,7 @@ import { csp, renderFile, FILES } from "./render.mjs";
 import { loadPublicConfig, SetupError, PINNED_URL } from "./public_config.mjs";
 
 const PORT = Number(process.env.PORT || 8787), HOST = "127.0.0.1";
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".woff2": "font/woff2" };
 
 let cfg;
 try { cfg = await loadPublicConfig(); renderFile("config.js", "hosted-test", cfg.key); }   // renders once to prove the config is accepted by the renderer too

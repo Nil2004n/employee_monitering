@@ -19,7 +19,7 @@ class Csp(unittest.TestCase):
     def test_every_other_directive_is_identical_in_both_modes_and_nothing_is_weakened(self):
         d, h = render.parse(render.csp("demo")), render.parse(render.csp("hosted-test"))
         self.assertEqual({k: v for k, v in d.items() if k != "connect-src"}, {k: v for k, v in h.items() if k != "connect-src"})
-        want = {"default-src": "'none'", "script-src": "'self'", "style-src": "'self'", "img-src": "'self' data:", "base-uri": "'none'", "form-action": "'none'"}
+        want = {"default-src": "'none'", "script-src": "'self'", "style-src": "'self'", "img-src": "'self' data:", "font-src": "'self'", "base-uri": "'none'", "form-action": "'none'"}
         for k, v in want.items(): self.assertEqual(h[k], v, k)
         tokens = (render.csp("hosted-test", True) + " " + render.csp("demo", True)).replace(";", " ").split()
         for bad in ("'unsafe-inline'", "'unsafe-eval'", "*", "https:", "http:", "ws:", "wss:", "blob:", "filesystem:"):

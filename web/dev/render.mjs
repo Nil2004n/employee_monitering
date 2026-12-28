@@ -7,10 +7,10 @@ import path from "node:path";
 
 export const REVIEWED_ORIGIN = "https://peicgddznzeumuftieok.supabase.co";
 export const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-export const FILES = ["index.html", "app.js", "api.js", "ui.js", "time.js", "charts.js", "telemetry.js", "evidence.js", "tasks.js", "profile.js", "admin.js", "team.js", "live.js", "minutes.js", "shell.js", "account.js", "search.js", "notifications.js", "messages.js", "dashboard.js", "style.css"];   // config.js is generated per mode
+export const FILES = ["index.html", "app.js", "api.js", "ui.js", "time.js", "charts.js", "telemetry.js", "evidence.js", "tasks.js", "profile.js", "admin.js", "team.js", "live.js", "minutes.js", "shell.js", "account.js", "search.js", "notifications.js", "messages.js", "dashboard.js", "kit.js", "taskdata.js", "filters.js", "tasktable.js", "taskforms.js", "dashpage.js", "taskspage.js", "activitypage.js", "inter-latin.woff2", "style.css"];   // config.js is generated per mode
 const PLACEHOLDER = "__CSP__";
 const UNRELATED = [["default-src", "'none'"], ["script-src", "'self'"], ["style-src", "'self'"]];
-const TAIL = [["img-src", "'self' data:"], ["base-uri", "'none'"], ["form-action", "'none'"]];
+const TAIL = [["img-src", "'self' data:"], ["font-src", "'self'"], ["base-uri", "'none'"], ["form-action", "'none'"]];
 const HEADER_ONLY = [["frame-ancestors", "'none'"]];
 
 export function connectSrc(mode) {
@@ -35,12 +35,12 @@ export function configJs(mode, key) {
   if (mode === "demo") {
     return "// Demo configuration (generated): the local gateway serves the app and the API from one origin.\n"
       + "export const config = {\n  apiUrl: window.location.origin,\n  anonKey: \"local-demo-publishable-key\",\n"
-      + "  demoNotice: \"Local demo with synthetic data. Nothing here is connected to a live project.\",\n  features: { screenshots: true, localMail: true },   // the local demo shows synthetic images from the local Storage emulation and the local mail outbox\n};\n";
+      + "  demoNotice: \"\",\n  features: { screenshots: true, localMail: true },   // the local demo shows synthetic images from the local Storage emulation and the local mail outbox\n};\n";
   }
   key = checkPublishableKey(key);
   return "// Hosted-test configuration (generated). Publishable key only; a service-role key must never appear here.\n"
     + `export const config = {\n  apiUrl: ${JSON.stringify(checkOrigin(REVIEWED_ORIGIN))},\n  anonKey: ${JSON.stringify(key)},\n`
-    + "  demoNotice: \"Connected to the hosted Supabase project: accounts are real and confirmation emails are really sent.\",\n  features: { screenshots: true, localMail: false },   // the screenshot viewer is ON (approved by the owner 2026-12-05): images are fetched with the viewer's own sign-in and shown only if the database allows it; there is no local mail outbox\n};\n";
+    + "  demoNotice: \"\",\n  features: { screenshots: true, localMail: false },   // the screenshot viewer is ON (approved by the owner 2026-12-05): images are fetched with the viewer's own sign-in and shown only if the database allows it; there is no local mail outbox\n};\n";
 }
 export function renderIndex(mode) {
   const src = readFileSync(path.join(WEB, "index.html"), "utf8");

@@ -35,8 +35,8 @@ try {
   await go(p, "#/search/" + encodeURIComponent("%%"));
   check("S10 wildcard characters match literally (nothing)", await p.waitFor(`!!${q("search-empty")}`));
   // tasks: a collaborator finds their own tasks only
-  await go(p, "#/tasks"); await p.waitFor(`${qa("all-task-row")}.length>0`);
-  const myTitle = await p.eval(`${qa("all-task-row")}[0].querySelector('a').textContent`);
+  await go(p, "#/tasks"); await p.waitFor(`${qa("task-row")}.length>0`);
+  const myTitle = await p.eval(`${qa("task-row")}[0].querySelector('a').textContent`);
   await go(p, "#/search/" + encodeURIComponent(myTitle.slice(0, 6)));
   check("S11 a task of their own is found, in its workspace, with its status", await p.waitFor(`${qa("search-hit")}.length>0`) && await p.eval(`${qa("search-group")}.some((g) => g.dataset.kind==='task' && g.querySelector('[data-testid=task-status]'))`));
   await p.shot(SHOTS, "s1-results");

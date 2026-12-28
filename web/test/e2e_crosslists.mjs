@@ -23,48 +23,52 @@ try {
       return { id: w.workspace_id, name: w.name }; } return null; })()`);
   check("X0 set-up: 30 tasks were published for Ana", !!made, JSON.stringify(made));
 
-  // ---- the dashboard counts come from the database, not from the first 100 listed tasks
+  // ---- the dashboard counts every assigned task, not just the five shown
   const p = await login("ana"); await p.waitFor(`!!${q("nav-dashboard")}`);
-  check("X1 the dashboard counts every assigned task (more than the 8 listed)", await p.waitFor(`!!${q("stat-assigned-value")} && Number(${q("stat-assigned-value")}.textContent) >= 30`));
-  check("X2 the list shows 8 and links to all of them", await p.eval(`${qa("dash-task")}.length===8 && !!document.querySelector('.viewall a[href="#/tasks"]') && /View all \\d+ tasks/.test(document.querySelector('.viewall a[href="#/tasks"]').textContent)`));
-  check("X3 the chart's hint names the completion date rule", await p.eval(`document.getElementById('app').innerText.includes('in the month it was completed')`));
-  check("X4 the chart table has a tracked-hours, created and completed figure for each month", await p.eval(`${q("chart-table")}.querySelectorAll('tbody tr').length===3 && !/NaN|undefined/.test(${q("chart-table")}.textContent)`));
-  check("X5 tasks created this month include the 30 new ones", await p.eval(`(() => { const rows=[...${q("chart-table")}.querySelectorAll('tbody tr')]; return Number(rows[rows.length-1].cells[2].textContent) >= 30; })()`));
+  check("X1 the dashboard counts every assigned task (more than the 5 listed)", await p.waitFor(`!!${q("stat-assigned-to-me-value")} && Number(${q("stat-assigned-to-me-value")}.textContent) >= 30`));
+  check("X2 the Tasks card lists 5 and links to all of them", await p.waitFor(`${qa("task-row")}.length===5`) && await p.eval(`${q("view-all-tasks")}.getAttribute('href')==='#/tasks'`));
+  check("X3 the Working hours legend names Active, Flagged, Idle and Break", await p.eval(`document.querySelector('.legend3').innerText.replace(/\\s+/g, ' ').includes('Active') && document.querySelector('.legend3').innerText.includes('Break (not counted)')`));
+  check("X4 the chart table has a tracked-hours and break figure for each day of the range", await p.eval(`${q("chart-table")}.querySelectorAll('tbody tr').length===6 && !/NaN|undefined/.test(${q("chart-table")}.textContent)`));
+  check("X5 tasks created in the range include the 30 new ones", await p.eval(`Number(${q("stat-task-created-value")}.textContent) >= 30`));
 
-  // ---- Tasks: server-side paging, search, filters, sorting
+  // ---- Tasks: search in the database, filters, sorting, paging
   await go(p, "#/tasks");
-  check("X6 the Tasks page shows the first page of 25 with the total", await p.waitFor(`${qa("all-task-row")}.length===25`) && await p.eval(`/^Showing 1 to 25 of \\d+$/.test(${q("tasks-pager-count")}.textContent)`));
-  check("X7 Previous is disabled on the first page, Next is enabled", await p.eval(`${q("tasks-pager-prev")}.disabled && !${q("tasks-pager-next")}.disabled`));
-  await p.eval(`${q("tasks-pager-next")}.click()`);
-  check("X8 Next shows the rest and then disables itself", await p.waitFor(`${qa("all-task-row")}.length>0 && ${qa("all-task-row")}.length<25 && ${q("tasks-pager-next")}.disabled && !${q("tasks-pager-prev")}.disabled`));
-  await p.eval(`${q("tasks-pager-prev")}.click()`); await p.waitFor(`${qa("all-task-row")}.length===25`);
-  await type(p, "tasks-search", "special");
-  check("X9 searching the title narrows the list on the server (three tasks)", await p.waitFor(`${qa("all-task-row")}.length===3`) && (await rowsText(p, "all-task-row")).every((t) => t.includes("special")));
-  check("X10 the pager is gone when everything fits one page", await p.eval(`!${q("tasks-pager")}`));
-  await type(p, "tasks-search", "needle");
-  check("X11 searching the instructions finds their tasks too", await p.waitFor(`${qa("all-task-row")}.length===4`));
-  await type(p, "tasks-search", "%%");
+  check("X6 the Tasks page shows the first page of 10 with the total", await p.waitFor(`${qa("task-row")}.length===10`) && await p.eval(`/^Showing 1–10 of \\d+ tasks$/.test(${q("showing")}.textContent)`));
+  check("X7 Previous is disabled on the first page, Next is enabled", await p.eval(`${q("pg-prev")}.disabled && !${q("pg-next")}.disabled`));
+  await pick(p, "page-size", "25");
+  await p.eval(`${q("pg-next")}.click()`);
+  check("X8 with 25 rows per page, Next shows the rest and then disables itself", await p.waitFor(`${qa("task-row")}.length>0 && ${qa("task-row")}.length<25 && ${q("pg-next")}.disabled && !${q("pg-prev")}.disabled`));
+  await p.eval(`${q("pg-prev")}.click()`); await p.waitFor(`${qa("task-row")}.length===25`);
+  await type(p, "tasks-search", "special"); await sleep(600);
+  check("X9 searching the title narrows the list (three tasks)", await p.waitFor(`${qa("task-row")}.length===3`) && (await rowsText(p, "task-row")).every((t) => t.includes("special")));
+  check("X10 the paging line says everything fits one page", await p.eval(`${q("showing")}.textContent==='Showing 1–3 of 3 tasks'`));
+  await type(p, "tasks-search", "needle"); await sleep(600);
+  check("X11 searching the instructions finds their tasks too (the search runs in the database)", await p.waitFor(`${qa("task-row")}.length===4`));
+  await type(p, "tasks-search", "%%"); await sleep(600);
   check("X12 wildcards are literal: nothing matches, and it says so", await p.waitFor(`!!${q("no-tasks")} && ${q("no-tasks")}.textContent.includes('No task matches')`));
-  await type(p, "tasks-search", "");
-  await pick(p, "tasks-status", "completed");
+  await type(p, "tasks-search", ""); await sleep(600); await p.waitFor(`${qa("task-row")}.length===25`);
+  await p.eval(`${q("tasks-filter")}.click()`); await p.waitFor(`!!${q("filter-apply")}`);
+  await p.eval(`(() => { for (let i = 0; i < 5; i++) { const c = document.querySelectorAll('[data-testid="filter-status"]')[i]; if (c.checked !== (i === 4)) c.click(); } ${q("filter-apply")}.click(); })()`);
   check("X13 the status filter works with no completed tasks (empty, with a message)", await p.waitFor(`!!${q("no-tasks")}`));
-  await pick(p, "tasks-status", "");
-  await pick(p, "tasks-sort", "title");
-  check("X14 sorting by title puts the 25 shown in alphabetical order", await p.waitFor(`${qa("all-task-row")}.length===25`) && await p.eval(`(() => { const t=${qa("all-task-row")}.map((r) => r.cells[0].textContent.toLowerCase()); return t.every((x, i) => i===0 || t[i-1] <= x); })()`));
-  await pick(p, "tasks-sort", "deadline");
-  check("X15 sorting by due date puts the tasks with deadlines before those without", await p.waitFor(`${qa("all-task-row")}.length===25`) && await p.eval(`(() => { const rows=${qa("all-task-row")}.map((r) => r.cells[3].textContent.includes('No deadline')); const first=rows.indexOf(true); return first===-1 || rows.slice(first).every(Boolean); })()`));
-  check("X16 a Collaborator has no scope picker (she manages nothing)", await p.eval(`!${q("tasks-scope")}`));
+  await p.eval(`${q("tasks-filter")}.click()`); await p.waitFor(`!!${q("filter-apply")}`);
+  await p.eval(`(() => { for (let i = 0; i < 5; i++) { const c = document.querySelectorAll('[data-testid="filter-status"]')[i]; if (!c.checked) c.click(); } ${q("filter-apply")}.click(); })()`);
+  await p.waitFor(`${qa("task-row")}.length===25`);
+  await p.eval(`${q("sort-title")}.click()`);
+  check("X14 sorting by title puts the 25 shown in alphabetical order", await p.waitFor(`${qa("task-row")}.length===25`) && await p.eval(`(() => { const t=${qa("open-task")}.map((a) => a.textContent.toLowerCase()); return t.every((x, i) => i===0 || t[i-1] <= x); })()`));
+  await p.eval(`${q("sort-due")}.click()`); await sleep(300);
+  check("X15 sorting by due date puts the tasks with deadlines before those without", await p.waitFor(`${qa("task-row")}.length===25`) && await p.eval(`(() => { const rows=${qa("task-due")}.map((c) => c.textContent==='—'); const first=rows.indexOf(true); return first===-1 || rows.slice(first).every(Boolean); })()`));
+  check("X16 a Collaborator cannot create tasks (she manages nothing)", await p.eval(`${q("create-task")}.disabled`));
   await p.shot(SHOTS, "x1-tasks");
 
-  // ---- Tasks for a manager: both scopes
+  // ---- Tasks for a manager: her own tasks and everything in her workspaces
   await go(m, "#/tasks");
-  check("X17 an Owner has the scope picker", await m.waitFor(`!!${q("tasks-scope")}`));
-  await pick(m, "tasks-scope", "managed");
-  check("X18 'in workspaces I manage' lists the workspace's tasks, including Ana's 30", await m.waitFor(`!!${q("tasks-pager-count")}`) && await m.eval(`Number(${q("tasks-pager-count")}.textContent.split(' of ')[1]) >= 30`));
-  await type(m, "tasks-search", "Bulk task 07");
-  check("X19 a manager finds one of those tasks by title", await m.waitFor(`${qa("all-task-row")}.length===1`) && await m.eval(`${qa("status-control")}.length>=0 && !!document.querySelector('[data-testid="task-status-control"], [data-testid="task-status"]')`));
-  await pick(m, "tasks-scope", "assigned");
-  check("X20 'assigned to me' is empty for her search", await m.waitFor(`!!${q("no-tasks")}`));
+  check("X17 an Owner can create tasks", await m.waitFor(`!!${q("create-task")} && !${q("create-task")}.disabled`));
+  await m.eval(`${q("tasks-mine")}.click()`);
+  check("X18 with 'Assigned to me' off the list shows the workspace's tasks, including Ana's 30", await m.waitFor(`!!${q("showing")}`) && await m.eval(`Number(${q("showing")}.textContent.split(' of ')[1].split(' ')[0]) >= 30`));
+  await type(m, "tasks-search", "Bulk task 07"); await sleep(600);
+  check("X19 a manager finds one of those tasks by title and can change its status", await m.waitFor(`${qa("task-row")}.length===1`) && await m.eval(`!!${q("task-status-control")}`));
+  await m.eval(`${q("tasks-mine")}.click()`);
+  check("X20 'Assigned to me' is empty for her search", await m.waitFor(`!!${q("no-tasks")}`));
 
   // ---- Members
   await go(p, "#/members");

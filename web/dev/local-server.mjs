@@ -42,7 +42,7 @@ const STORAGE = "/storage/v1/object/authenticated/evidence/";
 const OBJ = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.png$/;
 const EMBED = /^workspace:workspaces\(id,code,name,tenant_id\)$/;
 const IDENT = /^[a-z_][a-z0-9_]{0,40}$/;
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".woff2": "font/woff2" };
 const STATIC = new Map([["/", "index.html"], ["/index.html", "index.html"], ["/config.js", "config.js"], ...[...FILES, "config.js"].map((f) => ["/" + f, f])]);
 const qi = (s) => '"' + String(s).replace(/"/g, '""') + '"';
 

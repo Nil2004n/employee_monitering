@@ -31,9 +31,9 @@ OBJ = re.compile(r"[0-9a-f-]{36}/[0-9a-f-]{36}/[0-9a-f-]{36}\.png")
 EMBED = re.compile(r"^workspace:workspaces\(id,code,name,tenant_id\)$")   # the agent's one embedded read (PostgREST resource embedding)
 IDENT = re.compile(r"^[a-z_][a-z0-9_]{0,40}$")
 WEB = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-STATIC = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/api.js": "api.js", "/ui.js": "ui.js", "/time.js": "time.js", "/charts.js": "charts.js", "/telemetry.js": "telemetry.js", "/evidence.js": "evidence.js", "/tasks.js": "tasks.js", "/profile.js": "profile.js", "/admin.js": "admin.js", "/team.js": "team.js", "/live.js": "live.js", "/minutes.js": "minutes.js", "/shell.js": "shell.js", "/account.js": "account.js", "/search.js": "search.js", "/notifications.js": "notifications.js", "/messages.js": "messages.js", "/dashboard.js": "dashboard.js",
+STATIC = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/api.js": "api.js", "/ui.js": "ui.js", "/time.js": "time.js", "/charts.js": "charts.js", "/telemetry.js": "telemetry.js", "/evidence.js": "evidence.js", "/tasks.js": "tasks.js", "/profile.js": "profile.js", "/admin.js": "admin.js", "/team.js": "team.js", "/live.js": "live.js", "/minutes.js": "minutes.js", "/shell.js": "shell.js", "/account.js": "account.js", "/search.js": "search.js", "/notifications.js": "notifications.js", "/messages.js": "messages.js", "/dashboard.js": "dashboard.js", "/inter-latin.woff2": "inter-latin.woff2", "/kit.js": "kit.js", "/taskdata.js": "taskdata.js", "/filters.js": "filters.js", "/tasktable.js": "tasktable.js", "/taskforms.js": "taskforms.js", "/dashpage.js": "dashpage.js", "/taskspage.js": "taskspage.js", "/activitypage.js": "activitypage.js",
           "/config.js": "config.js", "/style.css": "style.css"}
-TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8"}
+TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".woff2": "font/woff2"}
 CSP = render.csp("demo", header=True)
 
 def b64u(b): return base64.urlsafe_b64encode(b).rstrip(b"=").decode()

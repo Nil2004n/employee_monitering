@@ -12,7 +12,10 @@ import { notificationsPage } from "./notifications.js";
 import { messagesPage, leaveMessages } from "./messages.js";
 import { accountPage } from "./account.js";
 import { searchPage } from "./search.js";
-import { dashboardPage, tasksOverviewPage, membersOverviewPage, activityOverviewPage } from "./dashboard.js";
+import { membersOverviewPage } from "./dashboard.js";
+import { dashboardPage } from "./dashpage.js";
+import { tasksPage } from "./taskspage.js";
+import { activityPage, memberPage } from "./activitypage.js";
 
 const app = document.getElementById("app");
 const signoutBtn = document.getElementById("signout");
@@ -284,9 +287,9 @@ async function route() {
   if (parts[0] === "messages") { const c = UUID.test(parts[1] || "") ? parts[1] : null; return section("messages", (box) => messagesPage(box, c, refreshUnread), true); }
   if (parts[0] === "notifications") return section("notifications", (box) => notificationsPage(box, refreshUnread), true);
   if (parts[0] === "workspaces") return section("workspaces", landing);
-  if (parts[0] === "tasks") return section("tasks", tasksOverviewPage, true);
+  if (parts[0] === "tasks") return section("tasks", tasksPage, true);
   if (parts[0] === "members") return section("members", membersOverviewPage, true);
-  if (parts[0] === "activity") return section("activity", activityOverviewPage, true);
+  if (parts[0] === "activity") { if (parts[1] === "m" && parts[2]) { let em = ""; try { em = decodeURIComponent(parts[2]); } catch { /* a broken escape is treated as no one */ } return section("activity", (box) => memberPage(box, em), true); } return section("activity", activityPage, true); }
   if (["invitations", "download", "help"].includes(parts[0])) { sidebar(NAV_FOR[parts[0]] || null); return show(comingSoon(parts[0])); }
   sidebar("dashboard");
   return home();
