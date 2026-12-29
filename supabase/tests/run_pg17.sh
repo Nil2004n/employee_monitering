@@ -11,6 +11,8 @@ docker rm -f $NAME >/dev/null 2>&1 || true
 trap 'docker rm -f $NAME >/dev/null 2>&1' EXIT
 docker run -d --rm --name $NAME -e POSTGRES_PASSWORD=$PGPASSWORD -p 127.0.0.1:$PORT:5432 "$IMAGE" >/dev/null
 q() { psql -X -q -h 127.0.0.1 -p $PORT -U postgres "$@"; }
+# Every test runs in its own clone of the migrated database: tests never see each other's rows (fixtures may reuse ids and codes).
+qt() { c="c_$(date +%s%N)"; q -d postgres -c "create database $c template $db" >/dev/null && { q -d $c "$@"; rc=$?; }; q -d postgres -c "drop database if exists $c" >/dev/null; return ${rc:-1}; }
 for i in $(seq 1 60); do q -d postgres -Atc "select 1" >/dev/null 2>&1 && break; sleep 1; done
 echo "server: $(q -d postgres -Atc "select current_setting('server_version')") (container, 127.0.0.1:$PORT)"
 for db in current latest; do
@@ -29,25 +31,26 @@ BASE_W="$(cat $BASE/activity_windows.json)"; BASE_R="$(cat $BASE/activity_rating
 for db in current latest; do
   OUT="$(mktemp)"
   for t in same_workspace_isolation analysis_isolation; do q -d $db -f tests/$t.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }; done
-  q -d $db -v baseline_windows="$BASE_W" -v baseline_ratings="$BASE_R" -f tests/activity_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
-  q -d $db -f tests/hub_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
-  q -d $db -f tests/monitoring_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
-  q -d $db -f tests/monitoring_telemetry_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
-  q -d $db -f tests/monitoring_evidence_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
-  q -d $db -f tests/tasks_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
-  q -d $db -f tests/task_time_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
-  q -d $db -f tests/task_fields_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
-  q -d $db -f tests/task_board_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
-  q -d $db -f tests/portfolio_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
-  q -d $db -f tests/classroom_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
-  q -d $db -f tests/workspace_admin_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
-  q -d $db -f tests/live_board_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
-  q -d $db -f tests/live_evidence_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
-  q -d $db -f tests/profile_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
-  q -d $db -f tests/search_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
-  q -d $db -f tests/notifications_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
-  q -d $db -f tests/messages_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
-  q -d $db -f tests/dashboard_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
+  qt -v baseline_windows="$BASE_W" -v baseline_ratings="$BASE_R" -f tests/activity_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
+  qt -f tests/hub_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
+  qt -f tests/monitoring_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
+  qt -f tests/monitoring_telemetry_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
+  qt -f tests/monitoring_evidence_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
+  qt -f tests/tasks_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
+  qt -f tests/task_time_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
+  qt -f tests/task_fields_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
+  qt -f tests/task_board_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
+  qt -f tests/portfolio_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
+  qt -f tests/classroom_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
+  qt -f tests/workspace_admin_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
+  qt -f tests/live_board_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
+  qt -f tests/live_evidence_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
+  qt -f tests/profile_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
+  qt -f tests/search_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
+  qt -f tests/notifications_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
+  qt -f tests/messages_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
+  qt -f tests/dashboard_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
+  qt -f tests/task_management_isolation.sql -o /dev/null >>"$OUT" 2>&1 || { cat "$OUT"; exit 1; }
   echo "$db: $(grep -c 'NOTICE:  PASS' "$OUT") PASS, $(grep -c 'NOTICE:  EDIT' "$OUT") EDIT, $(grep -c 'NOTICE:  LIMIT' "$OUT") LIMIT  (hub checks: $(grep -c 'hub_isolation.sql.*PASS' "$OUT"); monitoring checks: $(grep -c 'monitoring_isolation.sql.*PASS' "$OUT"))"
   rm -f "$OUT"
 done

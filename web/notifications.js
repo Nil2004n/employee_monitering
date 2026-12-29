@@ -13,6 +13,8 @@ export function describe(n) {
     case "task_assigned": return { text: `You were assigned the task ${title} in ${n.workspace_name}.`, href: n.task_id ? `#/w/${ws}/t/${n.task_id}` : `#/w/${ws}/tasks` };
     case "task_status": return { text: `The task ${title} in ${n.workspace_name} moved from ${status(p.from)} to ${status(p.to)}.`, href: n.task_id ? `#/w/${ws}/t/${n.task_id}` : `#/w/${ws}/tasks` };
     case "task_reviewed": return { text: p.decision === "accepted" ? `Your work on ${title} in ${n.workspace_name} was accepted.` : `Changes were requested on ${title} in ${n.workspace_name}.`, href: n.task_id ? `#/w/${ws}/t/${n.task_id}` : `#/w/${ws}/tasks` };
+    case "task_updated": return { text: `The task ${title} in ${n.workspace_name} was updated (${(Array.isArray(p.fields) ? p.fields : []).map((f) => String(f).replace("_", " ")).join(", ") || "details"}).`, href: n.task_id ? `#/w/${ws}/t/${n.task_id}` : `#/w/${ws}/tasks` };
+    case "task_commented": return { text: `New comment on the task ${title} in ${n.workspace_name}.`, href: n.task_id ? `#/w/${ws}/t/${n.task_id}` : `#/w/${ws}/tasks` };
     case "invitation": return { text: `You were invited to join "${p.workspace || n.workspace_name}" as ${roleLabel(p.role)}. Use the link in your invitation email to accept.`, href: null };
     case "announcement": return { text: `New announcement in ${n.workspace_name}: "${p.title || ""}".`, href: `#/w/${ws}` };
     default: return { text: `Something happened in ${n.workspace_name}.`, href: `#/w/${ws}` };

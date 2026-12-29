@@ -21,6 +21,7 @@ Start with `docs/api/api_doc.md` (every function), then the contract of the area
 | `docs/supabase/contracts/RATING_CONTRACT.md` | activity-based rating (policy driven) |
 | `docs/supabase/contracts/ANALYSIS_CONTRACT.md` | on-device log analysis: result schema, rules, limits (what the logs do **not** establish) |
 | `docs/supabase/contracts/LIVE_EVIDENCE_CONTRACT.md` | one-minute evidence batches during a running session, receipt times |
+| `docs/supabase/contracts/TASK_MANAGEMENT_CONTRACT.md` | task edit and delete, per-workspace numbers, comments, drafts, assignees add/remove, creator, job title |
 | `docs/supabase/contracts/TASKS_CONTRACT.md` | tasks, submissions, private reviews, task time, priority/estimate, statuses/board, assignees, history, workspace archive/delete |
 | `docs/supabase/contracts/PORTFOLIO_CONTRACT.md` | private profile and opt-in public portfolio |
 | `docs/supabase/contracts/NOTIFICATIONS_CONTRACT.md`, `docs/supabase/contracts/MESSAGES_CONTRACT.md`, `docs/supabase/contracts/ACCOUNT_SEARCH_CONTRACT.md`, `docs/supabase/contracts/DASHBOARD_CONTRACT.md` | the Dec 2026 features: notifications, direct messages, display name + global search, dashboard summary + cross-workspace lists |

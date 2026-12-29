@@ -140,6 +140,7 @@ export const search = {
 
 export const account = {
   get: () => rpc("profile_get"),
+  setJobTitle: (jobTitle) => rpc("profile_set_job_title", { p_job_title: jobTitle }),
   update: (displayName) => rpc("profile_update", { p_display_name: displayName }),
 };
 
@@ -203,6 +204,22 @@ export const tasks = {
   detail: (taskId) => rpc("task_detail", { p_task: taskId }),
   create: (workspaceId, assigneeId, title, instructions, deadlineIso, priority, estimatedHours, moreAssignees) => rpc("task_create", { p_workspace: workspaceId, p_assignee: assigneeId, p_title: title, p_instructions: instructions, p_deadline: deadlineIso || null,
     p_priority: priority || "medium", p_estimated_hours: estimatedHours === "" || estimatedHours == null ? null : Number(estimatedHours), p_more_assignees: moreAssignees || [] }),
+  /** Edit (Owner/Admin). Every field is optional: leave it out to keep it. Returns {changed: [field names]}. Title and instructions are fixed once work has been handed in; an accepted task is final. */
+  update: (taskId, f = {}) => rpc("task_update", { p_task: taskId, p_title: f.title ?? null, p_instructions: f.instructions ?? null, p_deadline: f.deadline ?? null, p_due_date: f.dueDate ?? null,
+    p_clear_deadline: !!f.clearDeadline, p_priority: f.priority ?? null, p_estimated_hours: f.estimatedHours ?? null, p_clear_estimate: !!f.clearEstimate }),
+  /** Delete a task nobody has worked on (no submission, no tracked time). */
+  remove: (taskId) => rpc("task_delete", { p_task: taskId }),
+  addAssignee: (taskId, employeeId) => rpc("task_assignee_add", { p_task: taskId, p_employee: employeeId }),
+  removeAssignee: (taskId, employeeId) => rpc("task_assignee_remove", { p_task: taskId, p_employee: employeeId }),
+  /** Comments: visible to everyone who can see the task. Newest first; page backwards with beforeSeq. */
+  comments: (taskId, limit = 50, beforeSeq = null) => rpc("task_comment_list", { p_task: taskId, p_limit: limit, p_before_seq: beforeSeq }),
+  comment: (taskId, body) => rpc("task_comment_add", { p_task: taskId, p_body: body }),
+  /** Drafts belong to the Owner/Admin who saved them; they are not tasks (no number, no notification, in no count). */
+  draftSave: (workspaceId, d = {}) => rpc("task_draft_save", { p_workspace: workspaceId, p_id: d.id || null, p_title: d.title || "", p_instructions: d.instructions || "", p_deadline: d.deadline || null,
+    p_priority: d.priority || "medium", p_estimated_hours: d.estimatedHours === "" || d.estimatedHours == null ? null : Number(d.estimatedHours), p_status: d.status || "todo", p_assignees: d.assignees || [] }),
+  drafts: (workspaceId = null) => rpc("task_draft_list", { p_workspace: workspaceId }),
+  draftDelete: (draftId) => rpc("task_draft_delete", { p_id: draftId }),
+  draftPublish: (draftId) => rpc("task_draft_publish", { p_id: draftId }),
   /** Owners and Admins move a task between the board's columns (status: todo | in_progress | in_review | on_hold | completed). */
   setStatus: (taskId, status, noteText) => rpc("task_set_status", { p_task: taskId, p_status: status, p_note: noteText || null }),
   /** The task's history, newest first (assignees and the workspace's Owner and Admins). */

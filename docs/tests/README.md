@@ -28,7 +28,7 @@ Output is `PASS name` / `FAIL name <- detail` plus a total; the exit code is non
 
 ## 2. Database tests (`supabase/tests/`)
 
-`run_local.sh` builds two throwaway databases (`current` = migrations without the TRUNCATE revoke, `latest` = all), loads `local_stub.sql` (stand-ins for Supabase roles, `auth` and `storage`), applies every migration, then runs the isolation files. `run_pg17.sh` does the same on PostgreSQL 17. Each `*_isolation.sql` uses ordinary roles (`authenticated`, `anon`) with a JWT subject for every checked statement and **aborts on any mismatch**. Cases always include: the right person, a same-workspace peer, another workspace's manager, another tenant, a signed-in account with no employee record, and anonymous.
+`run_local.sh` builds two throwaway databases (`current` = migrations without the TRUNCATE revoke, `latest` = all), loads `local_stub.sql` (stand-ins for Supabase roles, `auth` and `storage`), applies every migration, then runs the isolation files. `run_pg17.sh` does the same on PostgreSQL 17. **Every test runs in its own clone of the migrated database** (`qt` in the scripts), so fixtures may reuse ids and codes without colliding. Each `*_isolation.sql` uses ordinary roles (`authenticated`, `anon`) with a JWT subject for every checked statement and **aborts on any mismatch**. Cases always include: the right person, a same-workspace peer, another workspace's manager, another tenant, a signed-in account with no employee record, and anonymous.
 
 | File | Area |
 |---|---|
@@ -39,6 +39,7 @@ Output is `PASS name` / `FAIL name <- detail` plus a total; the exit code is non
 | `analysis_isolation.sql`, `activity_isolation.sql` | log-analysis and activity tables |
 | `tasks_isolation.sql`, `task_time_isolation.sql`, `task_fields_isolation.sql`, `task_board_isolation.sql` | tasks, reviews, time, priority/search, statuses/board/assignees/history/archive |
 | `task_board_upgrade.sh` (+ `_seed.sql`, `_check.sql`) | upgrade path: data created before the board migration behaves under the new rules |
+| `task_management_isolation.sql` (193 checks), `task_management_upgrade.sh` | edit, delete, numbers, assignees, comments, drafts, job title; and the upgrade of existing tasks |
 | `portfolio_isolation.sql`, `profile_isolation.sql`, `search_isolation.sql`, `notifications_isolation.sql`, `messages_isolation.sql`, `dashboard_isolation.sql` | the matching features |
 | `truncate_privilege.sql` | TRUNCATE is denied to clients after its revoke migration |
 | `schema_fingerprint.sql` | read-only hashes of the schema, for comparing a local build with the hosted project |

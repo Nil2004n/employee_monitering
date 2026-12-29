@@ -15,10 +15,10 @@ select set_config('test.expect', :'expect', false) \g /dev/null
 do $$
 declare want boolean := current_setting('test.expect') = 'allowed';
 begin
-  -- Tables from the analysis and activity migrations revoke client privileges explicitly: never TRUNCATE.
-  if exists (select 1 from result where role in ('anon','authenticated') and (tbl like 'analysis\_%' or tbl in ('activity_windows', 'activity_ratings', 'evidence_batches', 'announcements', 'workspace_settings', 'tasks', 'task_submissions', 'task_reviews', 'portfolio_entries', 'portfolio_settings', 'workspace_join_codes', 'workspace_invitations')) and can) then
-    raise exception 'FAIL analysis tables grant TRUNCATE to a client'; end if;
-  if exists (select 1 from result where role in ('anon','authenticated') and tbl not like 'analysis\_%' and tbl not in ('activity_windows', 'activity_ratings', 'evidence_batches', 'announcements', 'workspace_settings', 'tasks', 'task_submissions', 'task_reviews', 'portfolio_entries', 'portfolio_settings', 'workspace_join_codes', 'workspace_invitations') and can <> want) then
+  -- Every table added after the first ten (analysis, activity, hub, tasks, notifications, messages, ...) revokes all client privileges itself: never TRUNCATE, with or without the revoke migration.
+  if exists (select 1 from result where role in ('anon','authenticated') and tbl not in ('employees','tenants','devices','work_sessions','session_events','telemetry_samples','screenshots','workspace_members','observations','workspaces','zz_future') and can) then
+    raise exception 'FAIL a newer table grants TRUNCATE to a client'; end if;
+  if exists (select 1 from result where role in ('anon','authenticated') and tbl in ('employees','tenants','devices','work_sessions','session_events','telemetry_samples','screenshots','workspace_members','observations','workspaces','zz_future') and can <> want) then
     raise exception 'FAIL client TRUNCATE not as expected (%)', current_setting('test.expect'); end if;
   if exists (select 1 from result where role='service_role' and not can) then
     raise exception 'FAIL service_role was changed'; end if;

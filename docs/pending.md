@@ -15,10 +15,10 @@ Convention: each item says what is missing in the database (**DB**) and in the p
 
 | On screen | Why it is inert | Section |
 |---|---|---|
-| "Created by" column (shows "—"), the "Created by" filter | the task creator is not returned by `task_list_all` or recorded in the list | A |
-| Priority dropdown, due date and title edits, "Edit task" fields other than status, "Remove" assignee, "Delete task" | no `task_update` / `task_delete` / assignee-removal RPC | A |
-| Draft tab and "Save as draft" | no draft state | A |
-| Task number (a short `TSK-xxxx` reference taken from the task id is shown instead) | no per-workspace task numbers | A |
+| "Created by" column (shows "—"), the "Created by" filter | the database now returns the creator (`created_by_*`); the column and filter are not wired yet | A |
+| Priority dropdown, due date and title edits, "Edit task" fields other than status, "Remove" assignee, "Delete task" | the database now has `task_update`, `task_delete`, `task_assignee_add/remove`; the controls are not wired yet | A |
+| Draft tab and "Save as draft" | the database now has drafts (`task_draft_*`); the tab and button are not wired yet | A |
+| Task number (a short `TSK-xxxx` reference taken from the task id is shown instead) | the database now numbers tasks per workspace (`task_number`); the portal still shows the short id | A |
 | Invite from a task: the invitation is created and its one-time link is shown, but the person is not attached to the task | invitations are not linked to tasks | B |
 | Rich-text buttons (bold, italic, link, @mention), attachments, upload image | plain text only; no storage/attachments table | F |
 | Idle, Active and Flagged splits (legend entries are dimmed; "–" in the totals) | not aggregated per day or per task | D, E |
@@ -26,16 +26,12 @@ Convention: each item says what is missing in the database (**DB**) and in the p
 | "Now: N on now" on workspace pulse cards for Collaborators | live board is Owner/Admin only (privacy decision, see E) | E |
 | Facet counts in the filter drawers are computed in the browser over at most 500 tasks | no facet RPC | C |
 
-## A. Tasks: edit, delete, comments, numbers, drafts (build first; everything else in the Task screens depends on it)
-- **DB, edit and delete.** A trigger pins title, instructions, deadline, assignee and creator, and there is no delete. Add `task_update(task, title, description, status, priority, due, ...)` and `task_delete(task)`, Owner/Admin only, written to `task_events`. Decide what editing means once a task has submissions or tracked time (the mockup locks the workspace in that case, not the other fields).
-- **DB, priority change.** Priority is set only at creation today; the dashboard and task tables show an inline priority dropdown.
-- **DB, task number.** `TSK-0024` style, per workspace or global (decide); add a column and a sequence, backfill existing tasks.
-- **DB, drafts.** A `draft` state outside the five statuses (the "Draft 2" tab). Drafts are visible only to their creator, send no notifications and do not count in totals.
-- **DB, comments.** Table `task_comments` (task, author, body, created_at) plus list and post RPCs. The mockup's locked-workspace message ("tracked sessions, screenshots and comments") assumes they exist. Comments should also feed notifications and search.
-- **DB, create with fields.** `task_create` has no status parameter and takes the due date as an instant; the mockup creates with a chosen status and a date.
-- **DB, assignees.** Expose add and remove of one assignee on an existing task (the history already records assignments).
-- **DB, job title** shown under each member ("Product Designer"): add `job_title` to the profile (see F).
-- **UI.** Create-task modal, edit drawer, row menu (View details / Edit / Delete with confirmation), Tasks / Draft tabs, stat cards (Total, In progress with tracked time, Completed %, Overdue), sortable columns, a Tracked column, bulk select, rows-per-page and page numbers.
+## A. Tasks: edit, delete, comments, numbers, drafts (database BUILT 2026-12-29; the portal screens are next)
+**Database: done** in `supabase/migrations/20261229000000_task_management.sql` (contract: `docs/supabase/contracts/TASK_MANAGEMENT_CONTRACT.md`; functions: `docs/api/api_doc.md` section 6). Built: `task_update` (title, instructions, deadline or due date, priority, estimate), `task_delete` (only a task nobody has worked on), per-workspace task numbers (`TSK-0001`), drafts (`task_draft_*`, a separate table), comments (`task_comment_add/list`), `task_assignee_add/remove`, creator and number in `task_list` / `task_list_all` / `task_detail`, `task_create` with a starting status and a due date, job title (`profile_set_job_title`, returned by `profile_get` and `profile_names`).
+Decisions taken: numbers are per workspace; title and instructions are fixed once work has been handed in; delete is refused when there is a submission or tracked time; an accepted task is final; comments are visible to everyone who sees the task.
+Hosted status of this migration: see `docs/supabase/DATABASE.md`.
+- **UI, still to do (wrappers already exist in `web/api.js`: `tasks.update`, `remove`, `addAssignee`, `removeAssignee`, `comments`, `comment`, `draftSave`, `drafts`, `draftDelete`, `draftPublish`, `account.setJobTitle`).** Wire the Edit task drawer (all fields, Remove assignee, Delete with confirmation), the row menu (Edit / Delete), the Tasks / Draft tabs and "Save as draft", the "Created by" column and filter (`created_by_*` is now returned), `TSK-0024` numbers in tables and the drawer, a comments panel on the task page, priority dropdown in tables, job title under each member, and the create-task status and date fields. Then remove the matching rows from the "second pass" table at the top of this file.
+- **Not built (decide first):** editing or deleting a comment, comment search, @mentions (notifications for them), attachments (section F).
 
 ## B. Invitations tied to tasks, and the Invitations page
 - **DB, task-linked invites.** The mockup invites a person from inside a task ("Invite member", workspace locked "from your task") and shows them as a pending assignee until they accept ("Task access will be granted after the invitation is accepted"). Add a `pending_task_assignments` link (invitation, task) that is turned into a real `task_assignees` row when the invitation is accepted, and removed when it is revoked.

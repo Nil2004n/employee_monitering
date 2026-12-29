@@ -1,6 +1,6 @@
 # KeyRing database
 
-PostgreSQL on Supabase. Everything is in `supabase/migrations/` (26 files) and tested in `supabase/tests/`.
+PostgreSQL on Supabase. Everything is in `supabase/migrations/` (27 files) and tested in `supabase/tests/`.
 Function-by-function behaviour is in `docs/api/api_doc.md`; the rules of each feature are in `docs/supabase/contracts/` (index: `docs/supabase/README.md`).
 
 ## 1. How access works (read this before touching a table)
@@ -26,7 +26,11 @@ Function-by-function behaviour is in `docs/api/api_doc.md`; the rules of each fe
 | `workspace_settings` | the workspace time zone (`timezone`, checked against real zones) | unreadable by clients; changed via `ws_settings_update` |
 | `announcements` | workspace posts | the only hub table with client policies |
 | `tasks` | a task | `state` (delivery), `status` (board), `priority`, `estimated_hours`, `completed_at`, deadline |
-| `task_assignees` | up to 10 per task | |
+| `task_assignees` | up to 10 per task | append-only except removal through `task_assignee_remove` |
+| `task_counters` | per-workspace counter behind `tasks.task_number` | row-locked by the insert trigger |
+| `task_comments` | comments on a task | append-only; visible to everyone who sees the task |
+| `task_drafts` | an Owner/Admin's unsent tasks | not tasks: no number, no history, no notifications, in no count |
+| `task_deletions` | who deleted which task (number, title) and when | append-only |
 | `task_submissions`, `task_reviews` | revisions and decisions | append-only; one review per submission |
 | `task_events` | history (assigned, status, submit, review) | feeds `task_activity` and notifications |
 | `notifications` | per-login inbox | written by triggers only; 90-day prune, 500 cap |
@@ -68,6 +72,7 @@ Files are applied in name order. **Never edit a migration that has been applied;
 | `20261220000000_notifications` | notifications + triggers | applied 2026-12-23 |
 | `20261221000000_messages` | direct messages | applied 2026-12-23 |
 | `20261222000000_dashboard_overview` | `dash_overview`, `task_list_all`, `people_all`, `completed_at` | applied 2026-12-27 |
+| `20261229000000_task_management` | task numbers, `task_update`, `task_delete`, assignee add/remove, comments, drafts, creator in lists, status and due date on create, job title | see below |
 
 **Verified 2026-12-29 (read-only `list_migrations` on the hosted project): all 26 repository migrations are applied; nothing is pending.** Hosted version stamps by repository file:
 
