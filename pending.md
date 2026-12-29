@@ -1,4 +1,6 @@
-# Pending backend work
+# Pending work
+
+This is the to-do list for the next developer. Before starting an item read `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md` (section 5, the feature checklist) and `api_doc.md` (what already exists); when an item is done, delete it here and document it in `api_doc.md` and the matching `supabase/*_CONTRACT.md`.
 
 **Update 2026-12-28: gap analysis against the new mockups in `ui/`** (12 images: Dashboard, Task Management, Create Task x5, Edit Task, and `Time track.png`, an overview board of the Owner/Admin flows).
 Sections A to F below are the current to-do list, in suggested build order. The older numbered sections 1 to 9 further down are kept for history; their status is in the update notes just under this block.

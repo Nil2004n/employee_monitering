@@ -1,4 +1,66 @@
-# KeyRing employee agent — Phase 2
+# KeyRing
+
+KeyRing is an employee work-monitoring and task-management system for teams:
+
+- a **desktop agent** (Java; command line `keyring` and a small window) that records work sessions and, only with the person's consent, evidence such as CPU/RAM, screenshots, app and site usage, idle time and system-log findings, and uploads it;
+- a **web portal** (`web/`, static files, no build step) for workspaces, people, tasks with private reviews, a dashboard, activity monitoring, notifications, messages and an opt-in portfolio;
+- a **Supabase backend** (`supabase/`): PostgreSQL with row-level security and about 115 SQL functions. There is no server of our own: the browser and the agent talk directly to Supabase, and **every access rule lives in the database**.
+
+Linux/X11 is the supported agent platform; Windows is experimental; macOS is unrun. The portal is not deployed yet; the hosted Supabase project (`peicgddznzeumuftieok`) holds the migrations through `20261222`.
+
+## Where to start (documentation map)
+
+| You want to... | Read |
+|---|---|
+| understand the whole system in 15 minutes | `docs/ARCHITECTURE.md` |
+| set up, run, test, add a feature, release | `docs/DEVELOPMENT.md` |
+| call or change the backend | `api_doc.md` (every function, parameter, rule and error) |
+| know the tables, access rules, migrations and their hosted status | `docs/DATABASE.md`, then `supabase/README.md` (index of the per-feature contracts) |
+| work on the portal | `web/README.md` (files, click-throughs, CSP, hosted-mode harness) |
+| use or install the agent | the rest of this file (sections 1 to 9), `installation.md` |
+| work on the browser extension | `extension/chromium/README.md` |
+| Windows and macOS status | `installation.md` section 7, `cross_platform_implementation_status.md`, `windows_port_plan.md`, `cross_platform_agent_plan.md` |
+| see what is left to build | `pending.md` (sections A to G, in build order) |
+| see history, evidence and open blockers | `handover.md` (blockers, approvals), `status.md` (dated verification log), `plan.md` (phases), `report.md` (CI history) |
+
+Documentation rule for this repository: **when you change behaviour, update `api_doc.md` and the matching contract in the same commit**, and move finished items out of `pending.md`.
+
+## Repository map
+
+```
+src/main/java/com/keyring/   desktop agent (packages explained in docs/ARCHITECTURE.md section 5)
+src/test/java/               agent tests (JUnit); testkit/ holds fakes
+web/                         portal (index.html, app.js, api.js, pages *.js, style.css), dev/ (servers, renderers, demo), test/ (e2e + HTTP + CSP tests)
+supabase/migrations/         the schema, append-only
+supabase/tests/              SQL isolation tests (throwaway local PostgreSQL)
+supabase/*.md                feature contracts and verification records
+extension/                   browser extension for domain reporting (Chromium MV3, Firefox) and its tests
+installer/                   Go source of the unsigned Windows setup.exe; scripts/ and mk/ and Makefile: build, package, platform tasks
+config/                      keyring.sample.properties (agent settings template; never commit real secrets)
+ui/, ui.jpg                  design mockups the portal screens were built from
+docs/                        ARCHITECTURE.md, DEVELOPMENT.md, DATABASE.md
+api_doc.md                   API reference
+pending.md                   to-do list for the next developer
+```
+
+## Quick start
+
+```sh
+# portal against synthetic local data (no hosted contact); needs PostgreSQL tools, Node 22+, python3 psycopg, chromium for tests
+npm ci && web/dev/up.sh 8795        # http://127.0.0.1:8795/ ; passwords in /tmp/hub-demo/passwords.json ; web/dev/down.sh to stop
+# all portal checks
+web/dev/run_checks.sh
+# SQL tests
+sh supabase/tests/run_local.sh
+# agent
+make setup && make start && make login EMAIL=you@example.com
+mvn test
+```
+Details and troubleshooting: `docs/DEVELOPMENT.md`.
+
+---
+
+# Part 1: the desktop agent (user guide and behaviour)
 
 A Java employee application: a background agent that records work sessions and
 evidence inside the employee's own desktop session, with a CLI and a JavaFX
@@ -219,7 +281,7 @@ resumes an unacknowledged session.
 
 ## 7. Supabase setup
 
-State on 2026-12-02: all six migrations **applied** (the sixth, `20261202145926`, adds the log-analysis tables); private `evidence` bucket;
+State: every migration through `20261222` is **applied** to the hosted project (list and dates: `docs/DATABASE.md`); private `evidence` bucket;
 synthetic test data kept (`supabase/FIXTURES.md`). Sign-in is **email and
 password only**; there is no browser or OAuth sign-in. Do not run
 `supabase db push`: repository filenames do not yet match the recorded
@@ -230,9 +292,8 @@ migration versions (`status.md`).
    an email and a password and tick **Auto Confirm User**.
 2. Authentication → Sign In / Providers: switch off every provider except
    Email (GitHub in particular; also delete the GitHub OAuth app and clear its
-   secret in Supabase). **Sign-up is deliberately left as it is**: registering
-   employees is the job of the employee web page planned for the next phase.
-   This tool only signs in and clocks in; it has no registration. Until that
+   secret in Supabase). **Sign-up is deliberately left as it is**: people register in the
+   web portal (`#/signup`). This tool only signs in and clocks in; it has no registration. Until that
    page exists, an account someone self-registers has no workspace and so sees
    no data, but it is clutter; turn "Allow new users to sign up" off if you do
    not want any, and create employees in the dashboard (step 1).
@@ -338,20 +399,13 @@ CSP: the HTML `<meta>` and the HTTP header carry the same policy; `connect-src` 
 
 ## 9. Not included
 
-Sign-up and account management (the employee web page, next phase): this tool
-only signs in (`keyring login`) and clocks in and out.
-
-Hosted deployment of the web portal, workspace administration, Git/project
-integrations, analytics, billing, signing, notarization, installers and
-auto-update (later phases). Before production: Windows Authenticode signing,
-Apple Developer ID signing and notarization (also needed for stable macOS
-privacy permissions), and Linux package signing.
+- **Agent:** sign-up and account management live in the web portal (`#/signup`); the agent only signs in (`keyring login`) and clocks in/out. No signed installer, MSI, notarised macOS build or auto-update. Before production: Windows Authenticode signing, Apple Developer ID signing and notarization (also needed for stable macOS privacy permissions), Linux package signing.
+- **Portal:** not deployed (hosting target is an owner decision); no Git/project integrations, analytics, organisations/seats/billing (planned only, `pending.md` section G), attachments, comments, task editing/deletion (`pending.md` section A).
+- **Policy:** data retention, disclosure and consent text are undecided; they block real-employee rollout (`handover.md`).
 
 ## Roadmap
 
-See `plan.md`: Phase 2B (remaining endpoint features, list pending owner input), then Phase 3 (work-management
-portal), implemented locally and awaiting hosted verification; see `plan.md` and `status.md`.
-
+`pending.md` is the current to-do list in build order. `plan.md` is the original phase plan (Phases 1, 2, 2B and 3 are implemented locally and, for the database, applied to the hosted project); `status.md` is the dated verification log.
 
 ## Times
 Every time in the web portal is shown in **IST (Asia/Kolkata, UTC+05:30)** and labelled; stored and API times are UTC. The workspace timezone only decides which day or week a timesheet total belongs to (both zones are named on the page when they differ).

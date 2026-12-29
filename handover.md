@@ -1,5 +1,7 @@
 # handover.md — Phase 2 closeout → Phase 2B / Phase 3
 
+> **Orientation (2026-12-29):** this file is a dated hand-over from the end of Phase 2 and is kept for its **blockers and approval gates**. Its test counts and some state lines are older than the code. For the current picture start at `README.md` (documentation map), `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md` and `api_doc.md`; the to-do list is `pending.md`.
+
 State: IMPLEMENTATION COMPLETE; LINUX AND LIVE UPLOAD PATH VERIFIED; REAL-ACCOUNT
 SIGN-IN, WINDOWS/macOS AND THE LISTED LIVE GAPS PENDING. The **log-monitoring and
 on-device analysis milestone is closed** (2026-12-02): Linux local/mock tests and

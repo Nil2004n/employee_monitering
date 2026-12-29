@@ -1,5 +1,7 @@
 # plan.md — eight-phase plan and checklists
 
+> **Orientation (2026-12-29):** this is the original phase plan and checklists; most of it is built. The live to-do list is `pending.md`. Current architecture: `docs/ARCHITECTURE.md`.
+
 > Phase 1 text below is historical; its live checks were largely completed in
 > Phase 2 (see status.md).
 >

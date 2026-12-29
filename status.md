@@ -1,5 +1,7 @@
 # status.md — Phase 2 closed out 2026-11-30
 
+> **Orientation (2026-12-29):** `status.md` is an append-style **verification log** (newest first, with historical sections kept as written; later sections supersede earlier ones where they conflict). It is evidence, not a how-to. Start at `README.md` (documentation map), `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md`, `docs/DATABASE.md` (current migration and hosted status) and `api_doc.md`.
+
 **PHASE 2: IMPLEMENTATION COMPLETE; LINUX AND LIVE UPLOAD PATH VERIFIED;
 REAL-ACCOUNT SIGN-IN, SAME-WORKSPACE LIVE ISOLATION AND WINDOWS/macOS PENDING.**
 

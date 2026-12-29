@@ -1,7 +1,9 @@
-# KeyRing web portal (Phase 3, local)
+# KeyRing web portal
+
+> Orientation first: `../docs/ARCHITECTURE.md` (section 4 is the file map and routes), `../docs/DEVELOPMENT.md` (run, test, add a feature), `../api_doc.md` (every call this portal makes). This file holds the details and click-throughs.
 
 A static web app: **sign in, workspace landing page, People, announcements, sessions and timesheets, charts and probes, screenshots, findings, activity and ratings, tasks with private reviews, a private profile and an opt-in portfolio**, with workspace-scoped roles.
-Plain ES modules, no build step, no dependencies. **Nothing here is deployed.** The local demo uses synthetic data only; the hosted dev server (`npm run dev`) talks to the real project, so use real accounts deliberately. The agent (`src/`) is untouched.
+Plain ES modules, no build step, no dependencies. **Nothing here is deployed.** The local demo uses synthetic data only; the hosted dev server (`npm run dev`) talks to the real project, so use real accounts deliberately. Besides the pages listed here the portal has the Dashboard, Tasks, Activity Monitoring, Notifications, Messages, Search and Account screens (sections below).
 
 ## Run it from this folder (hosted frontend)
 This folder is self-contained for running the portal: nothing the commands below use reads a file outside `web/`, so it can be moved to its own repository. Needs Node 22+ and nothing else (no `npm install`, no dependencies).
@@ -30,8 +32,7 @@ npm run test:unit             # the checks that need nothing outside this folder
 ## The application frame and the dashboard (`shell.js`, `dashboard.js`)
 
 Signed-in pages sit in one frame that follows the dashboard mockup (`ui.jpg` in the repository root): a sidebar (account menu, search, navigation, the person's workspaces with a menu each, "Create workspace") and the content area.
-- `#/` Dashboard: stat cards, Total Hours & Tasks chart, Tracked Time, My Workspaces, My Tasks. Every figure is the signed-in person's own, computed in the browser from `hub_my_workspaces`, `task_list` and `mon_timesheet` (see `pending.md` section 7 for the limits).
-- `#/tasks`, `#/members`, `#/activity`: the same data across all workspaces. `#/workspaces`: the earlier landing page (cards, class code, deleted workspaces).
+- `#/` Dashboard (`dashpage.js`): six figures, Working hours, Tasks, Workspace pulse; see "Mockup screens" below for the calls. `#/tasks` (`taskspage.js`), `#/activity` (`activitypage.js`), `#/members` (`dashboard.js`): the same data across all workspaces, from `dash_overview`, `task_list_all`, `people_all` and the `mon_*` functions. `#/workspaces`: the earlier landing page (cards, class code, deleted workspaces).
 - `#/invitations`, `#/download`, `#/help`: "Coming soon" pages. The database has nothing behind them yet; nothing is faked. `pending.md` lists the backend work for each.
 - `#/notifications` (list, mark read, unread badge on the sidebar item, refreshed on every page change and every minute), `#/messages` and `#/messages/<id>` (two-person conversations inside one workspace; polled every 10 s while open), `#/search/<text>` (the sidebar box), `#/account` (the display name). Contracts: `supabase/NOTIFICATIONS_CONTRACT.md`, `MESSAGES_CONTRACT.md`, `ACCOUNT_SEARCH_CONTRACT.md`. Browser checks: `e2e_notifications.mjs`, `e2e_messages.mjs`, `e2e_search.mjs`, `e2e_account.mjs`. The migrations behind them are applied to the hosted project (2026-12-23); a signed-in check against hosted data has not been made yet.
 - A Collaborator sees task statuses as badges; only an Owner or Admin gets the status dropdown (the database enforces it). No inline styles are used anywhere (the CSP forbids them).
