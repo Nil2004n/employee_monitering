@@ -69,7 +69,23 @@ Files are applied in name order. **Never edit a migration that has been applied;
 | `20261221000000_messages` | direct messages | applied 2026-12-23 |
 | `20261222000000_dashboard_overview` | `dash_overview`, `task_list_all`, `people_all`, `completed_at` | applied 2026-12-27 |
 
-"Applied" is taken from `docs/history/status.md`, `docs/history/handover.md` and the commit history (last check 2026-12-29). **Re-verify before relying on it** (Supabase dashboard -> Database -> Migrations, or `supabase migration list`).
+**Verified 2026-12-29 (read-only `list_migrations` on the hosted project): all 26 repository migrations are applied; nothing is pending.** Hosted version stamps by repository file:
+
+| Repository file | Hosted version |
+|---|---|
+| `0001`..`0004` | `20261130115433`, `...115448`, `...115503`, `...115516` |
+| `20261130121006_revoke_client_truncate` | `20261130121006` |
+| `20261202145926_analysis_windows_findings` | `20261202145926` |
+| `20261203105755_activity_windows` | `20261203105755` |
+| `20261204`..`20261210` (hub, monitoring x3, tasks_reviews, portfolio, classroom_roles) | `20261205050613`, `050657`, `050726`, `050810`, `051028`, `051052`, `051116` |
+| `20261211000000_workspace_admin` | `20261205055212` |
+| `20261212000000_join_by_code` | `20261205065829` |
+| `20261213000000_live_board`, `20261214000000_live_evidence` | `20261205104711`, `20261205104612` |
+| `20261215000000_task_time` | `20261219105348` |
+| `20261216`..`20261221` | `20261223192702`, `192851`, `192910`, `192912`, `192941`, `193004` |
+| `20261222000000_dashboard_overview` | `20261227060545` |
+
+Re-check with the Supabase dashboard (Database -> Migrations) or `supabase migration list` before relying on this after later changes.
 
 **Known inconsistency - do not run `supabase db push`.** Repository files `0001`-`0004` have versions `0001`-`0004`, but the hosted project recorded them as timestamps (`20261130115433`, `...115448`, `...115503`, `...115516`). A rename was proposed in `docs/history/status.md` ("Migration history") and is awaiting approval. Hosted versions of later migrations are the *application time*, not the file prefix (e.g. `20261222...` is `20261227060545_dashboard_overview` there).
 
