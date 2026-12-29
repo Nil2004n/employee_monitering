@@ -28,7 +28,7 @@ Output is `PASS name` / `FAIL name <- detail` plus a total; the exit code is non
 
 ## 2. Database tests (`supabase/tests/`)
 
-`run_local.sh` builds two throwaway databases (`current` = migrations without the TRUNCATE revoke, `latest` = all), loads `local_stub.sql` (stand-ins for Supabase roles, `auth` and `storage`), applies every migration, then runs the isolation files. `run_pg17.sh` does the same on PostgreSQL 17. **Every test runs in its own clone of the migrated database** (`qt` in the scripts), so fixtures may reuse ids and codes without colliding. Each `*_isolation.sql` uses ordinary roles (`authenticated`, `anon`) with a JWT subject for every checked statement and **aborts on any mismatch**. Cases always include: the right person, a same-workspace peer, another workspace's manager, another tenant, a signed-in account with no employee record, and anonymous.
+`run_local.sh` builds two throwaway databases (`current` = migrations without the TRUNCATE revoke, `latest` = all), loads `local_stub.sql` (stand-ins for Supabase roles, `auth` and `storage`), applies every migration, then runs the isolation files. `run_pg17.sh` does the same on PostgreSQL 17. A full run is about 1,670 PASS lines per database build (`current` and `latest`) plus the upgrade test. **Every test runs in its own clone of the migrated database** (`qt` in the scripts), so fixtures may reuse ids and codes without colliding. Each `*_isolation.sql` uses ordinary roles (`authenticated`, `anon`) with a JWT subject for every checked statement and **aborts on any mismatch**. Cases always include: the right person, a same-workspace peer, another workspace's manager, another tenant, a signed-in account with no employee record, and anonymous.
 
 | File | Area |
 |---|---|

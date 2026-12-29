@@ -12,7 +12,7 @@ An employee work-monitoring and task-management product with three parts that sh
 | **Desktop agent** | `src/` (Java 21, Maven) | A background process plus a CLI (`keyring`) and a small JavaFX window (`keyring-ui`). Records work sessions (clock in / break / clock out), optional evidence (CPU/RAM, screenshots, app and site usage, idle time, system-log findings) and uploads it. Shows the person's assigned tasks and times them | Employees |
 | **Browser extension** | `extension/` (Chromium + Firefox) | Reports the *registrable domain* of the active tab to the agent through native messaging. Optional, off by default | Employees |
 | **Web portal** | `web/` (static ES modules, no build step) | Sign-up, workspaces, people, tasks and reviews, dashboard, activity monitoring, notifications, messages, portfolio | Everyone; Owners and Admins see the monitoring views |
-| **Backend** | `supabase/` (PostgreSQL migrations and SQL tests) | Tables, row-level security (RLS) and ~115 SQL functions. **This is the only place access rules live** | - |
+| **Backend** | `supabase/` (PostgreSQL migrations and SQL tests) | Tables, row-level security (RLS) and ~130 SQL functions. **This is the only place access rules live** | - |
 
 There is **no application server of our own.** The browser and the agent talk straight to Supabase (Auth, PostgREST, Storage). That is a deliberate design: the rules cannot be bypassed by a buggy or modified client, because the client has no privileges beyond what the database grants.
 
@@ -41,6 +41,8 @@ There is **no application server of our own.** The browser and the agent talk st
 | **Session** (`work_sessions`) | One clock-in to clock-out period on one device |
 | **Evidence** | Everything attached to a session: telemetry, screenshots, observations, analysis windows/findings, activity windows, ratings, one-minute batches |
 | **Class code** vs **clock-in code** | Class code joins a workspace (`hub_join`). Clock-in code (`workspaces.code`) tells the agent which workspace to record in; it grants nothing |
+| **Task number** | `TSK-0024`: the per-workspace number of a task (integer in `tasks.task_number`, never reused) |
+| **Draft** | an Owner/Admin's unsent task, in its own table (`task_drafts`): not a task, so it has no number and sends nothing |
 | **Contract** | A `supabase/*_CONTRACT.md` file: the rules of one feature and how they are tested |
 | **Hosted project** | The real Supabase project. Applying a migration there needs the owner's explicit approval |
 | **Demo / local gateway** | A throwaway local PostgreSQL + a Python gateway (`web/dev/`) that imitates the parts of Supabase the portal uses, with synthetic data |
@@ -74,7 +76,7 @@ Static files, hash routed, no framework, no build step, no dependencies in the b
 | `shell.js` | signed-in frame: sidebar, icons, nav, "Coming soon" pages |
 | `kit.js` | shared widgets: avatars, tooltips, drawers, modals, menus, date-range pill, pager, toggle, select/date fields, toast |
 | `dashpage.js`, `taskspage.js`, `activitypage.js` | the three mockup screens (Dashboard, Tasks, Activity Monitoring team page + member page) |
-| `taskdata.js`, `filters.js`, `tasktable.js`, `taskforms.js` | cross-workspace task loading and filter model, the Filter drawer, the task table, Create task / Edit task / Create workspace / Invite dialogs |
+| `taskdata.js`, `filters.js`, `tasktable.js`, `taskforms.js` | cross-workspace task loading and filter model (incl. task numbers and Created by), the Filter drawer, the task table (inline status and priority, row menu), Create task (starting status, due date, drafts) / Edit task (fields, assignees, comments, delete) / Create workspace / Invite dialogs, the delete confirmation and the shared `commentsPanel` |
 | `dashboard.js` | the Members page (`#/members`) |
 | `admin.js` | sign-up, confirmation, create workspace, invitations, Settings |
 | `team.js`, `live.js`, `time.js`, `tasks.js`, `telemetry.js`, `evidence.js`, `minutes.js`, `charts.js`, `profile.js` | per-workspace pages: team overview, live board, sessions and timesheets, tasks (list + board + detail + review), charts and probes, screenshots/findings/activity/rating, one-minute batches, SVG chart, work profile + portfolio |

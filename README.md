@@ -4,9 +4,9 @@ KeyRing is an employee work-monitoring and task-management system for teams:
 
 - a **desktop agent** (Java; command line `keyring` and a small window) that records work sessions and, only with the person's consent, evidence such as CPU/RAM, screenshots, app and site usage, idle time and system-log findings, and uploads it;
 - a **web portal** (`web/`, static files, no build step) for workspaces, people, tasks with private reviews, a dashboard, activity monitoring, notifications, messages and an opt-in portfolio;
-- a **Supabase backend** (`supabase/`): PostgreSQL with row-level security and about 115 SQL functions. There is no server of our own: the browser and the agent talk directly to Supabase, and **every access rule lives in the database**.
+- a **Supabase backend** (`supabase/`): PostgreSQL with row-level security and about 130 SQL functions. There is no server of our own: the browser and the agent talk directly to Supabase, and **every access rule lives in the database**.
 
-Linux/X11 is the supported agent platform; Windows is experimental; macOS is unrun. The portal is not deployed yet; the hosted Supabase project (`peicgddznzeumuftieok`) holds the migrations through `20261222`.
+Linux/X11 is the supported agent platform; Windows is experimental; macOS is unrun. The portal is not deployed yet; the hosted Supabase project (`peicgddznzeumuftieok`) holds all 27 migrations (through `20261229`).
 
 ## Documentation
 

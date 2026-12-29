@@ -43,6 +43,10 @@ Builds on `TASKS_CONTRACT.md`. Nothing here gives a client a table privilege: ne
 
 `task_management_isolation.sql`: 193 checks on a throwaway PostgreSQL 18 (every role: Owner, Admin, assignee, other Collaborator, same-tenant outsider, other organisation, anonymous, the table owner). Twelve deliberate weakenings were tried and all were caught (a thirteenth, "anonymous may execute", is a second layer behind each function's own check and is covered by an explicit privilege check). `task_management_upgrade.sh` proves existing tasks are numbered in creation order per workspace, nothing else about them changes, and old tasks edit and delete correctly. The older suites run unchanged with the migration applied (`supabase/tests/run_local.sh`).
 
+## Compatibility
+
+The desktop agent calls `task_list`, `task_detail` and `task_time_summary` with named arguments and reads the answer by column or key name, so the extra columns and keys are ignored. `task_create` gained two trailing parameters with defaults, so every earlier call shape still works. `profile_names` has a third column and was dropped and recreated.
+
 ## Portal
 
 Wired in `web/` (2026-12-29): see `docs/web/README.md`, "Mockup screens". Browser check: `web/test/e2e_taskmgmt.mjs` (29 checks).

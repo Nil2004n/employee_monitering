@@ -1,6 +1,6 @@
 # Supabase project setup (first employee, agent settings)
 
-State: every migration through `20261222` is **applied** to the hosted project (list and dates: `docs/supabase/DATABASE.md`); private `evidence` bucket;
+State: every migration through `20261229` (all 27) is **applied** to the hosted project (list and dates: `docs/supabase/DATABASE.md`); private `evidence` bucket;
 synthetic test data kept (`docs/supabase/records/FIXTURES.md`). Sign-in is **email and
 password only**; there is no browser or OAuth sign-in. Do not run
 `supabase db push`: repository filenames do not yet match the recorded

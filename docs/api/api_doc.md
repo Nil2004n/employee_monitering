@@ -275,8 +275,8 @@ Employee-editability caveat (inherited by every viewer): with their own token an
 
 ## 12. Not built yet
 
-Everything in `docs/pending.md` sections A to G. In API terms the missing functions are:
-`ws_my_invitations`, id-based invitation accept/decline, task-linked invitations; facet counts and multi-value filters for `task_list_all`; cross-workspace activity aggregates, flagged-time exclusion, `delete_screenshot`, app/site categories; attachments and avatars (need storage and a CSP decision); organisations, seats, plans, billing and a super-admin app (planned only).
+Everything in `docs/pending.md` sections B to G (section A is built). In API terms the missing functions are:
+`ws_my_invitations`, id-based invitation accept/decline, task-linked invitations; facet counts and multi-value filters for `task_list_all`; editing or deleting a comment, comment search and mentions; cross-workspace activity aggregates, flagged-time exclusion, `delete_screenshot`, app/site categories; attachments and avatars (need storage and a CSP decision); organisations, seats, plans, billing and a super-admin app (planned only).
 
 ## 13. Adding or changing an endpoint
 
