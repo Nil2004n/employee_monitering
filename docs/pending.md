@@ -29,7 +29,7 @@ Database: `supabase/migrations/20261229000000_task_management.sql` (contract `do
 Decisions taken: numbers are per workspace; title and description are fixed once work has been handed in; delete is refused when there is a submission or tracked time; an accepted task is final; comments are visible to everyone who sees the task.
 - **Still open from A:** editing or deleting a comment, comment search, @mentions (and notifications for them), attachments (section F), bulk select and bulk actions, a job title in the Activity Monitoring team table, an estimate field in the Edit task drawer (the database has it; the mockup does not).
 
-## B. Invitations tied to tasks, and the Invitations page
+## B. Invitations tied to tasks, and the Invitations page (build LAST, by decision of 2026-12-29)
 - **DB, task-linked invites.** The mockup invites a person from inside a task ("Invite member", workspace locked "from your task") and shows them as a pending assignee until they accept ("Task access will be granted after the invitation is accepted"). Add a `pending_task_assignments` link (invitation, task) that is turned into a real `task_assignees` row when the invitation is accepted, and removed when it is revoked.
 - **DB, invitations list** for the signed-in email: `ws_my_invitations()`, id-based `ws_invite_accept_id(id)` and `ws_invite_decline(id)`. The token must never be listed.
 - **DB, task view of pending invites.** Return pending invitees with the task: email, sent date, status, for the "3 assigned, 2 joined" tooltip, plus Resend and Cancel (`ws_invite_resend` and `ws_invite_revoke` exist).
@@ -120,11 +120,13 @@ Source: the reviewed plan. **Development rule: build everything, enforce nothing
 
 ## Suggested build order
 (G, organisations and billing, is independent of A to F; its first step is the load test.)
-1. **A**, then **B**, then **C**: they unblock the Task screens and the Dashboard table.
+**Decision 2026-12-29 (owner): B, invitations (task-linked invites and the Invitations page), is built LAST.** Everything else goes first.
+1. **A** is done. Then **C** (facet counts and multi-value filters), which unblocks the Task screens and the Dashboard table.
 2. **D** (Activity Monitoring): the per-day / per-member aggregate first, then Team page, then Member detail tabs.
 3. Flag exclusion and screenshot delete (D), then app and site categories.
-4. **E** once A, C and D exist.
-5. **F** items that need a storage or CSP decision (attachments, images) last, after that decision.
+4. **E** once C and D exist.
+5. **F** items that need a storage or CSP decision (attachments, images) after that decision.
+6. **B** last: task-linked invitations, `ws_my_invitations`, accept/decline by id, the Invitations page.
 
 ---
 # Earlier items (history)
