@@ -47,7 +47,7 @@ export function icon(name, cls = "ico") {
   return svg;
 }
 
-/** The main navigation. `soon` items have no backend yet and open a "coming soon" page (see pending.md). */
+/** The main navigation. `soon` items have no backend yet and open a "coming soon" page (see docs/pending.md). */
 export const NAV = [
   { key: "dashboard", href: "#/", label: "Dashboard", icon: "home" },
   { key: "activity", href: "#/activity", label: "Activity Monitoring", icon: "activity" },

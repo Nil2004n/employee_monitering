@@ -121,7 +121,7 @@ test keyring session and the Xvfb display created for it were terminated; the te
 files were deleted; all database rows above remain; this verification created no Storage objects (the
 Storage objects listed earlier in this file belong to earlier runs and were not touched).
 
-## Added by Phase A (2026-12-03; kept, not deleted) — full inventory in `PHASE_A_VERIFICATION_20261203.md`
+## Added by Phase A (2026-12-03; kept, not deleted) — full inventory in `docs/supabase/records/PHASE_A_VERIFICATION_20261203.md`
 Synthetic, `example.com`. Migration `20261203105755` created the tables `activity_windows` and `activity_ratings`.
 Passwords were generated locally, stored only as bcrypt hashes, and the plaintext files were deleted; no existing
 password was changed. Users F `f0000000-0000-4000-8000-000000000001`, G `f1000000-0000-4000-8000-000000000001`,

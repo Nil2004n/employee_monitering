@@ -1,5 +1,5 @@
 # Workspace administration: sign-up, workspaces, invitations, Owner / Admin / Collaborator
-Migration `migrations/20261211000000_workspace_admin.sql` (applied to the hosted project on 2026-12-05; hosted behaviour is **not** browser- or API-verified). It supersedes the role rules of `CLASSROOM_ROLES.md` (see "Changes from the Classroom rules"). Web: `web/admin.js`, `web/app.js`. Synthetic data and local verification only.
+Migration `migrations/20261211000000_workspace_admin.sql` (applied to the hosted project on 2026-12-05; hosted behaviour is **not** browser- or API-verified). It supersedes the role rules of `docs/supabase/contracts/CLASSROOM_ROLES.md` (see "Changes from the Classroom rules"). Web: `web/admin.js`, `web/app.js`. Synthetic data and local verification only.
 
 ## Roles (per workspace; stored values unchanged)
 | Role | Stored as | Can | Cannot |
@@ -24,7 +24,7 @@ Sign-up creates only an Auth account (the Auth provider owns the password; local
 ## Existing workspaces: mapping and the first Owner (separately approved backfill; NOT performed)
 Stored `manager` = Admin and `employee` = Collaborator, so **existing behaviour is preserved**. Existing workspaces have no Owner unless one was set by the project owner. The first Owner of an existing workspace must be chosen by a **separately approved, per-workspace decision** (never by row order, seniority or who signs in first): 1) list members and roles of the workspace read-only; 2) the project owner names the person; 3) one reviewed statement sets that membership to `owner` (and an explicit `monitoring_access` decision for the Owner and each Admin; NULL keeps the legacy read access); 4) verify one Owner exists. Observed on the hosted project on 2026-12-05 (read-only): all 9 memberships are `employee`, so no hosted workspace has an Owner or Admin yet. Local demos seed explicit Owners (`web/dev/seed.sql`).
 
-## Changes from the Classroom rules (`CLASSROOM_ROLES.md`, applied hosted on 2026-12-05)
+## Changes from the Classroom rules (`docs/supabase/contracts/CLASSROOM_ROLES.md`, applied hosted on 2026-12-05)
 Admins can no longer promote a student to teacher or demote anyone: only the Owner changes roles. Ownership moves only through the confirmed transfer (to any member, not only a teacher). Everything else (class code, removals, leaving) is as before. This migration is now applied hosted (2026-12-05), so the hosted project follows the new rules.
 
 ## Verification (local only; not hosted-verified)
@@ -40,4 +40,4 @@ Also (web only): an invitation link opened while signed out now survives signing
 Verified with the SQL checks in `tests/task_fields_isolation.sql` and the browser checks in `web/test/e2e_fields.mjs`.
 
 ## Archive and delete (migration `20261217000000_task_board_assignees_history_workspace_lifecycle.sql`; **applied to the hosted project 2026-12-23**)
-Only the **Owner** can archive, un-archive, delete or restore (an Admin or Collaborator is refused). Archived means read-only for everyone; deleted means hidden from everyone and restorable by the Owner for 30 days; the data is not erased (see `TASKS_CONTRACT.md`). The Owner finds these in Settings, General (the workspace list shows an Archived badge and, for the Owner, a Deleted workspaces section with Restore). The workspace identifier cannot be reused while a deleted workspace still holds it.
+Only the **Owner** can archive, un-archive, delete or restore (an Admin or Collaborator is refused). Archived means read-only for everyone; deleted means hidden from everyone and restorable by the Owner for 30 days; the data is not erased (see `docs/supabase/contracts/TASKS_CONTRACT.md`). The Owner finds these in Settings, General (the workspace list shows an Archived badge and, for the Owner, a Deleted workspaces section with Restore). The workspace identifier cannot be reused while a deleted workspace still holds it.

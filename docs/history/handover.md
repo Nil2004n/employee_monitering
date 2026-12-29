@@ -1,13 +1,13 @@
 # docs/history/handover.md — Phase 2 closeout → Phase 2B / Phase 3
 
-> **Orientation (2026-12-29):** this file is a dated hand-over from the end of Phase 2 and is kept for its **blockers and approval gates**. Its test counts and some state lines are older than the code. For the current picture start at `README.md` (documentation map), `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md` and `api_doc.md`; the to-do list is `pending.md`.
+> **Orientation (2026-12-29):** this file is a dated hand-over from the end of Phase 2 and is kept for its **blockers and approval gates**. Its test counts and some state lines are older than the code. For the current picture start at `README.md` (documentation map), `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md` and `docs/api/api_doc.md`; the to-do list is `docs/pending.md`.
 
 State: IMPLEMENTATION COMPLETE; LINUX AND LIVE UPLOAD PATH VERIFIED; REAL-ACCOUNT
 SIGN-IN, WINDOWS/macOS AND THE LISTED LIVE GAPS PENDING. The **log-monitoring and
 on-device analysis milestone is closed** (2026-12-02): Linux local/mock tests and
 executed live upload, isolation and replay checks passed, with the remaining gaps in
 `docs/history/status.md`. Branch `main`, pushed to `origin/main` (GitHub Actions CI runs Linux and Windows; see `docs/history/status.md`). `.mcp.json` is
-intentionally untracked. **Windows is experimental** (runner evidence only, not a real desktop): `installation.md` section 7 and `docs/platforms/cross_platform_implementation_status.md`. **Phase 2B (remaining endpoint features) is in progress (work-activity evidence, `docs/history/plan.md`); Phase 3 has not been started.**
+intentionally untracked. **Windows is experimental** (runner evidence only, not a real desktop): `docs/agent/installation.md` section 7 and `docs/platforms/cross_platform_implementation_status.md`. **Phase 2B (remaining endpoint features) is in progress (work-activity evidence, `docs/history/plan.md`); Phase 3 has not been started.**
 
 ## Blockers
 Before real employees use it:
@@ -39,11 +39,11 @@ Before using the Supabase CLI against the project:
 `make db-test`. Package: `make package`; `make link` puts `keyring` on the PATH.
 
 ## Release candidate (2026-12-05): live evidence, IST, screenshot viewing - awaiting approval
-`20261214000000_live_evidence.sql` is APPLIED to the hosted project (2026-12-05, owner-approved). `20261213000000_live_board.sql` is also APPLIED (owner-approved). Still prepared, **not performed**:  to the hosted project; deploy web; ship agent; run the synthetic pilot. Exact files, checksums, order, expected effects, pilot, stop conditions and recovery: `supabase/HOSTED_RELEASE_PACKET_LIVE_EVIDENCE.md`. Contract: `supabase/LIVE_EVIDENCE_CONTRACT.md`. Local test commands: `make test` (Java), `sh supabase/tests/run_local.sh` and `run_pg17.sh` (SQL), `web/dev/run_checks.sh` (HTTP, Chromium, hosted-mode mocks, IST and evidence unit tests), `node extension/test/journey.mjs` (real Chromium/Firefox extension journeys; needs `mvn -q compile` first), `sh scripts/test-live-consent.sh` (consent prompts). Real-employee rollout stays gated on notice/consent, retention rules, verified hosted access and platform support.
+`20261214000000_live_evidence.sql` is APPLIED to the hosted project (2026-12-05, owner-approved). `20261213000000_live_board.sql` is also APPLIED (owner-approved). Still prepared, **not performed**:  to the hosted project; deploy web; ship agent; run the synthetic pilot. Exact files, checksums, order, expected effects, pilot, stop conditions and recovery: `docs/supabase/records/HOSTED_RELEASE_PACKET_LIVE_EVIDENCE.md`. Contract: `docs/supabase/contracts/LIVE_EVIDENCE_CONTRACT.md`. Local test commands: `make test` (Java), `sh supabase/tests/run_local.sh` and `run_pg17.sh` (SQL), `web/dev/run_checks.sh` (HTTP, Chromium, hosted-mode mocks, IST and evidence unit tests), `node extension/test/journey.mjs` (real Chromium/Firefox extension journeys; needs `mvn -q compile` first), `sh scripts/test-live-consent.sh` (consent prompts). Real-employee rollout stays gated on notice/consent, retention rules, verified hosted access and platform support.
 
 ## Awaiting approval (prepared, not performed)
 - The file rename in item 7.
-- Deleting the synthetic data (`supabase/FIXTURES.md`, including "Added for the analysis
+- Deleting the synthetic data (`docs/supabase/records/FIXTURES.md`, including "Added for the analysis
   check"); currently kept. Scope every delete to the listed IDs.
 - A migration revoking MAINTAIN (and REFERENCES, TRIGGER for `anon`) on the 10 older tables.
 
@@ -66,7 +66,7 @@ append-only audit of every change plus server receive times.
 
 ## Log monitoring (2026-12-02; milestone closed)
 Closed with the status recorded in `docs/history/status.md` ("Milestone closed"). **Phase 3 reads these results:
-start with `supabase/ANALYSIS_CONTRACT.md`.** The Phase 3 screens (manager web platform; employee
+start with `docs/supabase/contracts/ANALYSIS_CONTRACT.md`.** The Phase 3 screens (manager web platform; employee
 read-only area; session and time views, telemetry, screenshots, analysis findings) must keep three things
 visibly apart:
 1. *Technical device and application observations* (crashes, restarts, resource pressure, connectivity,
@@ -126,13 +126,13 @@ Tables: `tenants`, `workspaces`, `employees`, `workspace_members`, `devices`,
   short-lived access.
 
 ## Agent: screenshots and in-session upload (2026-12-05)
-Screenshot consent is now `screenshots/3` (states who can read the images; old opt-ins are not honoured until re-acknowledged: `keyring screenshots on`). Rebuild and restart the installed agent (`sh scripts/dist.sh`, `keyring restart`) to run the new code; screenshots are currently OFF on this machine. Optional in-session upload is a PROPOSAL only: `supabase/IN_SESSION_UPLOAD_PROPOSAL.md` (needs the owner's decisions, its own task, a hosted-verification packet and approvals).
+Screenshot consent is now `screenshots/3` (states who can read the images; old opt-ins are not honoured until re-acknowledged: `keyring screenshots on`). Rebuild and restart the installed agent (`sh scripts/dist.sh`, `keyring restart`) to run the new code; screenshots are currently OFF on this machine. Optional in-session upload is a PROPOSAL only: `docs/supabase/records/IN_SESSION_UPLOAD_PROPOSAL.md` (needs the owner's decisions, its own task, a hosted-verification packet and approvals).
 
 ## Hosted connection (2026-12-05)
 `npm run dev` = frontend only, browser direct to the hosted project; config in `web/supabase.public.js` (holds the real publishable key, supplied by the owner). Open items for the owner: hosted Auth has open sign-up (any confirmed account can create an organisation and workspace), the Auth Site URL / redirect list should include the origin you use (http://127.0.0.1:8787), and no hosted workspace has an Owner yet.
 
 ## Local development (2026-12-05)
-Local-database demo: `npm ci`, then once `npm run db:start && npm run db:setup && npm run db:seed`, then `npm run dev:local` (root README; plain `npm run dev` is the hosted frontend). Migration `20261211_workspace_admin` (Owner/Admin/Collaborator, invitations, sign-up, monitoring separation) IS applied hosted (2026-12-05, see `docs/history/status.md`); no hosted workspace has an Owner yet (backfill needs a per-workspace decision, `supabase/WORKSPACE_ADMIN.md`). New web JS files must be added to both renderers (`render.py`, `render.mjs`; parity-tested), `serve_static.py` and `gateway.py` (legacy rehearsal only).
+Local-database demo: `npm ci`, then once `npm run db:start && npm run db:setup && npm run db:seed`, then `npm run dev:local` (`docs/web/overview.md`; plain `npm run dev` is the hosted frontend). Migration `20261211_workspace_admin` (Owner/Admin/Collaborator, invitations, sign-up, monitoring separation) IS applied hosted (2026-12-05, see `docs/history/status.md`); no hosted workspace has an Owner yet (backfill needs a per-workspace decision, `docs/supabase/contracts/WORKSPACE_ADMIN.md`). New web JS files must be added to both renderers (`render.py`, `render.mjs`; parity-tested), `serve_static.py` and `gateway.py` (legacy rehearsal only).
 
 ## Hosted state (2026-12-05)
 All seven Phase 3 migrations (hub through classroom roles) are APPLIED to the hosted project; see `docs/history/status.md`. Pending: assign the first Owner teacher per workspace (all 9 memberships are students), workspace timezones (default UTC), and a hosted verification run. The hosted-test build config is built with `npm run build:hosted-test` (needs `HUB_PUBLISHABLE_KEY`); the demo still runs on the local database.
@@ -142,9 +142,9 @@ All seven Phase 3 migrations (hub through classroom roles) are APPLIED to the ho
 Next, in order, each needing approval: Phase 3a packet 2a (A to E), then the drafted 3b, 3c, 3d scopes. Do not start Phase 4. Keep `.mcp.json` untracked and `key.txt` unopened. New web JS files must be added to `dev/render.py`, `dev/serve_static.py` and the gateway allow-list.
 
 ## Phase 2B and Phase 3: instructions for the next implementer
-Read `docs/history/plan.md` first (phase table, Phase 2B, constraints, stages 3a-3d). Phase 3a exists locally in `web/` (see `web/README.md`, `supabase/HUB_CONTRACT.md`; migration prepared, not applied); Phase 3b slice 1 (sessions and timesheets) is also local (`supabase/MONITORING_CONTRACT.md`, migration prepared, not applied).
+Read `docs/history/plan.md` first (phase table, Phase 2B, constraints, stages 3a-3d). Phase 3a exists locally in `web/` (see `docs/web/README.md`, `docs/supabase/contracts/HUB_CONTRACT.md`; migration prepared, not applied); Phase 3b slice 1 (sessions and timesheets) is also local (`docs/supabase/contracts/MONITORING_CONTRACT.md`, migration prepared, not applied).
 1. **Phase 2B-1** (F1-F6, work-activity evidence) is recorded in `docs/history/plan.md` with its privacy constraints and the
-   reversal of the "no productivity score" decision for F5 only. The first slice (apps, idle, input recency) is implemented locally, see `supabase/ACTIVITY_CONTRACT.md` (migration prepared, not applied). Next in the owner's order: F2 domains (optional), F5 rating on synthetic
+   reversal of the "no productivity score" decision for F5 only. The first slice (apps, idle, input recency) is implemented locally, see `docs/supabase/contracts/ACTIVITY_CONTRACT.md` (migration prepared, not applied). Next in the owner's order: F2 domains (optional), F5 rating on synthetic
    policies, F6 screenshots. Verification debt (`docs/history/status.md`, "Pending") is separate.
 2. **Resolve before building:** the owner's confirmation of "companies first, `workspace_type` reserved";
    web project hosting and framework; and the privacy, consent, retention and local-law review, which is an
@@ -157,7 +157,7 @@ Read `docs/history/plan.md` first (phase table, Phase 2B, constraints, stages 3a
 5. **Proposed location of the web project (not created):** a `web/` directory in this repository, so
    migrations in `supabase/` and the contract documents stay next to it; the Java agent stays untouched.
    A separate repository is the alternative if the owner wants separate release control.
-6. **Code map pointers:** server contract below and `supabase/ANALYSIS_CONTRACT.md`; the agent writes with
+6. **Code map pointers:** server contract below and `docs/supabase/contracts/ANALYSIS_CONTRACT.md`; the agent writes with
    `sync/Uploader` and `auth/SupabaseClient`; read formats are in `collect/Observation`, `collect/TelemetrySample`
    and `analysis/Finding`, `analysis/WindowRecord`.
 7. **Display rules the web layer must keep:** findings are device-reported and owner-editable; logs do not

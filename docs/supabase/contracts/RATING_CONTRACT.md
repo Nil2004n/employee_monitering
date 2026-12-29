@@ -8,7 +8,7 @@ manager policy editor and no way for an employee to publish a rule to a workspac
 A device-computed **activity-based rating**: how the observed, below-idle-threshold device time of a session was
 categorized by a policy. It is **not output, not performance, not a ranking, and not a recommendation**; there is no
 leaderboard and no comparison between people. It is **device-reported and owner-editable, not tamper-proof**. It is
-kept apart from the log findings of `ANALYSIS_CONTRACT.md` and changes nothing about what they mean.
+kept apart from the log findings of `docs/supabase/contracts/ANALYSIS_CONTRACT.md` and changes nothing about what they mean.
 
 ## Policy (local, synthetic in Phase 2B)
 `policy.json` in the profile: `policyVersion`, `source` (for example `synthetic-local`), optional `workspace` (a

@@ -24,7 +24,7 @@ import java.util.function.IntSupplier;
 import java.util.function.LongSupplier;
 
 /**
- * Optional LIVE EVIDENCE: while a session runs, the evidence the person already enabled is sent in one-minute batches (the data contract is in supabase/MONITORING_CONTRACT.md).
+ * Optional LIVE EVIDENCE: while a session runs, the evidence the person already enabled is sent in one-minute batches (the data contract is in docs/supabase/contracts/MONITORING_CONTRACT.md).
  *
  * <ul>
  *   <li><b>Batch</b> = session id + workspace id + a stable batch id (derived from session and minute) + the UTC minute window [start, start+60 s) + the counts of records whose

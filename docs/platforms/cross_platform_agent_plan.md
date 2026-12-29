@@ -2,11 +2,11 @@
 
 > **Update 2026-12-12:** the body below is the plan as written. Implementation status is in `docs/platforms/cross_platform_implementation_status.md`. Decision D3 (system logs on Windows) was taken on request: an **experimental** Windows Event Log reader (Application and System logs through `wevtutil.exe`, no message text, Security log never read) now exists behind the experimental switch; macOS logs remain unsupported. Windows and macOS are still **not supported**; nothing is verified on a real Windows 11 or Mac machine.
 
-**Status: PLAN ONLY.** Nothing in this document is implemented. The current agent and the hosted pilot are **Linux/X11 only**. Windows and macOS are *targets*, not supported platforms, and nothing here may be copied into user-facing docs (`installation.md`, README) until the evidence in section 11.4 exists.
+**Status: PLAN ONLY.** Nothing in this document is implemented. The current agent and the hosted pilot are **Linux/X11 only**. Windows and macOS are *targets*, not supported platforms, and nothing here may be copied into user-facing docs (`docs/agent/installation.md`, README) until the evidence in section 11.4 exists.
 
 It generalises `docs/platforms/windows_port_plan.md` (commit `709f5d9`, preserved unchanged) to three operating systems; that plan's Windows findings and open decisions are carried over in sections 6 and 12.
 
-Sources read: `docs/platforms/windows_port_plan.md`, `installation.md`, `docs/history/status.md`, `docs/history/handover.md`, `Makefile`, `pom.xml`, `scripts/Package.java`, and under `src/main/java/com/keyring/`: `secure/{OsKeyVault,DataProtector}`, `platform/Autostart`, `daemon/{AgentLauncher,AgentSocket,AgentDaemon}`, `util/{Durable,ProcessLock}`, `agent/SessionStore`, `activity/{AppSources,IdleSources,IdleSource,BrowserInstaller,ActivityWorker}`, `analysis/{LogSources,JournalSource,SourceHealth}`, `collect/{CollectorEngine,RobotScreenshots,ScreenshotProvider,DisplayTarget}`, `collect/probe/{Platform,NetworkProbe}`, `collect/JdkSensor`, `sync/Uploader`; the test tree; `supabase/migrations/20261205000000_monitoring_sessions.sql` (session segments and totals); `web/{time,telemetry,evidence}.js`.
+Sources read: `docs/platforms/windows_port_plan.md`, `docs/agent/installation.md`, `docs/history/status.md`, `docs/history/handover.md`, `Makefile`, `pom.xml`, `scripts/Package.java`, and under `src/main/java/com/keyring/`: `secure/{OsKeyVault,DataProtector}`, `platform/Autostart`, `daemon/{AgentLauncher,AgentSocket,AgentDaemon}`, `util/{Durable,ProcessLock}`, `agent/SessionStore`, `activity/{AppSources,IdleSources,IdleSource,BrowserInstaller,ActivityWorker}`, `analysis/{LogSources,JournalSource,SourceHealth}`, `collect/{CollectorEngine,RobotScreenshots,ScreenshotProvider,DisplayTarget}`, `collect/probe/{Platform,NetworkProbe}`, `collect/JdkSensor`, `sync/Uploader`; the test tree; `supabase/migrations/20261205000000_monitoring_sessions.sql` (session segments and totals); `web/{time,telemetry,evidence}.js`.
 
 ## 0. Labels used
 
@@ -87,7 +87,7 @@ Standard-user install, sign-in, clock in / break / resume / clock out, offline q
 * **Reinstall**: after a default uninstall it finds the profile and offers to continue the previous sign-in and queue; after explicit deletion it starts clean. A queue encrypted with a lost key is reported, never silently discarded (existing `DataProtector` behaviour).
 
 ### 2.4 Affected modules
-Interfaces from 1.3 for credentials, permissions, startup, launcher, packaging; `cli/Main` (`agent install/uninstall`, new `data delete`), `daemon/StatusReport` and `ui/MainApp` (collector platform state, 3.2), `installation.md` (only later, once supported).
+Interfaces from 1.3 for credentials, permissions, startup, launcher, packaging; `cli/Main` (`agent install/uninstall`, new `data delete`), `daemon/StatusReport` and `ui/MainApp` (collector platform state, 3.2), `docs/agent/installation.md` (only later, once supported).
 
 ### 2.5 Exit criteria
 The M1 acceptance suite (section 8) passes on the installed package on each declared target and the Linux regression gate (11.1) is green.
@@ -202,10 +202,10 @@ Gate: the interfaces in 1.3 are finalised only after **F1 and F2** results are r
 * Result feeds the withdrawal behaviour in section 4 and the screenshot collector design.
 
 ### 5.3 Linux artifact for the standard-user install test (no new distro claim)
-The artifact tested is the **existing tar.gz app-image** that `scripts/Package.java` produces (`dist/keyring-agent-<version>-linux-x86_64.tar.gz`, bundled runtime), extracted by a standard user into their own home and started with `keyring agent install` / `agent start`. This is the per-user path; `make install` is **not** the artifact for this test because it installs system-wide with sudo. The system tools the package does not bundle (`libsecret-tools`/`secret-tool` and an unlocked desktop keyring, `xprop`, `xprintidle`) are prerequisites, as in `installation.md`. The test is run on the **same single X11 machine already used**; passing it adds no claim for any other distribution, desktop, Wayland session or architecture. Adding any of those is a separate support decision (D7) with its own run.
+The artifact tested is the **existing tar.gz app-image** that `scripts/Package.java` produces (`dist/keyring-agent-<version>-linux-x86_64.tar.gz`, bundled runtime), extracted by a standard user into their own home and started with `keyring agent install` / `agent start`. This is the per-user path; `make install` is **not** the artifact for this test because it installs system-wide with sudo. The system tools the package does not bundle (`libsecret-tools`/`secret-tool` and an unlocked desktop keyring, `xprop`, `xprintidle`) are prerequisites, as in `docs/agent/installation.md`. The test is run on the **same single X11 machine already used**; passing it adds no claim for any other distribution, desktop, Wayland session or architecture. Adding any of those is a separate support decision (D7) with its own run.
 
 ### 5.4 Release record
-Each release candidate per OS is built on that OS's build host, signed/notarized there, then installed on a clean test machine and run through section 8 from the **installer artifact itself**, not the build tree. Record checksums, signing identity, JDK/JavaFX versions and OS build numbers next to the packet format used in `supabase/HOSTED_RELEASE_PACKET_LIVE_EVIDENCE.md`.
+Each release candidate per OS is built on that OS's build host, signed/notarized there, then installed on a clean test machine and run through section 8 from the **installer artifact itself**, not the build tree. Record checksums, signing identity, JDK/JavaFX versions and OS build numbers next to the packet format used in `docs/supabase/records/HOSTED_RELEASE_PACKET_LIVE_EVIDENCE.md`.
 
 ## 6. Open decisions
 
@@ -303,7 +303,7 @@ The existing Linux regression suite must be green on the same commit before any 
 6. **Per-OS "supported for a synthetic pilot"** decision, only with the evidence in 11.4.
 
 ### 11.4 Evidence required before a label
-**An OS may be labelled "supported (core)"** only when all hold, attached to a release record: a signed (macOS: notarized) installer artifact built on that OS's build host with recorded checksums; R1/R2 passed; the full M1 suite (section 8) passing on the declared version(s) and architecture(s) from the installer artifact on real hardware or a full VM, with a standard user and a second account, logs and screenshots kept; the Linux gate (11.1) green on the same commit; and `installation.md` updated **last**, naming exactly the versions and architectures tested.
+**An OS may be labelled "supported (core)"** only when all hold, attached to a release record: a signed (macOS: notarized) installer artifact built on that OS's build host with recorded checksums; R1/R2 passed; the full M1 suite (section 8) passing on the declared version(s) and architecture(s) from the installer artifact on real hardware or a full VM, with a standard user and a second account, logs and screenshots kept; the Linux gate (11.1) green on the same commit; and `docs/agent/installation.md` updated **last**, naming exactly the versions and architectures tested.
 **A collector may be labelled supported on an OS** only in addition when: its consent text and version are reviewed; the M2 suite (section 9) passes for it on the installed package including permission denied, permission withdrawn (with the measured detection delay recorded) and the totals comparison 9.3; the UI shows unsupported / permission denied / not measured distinct from zero; and O1-O3 are decided.
 **Compilation, unit tests, mocked runners and fake vaults are never sufficient** for either label.
 

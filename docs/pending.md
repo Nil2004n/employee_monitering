@@ -1,6 +1,6 @@
 # Pending work
 
-This is the to-do list for the next developer. Before starting an item read `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md` (section 5, the feature checklist) and `api_doc.md` (what already exists); when an item is done, delete it here and document it in `api_doc.md` and the matching `supabase/*_CONTRACT.md`.
+This is the to-do list for the next developer. Before starting an item read `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md` (section 5, the feature checklist) and `docs/api/api_doc.md` (what already exists); when an item is done, delete it here and document it in `docs/api/api_doc.md` and the matching `supabase/*_CONTRACT.md`.
 
 **Update 2026-12-28: gap analysis against the new mockups in `ui/`** (12 images: Dashboard, Task Management, Create Task x5, Edit Task, and `Time track.png`, an overview board of the Owner/Admin flows).
 Sections A to F below are the current to-do list, in suggested build order. The older numbered sections 1 to 9 further down are kept for history; their status is in the update notes just under this block.
@@ -11,7 +11,7 @@ Still "Coming soon" pages: Invitations, Download Tracker, Help & feedback.
 
 Convention: each item says what is missing in the database (**DB**) and in the portal (**UI**). As before, prepare the migration, add tests, and do not apply it to the hosted project without approval.
 
-**Update 2026-12-28 (second pass): the screens in `ui/` are now built in the portal as far as the existing backend allows** (see `web/README.md`, "Mockup screens"). Dashboard, Tasks (table, Create task, Edit task drawer, filter drawer), Activity Monitoring (team page, member page with five tabs) and the shared pieces (avatars, tooltips, drawers, dialogs, date-range pill) exist and are tested. What remains is only what each screen **shows but cannot do yet**, because the database has no function for it. Each of these is visible in the portal as a disabled control or a "not available yet" note, never as fake data:
+**Update 2026-12-28 (second pass): the screens in `ui/` are now built in the portal as far as the existing backend allows** (see `docs/web/README.md`, "Mockup screens"). Dashboard, Tasks (table, Create task, Edit task drawer, filter drawer), Activity Monitoring (team page, member page with five tabs) and the shared pieces (avatars, tooltips, drawers, dialogs, date-range pill) exist and are tested. What remains is only what each screen **shows but cannot do yet**, because the database has no function for it. Each of these is visible in the portal as a disabled control or a "not available yet" note, never as fake data:
 
 | On screen | Why it is inert | Section |
 |---|---|---|
@@ -137,9 +137,9 @@ Source: the reviewed plan. **Development rule: build everything, enforce nothing
 ---
 # Earlier items (history)
 
-**Update 2026-12-27:** sections 7 (dashboard aggregates, `completed_at`) and 8 (cross-workspace tasks and members lists with search and paging) are now BUILT in `20261222000000_dashboard_overview.sql` (APPLIED to the hosted project 2026-12-27); see `supabase/DASHBOARD_CONTRACT.md`. Still open from section 8: a cross-workspace live view for managers.
+**Update 2026-12-27:** sections 7 (dashboard aggregates, `completed_at`) and 8 (cross-workspace tasks and members lists with search and paging) are now BUILT in `20261222000000_dashboard_overview.sql` (APPLIED to the hosted project 2026-12-27); see `docs/supabase/contracts/DASHBOARD_CONTRACT.md`. Still open from section 8: a cross-workspace live view for managers.
 
-**Update 2026-12-24:** items 1 (notifications), 2 (messages, per workspace only), 5 (global search) and 6 (display name; no avatar picture) are now BUILT locally, with migrations `20261216`..`20261221` APPLIED to the hosted project on 2026-12-23. See `supabase/NOTIFICATIONS_CONTRACT.md`, `MESSAGES_CONTRACT.md`, `ACCOUNT_SEARCH_CONTRACT.md`. The sections below keep the original wording for history; what remains of them: cross-workspace messages (undecided), email notifications, an invitation link target in notifications, avatar uploads, search over comments or attachments (do not exist yet). Items 3, 4, 7, 8 and 9 are unchanged.
+**Update 2026-12-24:** items 1 (notifications), 2 (messages, per workspace only), 5 (global search) and 6 (display name; no avatar picture) are now BUILT locally, with migrations `20261216`..`20261221` APPLIED to the hosted project on 2026-12-23. See `docs/supabase/contracts/NOTIFICATIONS_CONTRACT.md`, `docs/supabase/contracts/MESSAGES_CONTRACT.md`, `docs/supabase/contracts/ACCOUNT_SEARCH_CONTRACT.md`. The sections below keep the original wording for history; what remains of them: cross-workspace messages (undecided), email notifications, an invitation link target in notifications, avatar uploads, search over comments or attachments (do not exist yet). Items 3, 4, 7, 8 and 9 are unchanged.
 
 The portal now follows the dashboard mockup (`ui/dashboard-original.jpg`): sidebar frame, Dashboard, and cross-workspace Task, Member and Activity Monitoring pages.
 Everything below is something the mockup shows that the **database does not support yet**. The portal shows these as "Coming soon" pages or approximates them
@@ -163,7 +163,7 @@ Status key: **Soon page** = the sidebar item opens a "Coming soon" page; **Appro
 - With this, the dashboard's "My Workspaces" card can also show an "Invited · pending" row, as in the mockup.
 
 ## 4. Download Tracker — Soon page (`#/download`)
-- Serve the signed installer (or links per OS) from storage or a release URL, with a version and checksum. The agent is currently built locally (`installation.md`); Windows is experimental and there is no signed installer.
+- Serve the signed installer (or links per OS) from storage or a release URL, with a version and checksum. The agent is currently built locally (`docs/agent/installation.md`); Windows is experimental and there is no signed installer.
 - Optional: list the person's registered devices (`mon_devices` exists per workspace and employee) and their last-seen time.
 
 ## 5. Global search — Soon page (`#/search`, the sidebar search box)

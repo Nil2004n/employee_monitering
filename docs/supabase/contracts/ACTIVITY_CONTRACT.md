@@ -3,7 +3,7 @@
 Version `activity/3` (column names distinguish below-threshold time from actual input). Migration `20261203105755_activity_windows.sql (applied 2026-12-03; formerly 20261203000000)`
 (**prepared locally, NOT applied**; applying needs explicit approval). Covers F1 (foreground application),
 F2 (browser domains, Chromium), F3 (idle time) and F4 (input recency). Not yet implemented: F5 (category policy and
-rating), F6 (screenshot completion). This contract does not change what `ANALYSIS_CONTRACT.md` findings mean.
+rating), F6 (screenshot completion). This contract does not change what `docs/supabase/contracts/ANALYSIS_CONTRACT.md` findings mean.
 
 ## Three separate consents
 - **Activity** (`keyring activity on`): idle time and input recency. Disclosure `work-activity/2`.
@@ -102,7 +102,7 @@ they do not prove a key is an approved application or domain, and identifier-sha
 `bank-statement-2026-march`) passes. The total of the per-application seconds is not tied to the window.
 
 ## Trust and server enforcement
-Same model as `ANALYSIS_CONTRACT.md`: a row's session, employee, workspace, tenant and device must equal the
+Same model as `docs/supabase/contracts/ANALYSIS_CONTRACT.md`: a row's session, employee, workspace, tenant and device must equal the
 session's own (restrictive policies, tested on a local database); enumerated states; non-negative durations;
 observed times cannot exceed the window; `app_ms` and `domain_ms` must be JSON objects under 6000 characters; no DELETE or
 TRUNCATE for clients. **Owner edits and rebinds that remain permitted:** the owner can edit any column of their own rows that still satisfies

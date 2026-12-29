@@ -48,7 +48,7 @@ payloads; the unlisted window appears only inside `OTHER`. Integer decisions agr
 Note: the 10 s of session 1 uncategorized time is the time before the first scripted click (an unlisted foreground app).
 
 ## Evidence of impact on earlier uploads (local only; **not verified remotely**)
-- The earlier live sessions inventoried in `FIXTURES.md` each came from a fresh profile or test run; their event id lists
+- The earlier live sessions inventoried in `docs/supabase/records/FIXTURES.md` each came from a fresh profile or test run; their event id lists
   are disjoint (no id appears under two sessions in the inventory), and no local outbox snapshot on this machine shares
   an event id with another session. This is **consistent with no impact but is not proof**: the bug needs a second
   session on one profile after a closed one, and no live record was read.

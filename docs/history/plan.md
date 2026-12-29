@@ -1,6 +1,6 @@
 # docs/history/plan.md — eight-phase plan and checklists
 
-> **Orientation (2026-12-29):** this is the original phase plan and checklists; most of it is built. The live to-do list is `pending.md`. Current architecture: `docs/ARCHITECTURE.md`.
+> **Orientation (2026-12-29):** this is the original phase plan and checklists; most of it is built. The live to-do list is `docs/pending.md`. Current architecture: `docs/ARCHITECTURE.md`.
 
 > Phase 1 text below is historical; its live checks were largely completed in
 > Phase 2 (see docs/history/status.md).
@@ -22,8 +22,8 @@
 | 1 | First working Java employee app and Supabase uploads | closed 2026-11-30 |
 | 2 | Independent agent, automatic sync, recovery, protected storage, collectors; log monitoring and on-device analysis | closed (Linux; see `docs/history/status.md`) |
 | 2B | Remaining endpoint features: 2B-1 work-activity evidence (F1-F6) | recorded 2026-12-03; F1-F5 implemented locally and F6 for X11 (migration prepared, not applied; Wayland, macOS, multi-display, server retention and real policies pending) |
-| 3a | Workspace hub: web login, roles, join code, people, announcements | **built and verified locally on synthetic data (2026-12-03); migration prepared, not applied**; join code/invite deferred; see `supabase/HUB_CONTRACT.md` and `web/README.md` |
-| 3b | Monitoring views: employees, devices, sessions, timesheets, telemetry, screenshots, findings | **slice 1 (sessions, breaks, daily timesheets; workspace-scoped access) built and verified locally, migration prepared, not applied**; charts, screenshots, findings, app/domain/rating views pending; see `supabase/MONITORING_CONTRACT.md` |
+| 3a | Workspace hub: web login, roles, join code, people, announcements | **built and verified locally on synthetic data (2026-12-03); migration prepared, not applied**; join code/invite deferred; see `docs/supabase/contracts/HUB_CONTRACT.md` and `docs/web/README.md` |
+| 3b | Monitoring views: employees, devices, sessions, timesheets, telemetry, screenshots, findings | **slice 1 (sessions, breaks, daily timesheets; workspace-scoped access) built and verified locally, migration prepared, not applied**; charts, screenshots, findings, app/domain/rating views pending; see `docs/supabase/contracts/MONITORING_CONTRACT.md` |
 | 3c | Tasks and review: tasks, submissions, private review feedback | planned; not started |
 | 3d | Portfolio: private profile, opt-in public section | planned; boundary with Phases 4 and 5 below |
 | 4 | Project and workspace administration (projects, teams, `workspace_type` settings, cohort features if chosen) | later |
@@ -45,7 +45,7 @@ Historical Phase 1 and Phase 2 checklists follow further down.
 
 **Decision reversal (owner, 2026-12-03).** The earlier rule "no productivity score, rank or efficiency
 figure" is **reversed for this feature set only** (F5 below). It still applies to the log-analysis
-findings (`supabase/ANALYSIS_CONTRACT.md`, `LOG-OUTPUT-NOT-AVAILABLE`), which describe the device and say
+findings (`docs/supabase/contracts/ANALYSIS_CONTRACT.md`, `LOG-OUTPUT-NOT-AVAILABLE`), which describe the device and say
 nothing about output, and to any numeric employee ranking or leaderboard (still out of scope). A rating
 exists only as the transparent, versioned, coverage-gated "activity-based rating" defined in F5.
 
@@ -65,12 +65,12 @@ exists only as the transparent, versioned, coverage-gated "activity-based rating
 
 | # | Feature | Why | Dependencies | Acceptance check | Blocks Phase 3? |
 |---|---|---|---|---|---|
-| F1 | Active application usage | Context for how working time was spent | Separate consent; X11 foreground source; category policy (F5) for any rating | **Slice 1 implemented locally (Linux/X11):** normalized foreground app id per minute, no titles; separate consent; naming default `allowlist` (`named` opt-in); canary tests; see `supabase/ACTIVITY_CONTRACT.md` | Blocks 3b views of it; not 3a |
+| F1 | Active application usage | Context for how working time was spent | Separate consent; X11 foreground source; category policy (F5) for any rating | **Slice 1 implemented locally (Linux/X11):** normalized foreground app id per minute, no titles; separate consent; naming default `allowlist` (`named` opt-in); canary tests; see `docs/supabase/contracts/ACTIVITY_CONTRACT.md` | Blocks 3b views of it; not 3a |
 | F2 | Browser domain usage | Domain-level context without URLs | F1; Chromium extension with native messaging to the protected agent path; explicit extension id | **Implemented locally (Chromium 149, Linux/X11):** domain reduced inside the extension, agent re-validates, private and non-web excluded, unavailable when stale or unfocused, refines app time only; Firefox and other browsers not implemented | Blocks 3b views of it; not 3a |
 | F3 | Idle time | Separate active from idle time honestly | Consent; an idle-time source | **Implemented locally (Linux/X11):** 5-minute default threshold; active, idle, unknown and unobserved kept apart; break never idle; unsupported/denied/failed reported | Blocks 3b views of it; not 3a |
 | F4 | Input recency | A coarse recency signal without a hook | F3 source | **Implemented locally:** share of observed time below the idle threshold; not an input count or a measure of work; no native hook | Blocks 3b views of it; not 3a |
-| F5 | Transparent productivity rating | A manager-readable, explainable rating over categorized active time | F1-F4; versioned category policy per workspace with role overrides (managers own it in Phase 3a; synthetic policies in Phase 2B) | **Implemented locally** (`supabase/RATING_CONTRACT.md`, synthetic local policy only, no editor): `100 x productive / (productive + neutral + unproductive)` over observed, categorized active time; insufficient data below 80% observed and 80% categorized; formula, policy and role stored beside the result; label "activity-based rating" | Blocks 3b rating display; not 3a |
-| F6 | Screenshot completion | Current capture is X11 Robot, one display | Existing screenshot pipeline | **X11 reliability implemented locally** (`supabase/SCREENSHOTS.md`): own consent, display pinning and pause, honest states, frame validation, optional pixelation before encoding; Wayland, macOS, multi-display and server retention pending. Original order: validate X11 with an explicit display (changes, lock, denial, races, blank frames, recovery; pause when the display is gone, never switch silently), visible status, blur before persistence, retention record; then Wayland portal and macOS permission only where exercisable; multi-display stays pending | Does not block 3a; blocks full 3b screenshot viewer |
+| F5 | Transparent productivity rating | A manager-readable, explainable rating over categorized active time | F1-F4; versioned category policy per workspace with role overrides (managers own it in Phase 3a; synthetic policies in Phase 2B) | **Implemented locally** (`docs/supabase/contracts/RATING_CONTRACT.md`, synthetic local policy only, no editor): `100 x productive / (productive + neutral + unproductive)` over observed, categorized active time; insufficient data below 80% observed and 80% categorized; formula, policy and role stored beside the result; label "activity-based rating" | Blocks 3b rating display; not 3a |
+| F6 | Screenshot completion | Current capture is X11 Robot, one display | Existing screenshot pipeline | **X11 reliability implemented locally** (`docs/supabase/contracts/SCREENSHOTS.md`): own consent, display pinning and pause, honest states, frame validation, optional pixelation before encoding; Wayland, macOS, multi-display and server retention pending. Original order: validate X11 with an explicit display (changes, lock, denial, races, blank frames, recovery; pause when the display is gone, never switch silently), visible status, blur before persistence, retention record; then Wayland portal and macOS permission only where exercisable; multi-display stays pending | Does not block 3a; blocks full 3b screenshot viewer |
 
 **Increments** (first slice done locally 2026-12-03, migration not applied; owner order now: slice 1 apps/idle/activity, then F2 domains (optional), F5 rating on synthetic policies, F6 screenshots). 1 record list and constraints (this text); 2 F3 idle and F4 activity (Linux X11); 3 F1 and F2;
 4 F6; 5 F5 and its contract. Each ends with focused tests, regressions, a synthetic local demo, measured
@@ -121,9 +121,9 @@ column**; employees read only their own rows; no manager role or manager read po
 or invite, announcements, tasks, submissions or profiles exist. `workspaces.code` is used by the agent
 at clock-in; do not treat it as a secret join credential without a decision.
 
-> **Phase 3 status (2026-12-03):** 3a to 3d are implemented and verified **locally** (synthetic data); hosted verification is drafted (`supabase/PHASE3_HOSTED_VERIFICATION_DRAFTS.md`) and **pending approval**, after the Phase 3a packet (revision 2a, steps A to E). Git/PR verification is Phase 5, project administration Phase 4; neither is started.
+> **Phase 3 status (2026-12-03):** 3a to 3d are implemented and verified **locally** (synthetic data); hosted verification is drafted (`docs/supabase/records/PHASE3_HOSTED_VERIFICATION_DRAFTS.md`) and **pending approval**, after the Phase 3a packet (revision 2a, steps A to E). Git/PR verification is Phase 5, project administration Phase 4; neither is started.
 
-> **Proposal (not started):** optional in-session upload of session events only: `supabase/IN_SESSION_UPLOAD_PROPOSAL.md`.
+> **Proposal (not started):** optional in-session upload of session events only: `docs/supabase/records/IN_SESSION_UPLOAD_PROPOSAL.md`.
 
 ### 3a Workspace hub
 - **Goal:** managers and employees sign in on the web and share a workspace.
@@ -149,14 +149,14 @@ build step), migration `20261204000000_workspace_hub.sql` (prepared, **not appli
 Roles are workspace-scoped and provisioned by the owner (no client path to roles or membership). The clock-in code is not a
 credential; joining/invites are **designed but not built** (needs approval and the consent review). Not done: any remote step,
 real GoTrue/PostgREST verification, hosting/framework decision, `workspace_type`. Open: see "Schema and operational changes that need
-separate approval" in `supabase/HUB_CONTRACT.md`.
+separate approval" in `docs/supabase/contracts/HUB_CONTRACT.md`.
 
 ### 3b Monitoring views
 - **Goal:** managers see, as context, what the agent reported.
 - **Deliverables:** employee list and detail; devices; sessions and breaks; basic timesheets (from
   `session_events`); CPU/RAM and probe views with explicit unavailable, denied and unsupported states;
   a private screenshot viewer; analysis findings with evidence quality, coverage and limitations as in
-  `supabase/ANALYSIS_CONTRACT.md` (device observations, monitoring gaps and employee output kept apart).
+  `docs/supabase/contracts/ANALYSIS_CONTRACT.md` (device observations, monitoring gaps and employee output kept apart).
 - **Data and policy changes:** manager **read** policies on `work_sessions`, `session_events`,
   `telemetry_samples`, `observations`, `screenshots`, `devices`, `analysis_*` scoped to workspaces they
   manage; screenshot access through a server path that issues short-lived signed access after checking

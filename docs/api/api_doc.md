@@ -77,7 +77,7 @@ Roles are **per workspace** (a person can be Owner of one and Collaborator of an
 | `manager` | Admin | any |
 | `employee` | Collaborator | any |
 
-Summary (full matrix: `README.md` "Workspace roles", `supabase/WORKSPACE_ADMIN.md`):
+Summary (full matrix: `docs/web/overview.md` "Workspace roles", `docs/supabase/contracts/WORKSPACE_ADMIN.md`):
 - **Owner**: everything in the workspace, incl. roles, settings, archive/delete, transfer ownership, granting monitoring access.
 - **Admin**: tasks, reviews, announcements, class code, invite/remove Collaborators, name and time zone. Cannot touch Admins, the Owner, or grant monitoring.
 - **Collaborator**: own tasks, own records; sees the Owner, the Admins and themself in People.
@@ -133,7 +133,7 @@ Two codes exist and are unrelated: the **clock-in code** (`workspaces.code`, use
 | `ws_invite_lookup(p_token)` -> jsonb | the invited, confirmed account | `{workspace_name, role, email, expires_at}` |
 | `ws_invite_accept(p_token)` -> uuid | the invited, confirmed account | joins with the invited role; the account's email must equal the invited address |
 
-Not built: listing the caller's own pending invitations (`ws_my_invitations`) and linking an invitation to a task (`pending.md` section B).
+Not built: listing the caller's own pending invitations (`ws_my_invitations`) and linking an invitation to a task (`docs/pending.md` section B).
 
 ### Announcements
 
@@ -219,9 +219,9 @@ All are read-only and use one rule, `mon_can_read(workspace, employee)`: the cal
 | `mon_devices(p_workspace, p_employee)` | table `(hostname, os, sessions, first_session_at, last_session_at)` |
 | `mon_screenshots(p_session, p_limit=24, p_before?)` -> jsonb | screenshot metadata (no paths); limit 1-48 |
 | `mon_screenshot_ref(p_screenshot)` -> jsonb | `{object_path, mime_type, at, received_at, width_px, height_px, object_present}`. Fetch the image with the caller's own token: `GET /storage/v1/object/authenticated/evidence/<object_path>` (Storage re-authorizes; no signed link is issued). `web/api.js: fetchEvidenceImage` accepts only `<uuid>/<uuid>/<uuid>.(png|jpg)`, <= 4 MiB |
-| `mon_findings(p_session, p_limit=50)` -> jsonb | log-analysis findings with `rule_id, kind, dimension, severity, evidence_quality, coverage, explanation, limitations` plus window coverage; limit 1-100. Keep "technical observations", "monitoring gaps" and "employee output" visibly separate (`supabase/ANALYSIS_CONTRACT.md`) |
-| `mon_activity(p_session)` -> jsonb | idle/app/domain usage: `{windows, partial_windows, idle_ms, unknown_ms, unobserved_ms, ..., apps[{name, ms}], domains[{name, ms}], *_enabled, ...}` (`supabase/ACTIVITY_CONTRACT.md`) |
-| `mon_rating(p_session)` -> jsonb | activity-based rating with its breakdown (`rating, label, state, formula_version, policy_version, productive_ms, neutral_ms, unproductive_ms, uncategorized_ms, idle_ms, observation_coverage, ...`); `no_rating` when no policy (`supabase/RATING_CONTRACT.md`) |
+| `mon_findings(p_session, p_limit=50)` -> jsonb | log-analysis findings with `rule_id, kind, dimension, severity, evidence_quality, coverage, explanation, limitations` plus window coverage; limit 1-100. Keep "technical observations", "monitoring gaps" and "employee output" visibly separate (`docs/supabase/contracts/ANALYSIS_CONTRACT.md`) |
+| `mon_activity(p_session)` -> jsonb | idle/app/domain usage: `{windows, partial_windows, idle_ms, unknown_ms, unobserved_ms, ..., apps[{name, ms}], domains[{name, ms}], *_enabled, ...}` (`docs/supabase/contracts/ACTIVITY_CONTRACT.md`) |
+| `mon_rating(p_session)` -> jsonb | activity-based rating with its breakdown (`rating, label, state, formula_version, policy_version, productive_ms, neutral_ms, unproductive_ms, uncategorized_ms, idle_ms, observation_coverage, ...`); `no_rating` when no policy (`docs/supabase/contracts/RATING_CONTRACT.md`) |
 
 Internal helpers (`mon_can_read`, `mon_session_segments`, `mon_day_split`, `task_spans`, `notif_push`, `my_live_workspaces`, `portfolio_me`, `portfolio_accepted`, `portfolio_projection`, `msg_participant`, ...) are executable by nobody but other definer functions.
 
@@ -253,9 +253,9 @@ The desktop agent is the only client that writes tables directly. Every write is
 | `POST /rest/v1/telemetry_samples?on_conflict=id` | CPU % and memory; `null` = unavailable (never a fake zero) |
 | `POST /storage/v1/object/evidence/<auth uid>/<session id>/<screenshot id>.jpg` with header `x-upsert: true`, then `POST /rest/v1/screenshots?on_conflict=id` | object bytes first (private `evidence` bucket, first path segment must equal the caller's auth uid), then the metadata row |
 | `POST /rest/v1/observations?on_conflict=id` | `kind` in `processes|network|gpu|location`, `status` in `OK|UNSUPPORTED|DENIED|FAILED`, `data jsonb` |
-| `POST /rest/v1/analysis_windows`, `analysis_findings` | on-device log analysis results (`supabase/ANALYSIS_CONTRACT.md`) |
-| `POST /rest/v1/activity_windows`, `activity_ratings` | idle/app/domain windows and ratings (`supabase/ACTIVITY_CONTRACT.md`, `RATING_CONTRACT.md`) |
-| `POST /rest/v1/evidence_batches` | one-minute live batches during a session (`supabase/LIVE_EVIDENCE_CONTRACT.md`) |
+| `POST /rest/v1/analysis_windows`, `analysis_findings` | on-device log analysis results (`docs/supabase/contracts/ANALYSIS_CONTRACT.md`) |
+| `POST /rest/v1/activity_windows`, `activity_ratings` | idle/app/domain windows and ratings (`docs/supabase/contracts/ACTIVITY_CONTRACT.md`, `docs/supabase/contracts/RATING_CONTRACT.md`) |
+| `POST /rest/v1/evidence_batches` | one-minute live batches during a session (`docs/supabase/contracts/LIVE_EVIDENCE_CONTRACT.md`) |
 | `POST /rest/v1/rpc/mon_batches_supported` | the agent asks whether the server accepts live batches |
 
 Order inside one upload: session row and events first, then evidence; local evidence is deleted only after the server confirms. A closed session is uploaded automatically; an open session waits for clock-out unless the person enabled live sending.
@@ -266,7 +266,7 @@ Employee-editability caveat (inherited by every viewer): with their own token an
 
 ## 12. Not built yet
 
-Everything in `pending.md` sections A to G. In API terms the missing functions are:
+Everything in `docs/pending.md` sections A to G. In API terms the missing functions are:
 `task_update`, `task_delete`, assignee add/remove, comments, drafts, task numbers; `ws_my_invitations`, id-based invitation accept/decline, task-linked invitations; facet counts and multi-value filters for `task_list_all`; cross-workspace activity aggregates, flagged-time exclusion, `delete_screenshot`, app/site categories; attachments and avatars (need storage and a CSP decision); organisations, seats, plans, billing and a super-admin app (planned only).
 
 ## 13. Adding or changing an endpoint

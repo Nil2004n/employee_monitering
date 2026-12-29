@@ -1,6 +1,6 @@
 # KeyRing Windows port: scope and plan (PLAN ONLY)
 
-> **Update 2026-12-12:** this is the original scope document and is kept as written. A first experimental Windows implementation now exists (agent core, collectors including Windows Event Log monitoring, per-user setup, browser-host registration) and passes CI on GitHub Actions Windows runners, but it has **not been run on a real Windows desktop** and Windows is **not supported**. Current status and evidence: `docs/platforms/cross_platform_implementation_status.md` (section 10 onwards); how to try it: `installation.md` section 7.
+> **Update 2026-12-12:** this is the original scope document and is kept as written. A first experimental Windows implementation now exists (agent core, collectors including Windows Event Log monitoring, per-user setup, browser-host registration) and passes CI on GitHub Actions Windows runners, but it has **not been run on a real Windows desktop** and Windows is **not supported**. Current status and evidence: `docs/platforms/cross_platform_implementation_status.md` (section 10 onwards); how to try it: `docs/agent/installation.md` section 7.
 
 **Status: not implemented, not supported, not advertised.** The release and the hosted pilot stay **Linux/X11 only**. macOS is out of this milestone. This document changes no code, no hosted Supabase object and no deployment. Windows is marked supported only after the acceptance tests below pass on a real Windows machine; compiling or unit tests are not evidence.
 
@@ -92,7 +92,7 @@ Each stays **off by default**, needs its **own consent** (text shown, "yes" type
 | Live updates / live evidence / live screenshots | unchanged; they only forward what the above produce | each separate, applies from next clock-in | unchanged | depend on W1 sync passing |
 
 ### 3.2 Affected modules
-`activity/AppSources`, `activity/IdleSources`, `activity/BrowserInstaller`, `activity/NativeHost`, `analysis/LogSources` and a new Windows log source + `Rules`, `collect/RobotScreenshots`, `collect/probe/*`, `daemon/AgentDaemon` (source selection), `auth/SupabaseConfig` (per-OS defaults), consent texts and versions, rating policy starter, `installation.md` (only after support is real), extension manifests (host name unchanged).
+`activity/AppSources`, `activity/IdleSources`, `activity/BrowserInstaller`, `activity/NativeHost`, `analysis/LogSources` and a new Windows log source + `Rules`, `collect/RobotScreenshots`, `collect/probe/*`, `daemon/AgentDaemon` (source selection), `auth/SupabaseConfig` (per-OS defaults), consent texts and versions, rating policy starter, `docs/agent/installation.md` (only after support is real), extension manifests (host name unchanged).
 New package `com.keyring.platform.windows` holding the Windows implementations, loaded only on Windows.
 
 ### 3.3 Dependencies
@@ -120,7 +120,7 @@ Per collector, with a fresh standard-user profile and a synthetic account:
 2. W2a: foreground app, idle, screenshots (JNA + existing Robot).
 3. W2b: browser domains registration.
 4. W2c: logs (or formally descope).
-5. Only then: pilot documentation, then a *separate* explicit decision to mark Windows supported. Windows is never added to `installation.md`'s supported list before steps 1-4 pass on hardware.
+5. Only then: pilot documentation, then a *separate* explicit decision to mark Windows supported. Windows is never added to `docs/agent/installation.md`'s supported list before steps 1-4 pass on hardware.
 
 ## 5. Windows test environment needed
 - **Windows 11 (23H2 or later) and Windows 10 22H2**, physical or full VM (Hyper-V/VMware), each with:

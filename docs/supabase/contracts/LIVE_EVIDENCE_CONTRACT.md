@@ -1,6 +1,6 @@
 # Live evidence: one-minute batches, IST display, receipt times (release candidate, local only)
 
-Status: implemented and tested LOCALLY. Not applied to any hosted project. See `HOSTED_RELEASE_PACKET_LIVE_EVIDENCE.md` for the gated rollout.
+Status: implemented and tested LOCALLY. Not applied to any hosted project. See `docs/supabase/records/HOSTED_RELEASE_PACKET_LIVE_EVIDENCE.md` for the gated rollout.
 
 ## 1. Data contract (this is not an HTTP header)
 "Specific header timestamp" is interpreted as a **batch timestamp plus each record's own observation timestamp**. The repository equivalents:

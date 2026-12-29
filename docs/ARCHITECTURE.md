@@ -1,7 +1,7 @@
 # KeyRing architecture
 
-Read this second, after the `README.md`. It explains **what the pieces are, how they fit, and which rules you must not break.**
-For the exact calls see `api_doc.md`; for running and testing see `docs/DEVELOPMENT.md`; for the schema see `docs/DATABASE.md`.
+Read this second, after the root `README.md` and `docs/README.md` (the documentation index). It explains **what the pieces are, how they fit, and which rules you must not break.**
+For the exact calls see `docs/api/api_doc.md`; for running and testing see `docs/DEVELOPMENT.md`; for the schema see `docs/supabase/DATABASE.md`.
 
 ## 1. What KeyRing is
 
@@ -109,18 +109,18 @@ One **agent process per profile** (`KEYRING_HOME`, default `~/.keyring-agent`) o
 | `ui` | JavaFX `MainApp`, `TaskView`, agent lifecycle |
 | `util` | durable file writes, process lock, tiny JSON reader/writer (no JSON library on purpose) |
 
-Key behaviours (details in `README.md` section 4):
+Key behaviours (details in `docs/agent/README.md` section 4):
 - **Collection** happens only for a bound session in `RUNNING` (not on break, not after clock-out, not before sign-in, not after offline authorisation expires).
 - **Recovery:** after a crash, reboot, logout, or more than 2 minutes of silence, collection stays paused until `keyring recover`; the gap is never recorded, and acknowledging writes `RECOVERY_ACK`.
 - **Sync:** closed sessions upload automatically; session row + events first, then evidence; local evidence is deleted only after the server confirms; retries 5 s -> 5 min with jitter; `AUTH_REQUIRED` waits for `keyring login`.
 - **Offline authorisation:** cached membership permits clock-in for `auth.offline-max-days` (default 7). Revocation is only learned online.
 - **Local protection:** profile folder is owner-only; evidence is encrypted with a key held by the OS key store; without a key store the agent records times but no evidence.
 - **Tasks:** `TASK_START` / `TASK_STOP` are ordinary session events (reason = task id); one task at a time; break and clock-out stop a running task. There is no task-time table.
-- **Platforms:** Linux/X11 is the only *supported* platform. Windows is experimental (CI-runner evidence only); macOS is unrun (`installation.md` section 7, `docs/platforms/cross_platform_implementation_status.md`).
+- **Platforms:** Linux/X11 is the only *supported* platform. Windows is experimental (CI-runner evidence only); macOS is unrun (`docs/agent/installation.md` section 7, `docs/platforms/cross_platform_implementation_status.md`).
 
 ## 6. The backend (`supabase/`)
 
-See `docs/DATABASE.md` for tables, grants and the migration list. Principles: migrations are append-only SQL files; every feature has a SQL isolation test in `supabase/tests/` (positive cases, other-tenant, same-workspace peer, anonymous, plus "deliberate weakening" runs that prove the tests can fail); functions are `SECURITY DEFINER` with `set search_path = ''`; the contract file says what the feature promises and what it does not.
+See `docs/supabase/DATABASE.md` for tables, grants and the migration list. Principles: migrations are append-only SQL files; every feature has a SQL isolation test in `supabase/tests/` (positive cases, other-tenant, same-workspace peer, anonymous, plus "deliberate weakening" runs that prove the tests can fail); functions are `SECURITY DEFINER` with `set search_path = ''`; the contract file says what the feature promises and what it does not.
 
 ## 7. Other components
 
@@ -139,5 +139,5 @@ See `docs/DATABASE.md` for tables, grants and the migration list. Principles: mi
 - **Never invent data.** Unavailable = `null`/"unavailable"; unfinished spans are flagged and not counted; days with no records are absent from timesheets.
 - **Keep the three kinds of monitoring output apart** in any screen: technical observations, monitoring gaps/unavailable sources, and employee output (which logs do not establish; never derive a score from them).
 - **Applying a migration to the hosted project is an owner decision.** Prepare, test locally, document, then ask.
-- **Do not run `supabase db push`**: repository file names `0001`-`0004` differ from the hosted version stamps (see `docs/DATABASE.md`).
+- **Do not run `supabase db push`**: repository file names `0001`-`0004` differ from the hosted version stamps (see `docs/supabase/DATABASE.md`).
 - Hosted version stamps are application times, not repository file prefixes.

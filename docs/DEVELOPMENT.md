@@ -23,7 +23,7 @@ node web/dev/server.mjs                 # = npm run dev: the portal at http://12
 web/dev/up.sh 8795                      # throwaway PostgreSQL + gateway; passwords in /tmp/hub-demo/passwords.json
 web/dev/down.sh                         # stop and delete it
 ```
-Demo users: `maya@example.test` (Owner/Admin of Design Team, Collaborator in Support), `eli`, `ana`, `sam`, `olive`, `nina` (all `@example.test`). See `web/README.md` for a guided click-through.
+Demo users: `maya@example.test` (Owner/Admin of Design Team, Collaborator in Support), `eli`, `ana`, `sam`, `olive`, `nina` (all `@example.test`). See `docs/web/README.md` for a guided click-through.
 
 Agent:
 ```sh
@@ -69,13 +69,13 @@ Conventions in tests: each check prints `PASS`/`FAIL name <- detail`; failing ex
 ## 5. How to add a feature (the checklist that every change so far followed)
 
 1. **Decide where the rule lives.** If it is about who may see/do something, it goes in SQL.
-2. **Migration** (`supabase/migrations/<timestamp>_name.sql`), see `docs/DATABASE.md` section 3 for the rules. Never edit an applied one.
+2. **Migration** (`supabase/migrations/<timestamp>_name.sql`), see `docs/supabase/DATABASE.md` section 3 for the rules. Never edit an applied one.
 3. **SQL isolation test** in `supabase/tests/`, registered in `run_local.sh`. Include a refusal for peer, other tenant, no employee record and anonymous.
 4. **Wrapper** in `web/api.js` (parameters named exactly as the SQL `p_...`).
 5. **UI** in the proper page file. Use `h()` from `ui.js` (text only) and widgets from `kit.js`. No `innerHTML`, no `style=` attributes. Give interactive elements `data-testid` for the tests.
 6. **Add new web files** to the `FILES` list of **both** `web/dev/render.py` and `render.mjs`, and to `serve_static.py`, `gateway.py`, `server.mjs`, `local-server.mjs`. Add new MIME types to the same servers.
 7. **Tests:** an HTTP test (`web/test/*_api_test.py`) and a browser journey (`web/test/e2e_*.mjs`), registered in `web/dev/run_checks.sh`. Include markup-like input (`<b>x</b>`) if the feature shows user text (`e2e_markup.mjs`).
-8. **Docs:** update `api_doc.md`, the feature's `supabase/*_CONTRACT.md`, `web/README.md` if a page was added, and move the item out of `pending.md`.
+8. **Docs:** update `docs/api/api_doc.md`, the feature's contract in `docs/supabase/contracts/`, `docs/web/README.md` if a page was added, and move the item out of `docs/pending.md`.
 9. **Ask before applying the migration to the hosted project.**
 
 Agent changes: keep the single HTTP client (`SupabaseClient`); every upload stays an idempotent upsert on a client-generated id; never delete local evidence before the server confirms; add a consent prompt for any new collector and keep it **off** by default; add tests next to the class (`src/test/java/...`, with `testkit/` helpers and fake servers).
@@ -88,9 +88,9 @@ Because of the CSP: no inline styles (use `el.style.prop = ...`), no inline even
 
 ## 7. Releases and hosted changes
 
-Current state: the portal is not deployed; the agent is built locally (unsigned development packages in `dist/`); the hosted Supabase project has all migrations through `20261222` applied (see `docs/DATABASE.md`). There is no signed installer, MSI, notarised macOS build, or auto-update.
+Current state: the portal is not deployed; the agent is built locally (unsigned development packages in `dist/`); the hosted Supabase project has all migrations through `20261222` applied (see `docs/supabase/DATABASE.md`). There is no signed installer, MSI, notarised macOS build, or auto-update.
 
-Approval gates (the owner decides each separately): applying a migration; deleting synthetic hosted data (`supabase/FIXTURES.md`); revoking leftover table privileges on the 10 older tables; renaming `0001`-`0004`; turning on portfolio publishing; deploying the portal; rolling the agent out to real employees (needs disclosure/consent/retention decisions; `docs/history/handover.md` "Blockers").
+Approval gates (the owner decides each separately): applying a migration; deleting synthetic hosted data (`docs/supabase/records/FIXTURES.md`); revoking leftover table privileges on the 10 older tables; renaming `0001`-`0004`; turning on portfolio publishing; deploying the portal; rolling the agent out to real employees (needs disclosure/consent/retention decisions; `docs/history/handover.md` "Blockers").
 
 Packaging: `sh scripts/dist.sh` (Linux/macOS), `java scripts/Package.java` (Windows) -> `dist/keyring-agent-<version>-<os>-<arch>/`. Build on the OS you target.
 
@@ -104,9 +104,9 @@ Packaging: `sh scripts/dist.sh` (Linux/macOS), `java scripts/Package.java` (Wind
 | Portal calls fail with "Cannot reach the service" | CSP `connect-src` blocks the origin, or the project URL is not the pinned one |
 | A new web file is 404 / blocked | not in the `FILES` list of both renderers or the dev servers |
 | HTTP 409 on a task action | stale revision or already-done action (`55000`/`40001`/`23505` are all shown as 409) |
-| `supabase db push` wants to re-apply `0001`-`0004` | do not run it (see `docs/DATABASE.md`, known inconsistency) |
-| Agent: `the KeyRing agent is not running` / `sync: AUTH_REQUIRED` / `collection paused` | see the troubleshooting table in `README.md` section 8 |
+| `supabase db push` wants to re-apply `0001`-`0004` | do not run it (see `docs/supabase/DATABASE.md`, known inconsistency) |
+| Agent: `the KeyRing agent is not running` / `sync: AUTH_REQUIRED` / `collection paused` | see the troubleshooting table in `docs/agent/README.md` section 7 |
 
 ## 9. Reading order for new developers
 
-1. `README.md` (what it is, how the agent is used) -> 2. `docs/ARCHITECTURE.md` -> 3. this file -> 4. `api_doc.md` and `docs/DATABASE.md` -> 5. `supabase/README.md` (contract index) -> 6. `web/README.md` (portal details and click-throughs) -> 7. `pending.md` (what to build next) -> 8. `docs/history/handover.md`/`docs/history/status.md` only for history and verification evidence.
+1. `README.md` (what it is, how the agent is used) -> 2. `docs/ARCHITECTURE.md` -> 3. this file -> 4. `docs/api/api_doc.md` and `docs/supabase/DATABASE.md` -> 5. `docs/supabase/README.md` (contract index) -> 6. `docs/web/README.md` (portal details and click-throughs) -> 7. `docs/pending.md` (what to build next) -> 8. `docs/history/handover.md`/`docs/history/status.md` only for history and verification evidence.

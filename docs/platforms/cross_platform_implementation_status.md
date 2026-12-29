@@ -1,6 +1,6 @@
 # Cross-platform implementation status (first slice)
 
-Companion to `docs/platforms/cross_platform_agent_plan.md`. **No Windows or macOS is supported. Nothing here is installed-platform verification on Windows or macOS.** The Linux/X11 pilot scope, `installation.md` and the README are unchanged. Nothing was committed, pushed, deployed or sent to a hosted project; no migration was touched.
+Companion to `docs/platforms/cross_platform_agent_plan.md`. **No Windows or macOS is supported. Nothing here is installed-platform verification on Windows or macOS.** The Linux/X11 pilot scope, `docs/agent/installation.md` and the README are unchanged. Nothing was committed, pushed, deployed or sent to a hosted project; no migration was touched.
 
 **Update 2026-12-08:** sections 1-9 record the first slice and are partly historical. Where they say "never run on Windows", section 10 supersedes them for **GitHub Actions `windows-latest` runner** evidence only. That is not a Windows 11 desktop, not an installed MSI and not a release check; Windows and macOS remain **unsupported**.
 

@@ -53,7 +53,7 @@ with the CSP header; Chromium launched with `--host-resolver-rules="MAP * ~NOTFO
 - *Regression:* with the old self-only meta and the hosted header the same request is **blocked** (`connect-src` violation for the project origin, no request leaves), which is the defect now removed.
 - *Build guards (unit):* only the exact reviewed origin is accepted (not `http`, not another port, not a trailing slash, not a look-alike, not a wildcard); only `sb_publishable_...` or a legacy JWT whose role is exactly `anon` is accepted as a key (secret, `service_role`, `authenticated`, empty or padded keys are refused); a refused build leaves nothing behind; the app sources contain no key or project origin.
 
-## 2. Review of the migration (unchanged from revision 1, abbreviated; full text in `HUB_CONTRACT.md`)
+## 2. Review of the migration (unchanged from revision 1, abbreviated; full text in `docs/supabase/contracts/HUB_CONTRACT.md`)
 - **Existing memberships:** `add column role ... not null default 'employee'`; the migration has no INSERT, UPDATE, DELETE, GRANT or REVOKE on `workspace_members`, so **no existing membership can become a manager**.
   Remote (observed in the previous pass) 9 memberships, all same-tenant: `ACT-WS` F, G; `ACT-WS-X` H; `TEST-WS` A, C, D; `TEST-WS-B` B; `TEST-WS-E` E (synthetic) and `DEV-WS` the one real account. Expected after apply: 9 rows `employee`, 0 managers; the real account's membership becomes `employee` and nobody can manage `DEV-WS` until the owner provisions a manager.
 - **Functions:** 6 `SECURITY DEFINER` functions, all with `search_path = ''`, executable by `authenticated` only (project default ACL for functions grants nothing to anon or PUBLIC, so the explicit grants are what make the API work); the three write functions are `SECURITY INVOKER` so the table policies authorize them; identity comes only from `auth.uid()`.
@@ -129,7 +129,7 @@ Stop rules: an unauthorized write that succeeds, an unexpected write, or a faile
 ## 5. Announcement retention (unresolved before any real rollout)
 Managers' deletes are **hard deletes**: nothing is archived and there is no deletion history. This is **accepted for synthetic announcements only**, so the verification can proceed on it. Before any real rollout it must be decided
 whether announcements are retained, archived (for example `archived_at` and `archived_by`, hidden from the feed, purged after a stated period), expire, keep edit history, and who may recover a deleted one, as part of the privacy, consent, retention and local-law review. A change away from hard delete is a later migration
-(a column, policies and a purge rule). Recorded in `HUB_CONTRACT.md` and `docs/history/status.md`.
+(a column, policies and a purge rule). Recorded in `docs/supabase/contracts/HUB_CONTRACT.md` and `docs/history/status.md`.
 
 ## 6. Status, blockers, and what is NOT being approved
 Proposed migration: `supabase/migrations/20261204000000_workspace_hub.sql` (sha256 `b6acafe469e7e7c8095a46f44082915e9397fdbd2b47f76ab3dd67f9d88667ee`, unchanged).

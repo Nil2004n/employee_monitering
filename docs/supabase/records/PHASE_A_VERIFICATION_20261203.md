@@ -1,6 +1,6 @@
 # Phase A live verification record (2026-12-03; project `peicgddznzeumuftieok`; synthetic data only)
 
-Authorized: Phase A only, packet `LIVE_VERIFICATION_PACKET_PHASE2B.md` revision 3, agent fix `b9a9ea3`, documentation
+Authorized: Phase A only, packet `docs/supabase/records/LIVE_VERIFICATION_PACKET_PHASE2B.md` revision 3, agent fix `b9a9ea3`, documentation
 checkpoint `c63e3af`. **Not done (not authorized):** Phase B screenshots, Storage writes, any historical audit or repair,
 fixture cleanup, other policy or privilege changes, real employee enrollment. Nothing pushed.
 

@@ -1,4 +1,4 @@
-// Direct messages inside one workspace (see supabase/MESSAGES_CONTRACT.md). Only the two people in a conversation can read it. Message text is plain text and is rendered as text.
+// Direct messages inside one workspace (see docs/supabase/contracts/MESSAGES_CONTRACT.md). Only the two people in a conversation can read it. Message text is plain text and is rendered as text.
 import { messages, hub } from "./api.js";
 import { h, explain, problem, loading, fmtDateTimeFull, roleLabel, isAdmin, personLabel } from "./ui.js";
 

@@ -78,4 +78,4 @@ explicit check and `search_path = ''`.
 The privacy, consent, retention and local-law review remains unresolved and must precede enrolling any real person.
 
 ## Hosted verification
-Not done. The review, the read-only preflight, the proposed synthetic verification, the hosting checklist and the retention decision are in `HUB_HOSTED_VERIFICATION_PACKET.md`.
+Not done. The review, the read-only preflight, the proposed synthetic verification, the hosting checklist and the retention decision are in `docs/supabase/records/HUB_HOSTED_VERIFICATION_PACKET.md`.

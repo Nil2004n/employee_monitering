@@ -5,10 +5,10 @@ This is a request for approval, not a record of a change. Nothing in this file w
 
 ## What the migration adds (one file, never applied, so it may still be edited)
 Tables `activity_windows` (per-minute idle, application and browser-domain aggregates) and `activity_ratings` (one
-derived row per session). Data contracts: `ACTIVITY_CONTRACT.md` (`activity/3`), `RATING_CONTRACT.md`
+derived row per session). Data contracts: `docs/supabase/contracts/ACTIVITY_CONTRACT.md` (`activity/3`), `docs/supabase/contracts/RATING_CONTRACT.md`
 (`activity-rating/1`). The agent sends no raw input, titles, URLs or policy content, and no column is meant to hold
 them. **The database does not enforce this**: `app_ms`, `domain_ms` and `browser_apps` accept any JSON object or array
-under their size caps, so a modified client could write arbitrary text there (see `LIVE_VERIFICATION_PACKET_PHASE2B.md`).
+under their size caps, so a modified client could write arbitrary text there (see `docs/supabase/records/LIVE_VERIFICATION_PACKET_PHASE2B.md`).
 
 ## Security properties (tested on a local PostgreSQL 18; the project runs 17.12)
 - RLS enabled on both tables; `revoke all ... from anon, authenticated`, then `grant select, insert, update` to
@@ -37,6 +37,6 @@ Privilege changes on the older tables (MAINTAIN/REFERENCES/TRIGGER), fixture del
 server-side screenshot retention, manager policies or read access, and anything for Phase 3.
 
 
-**Superseded in part by Option B (2026-12-03, local):** see `LIVE_VERIFICATION_PACKET_PHASE2B.md` revision 2 and
-`MIGRATION_DIFF_option_b.diff`. The JSON columns now have structure checks, ratings are unique per session and formula
+**Superseded in part by Option B (2026-12-03, local):** see `docs/supabase/records/LIVE_VERIFICATION_PACKET_PHASE2B.md` revision 2 and
+`docs/supabase/records/MIGRATION_DIFF_option_b.diff`. The JSON columns now have structure checks, ratings are unique per session and formula
 version with the threshold decision enforced on integers, and policy/source/version fields are constrained.

@@ -1,9 +1,9 @@
-> **EXECUTED 2026-12-03 (Phase A only): see `PHASE_A_VERIFICATION_20261203.md`.** The text below is the approved plan as written.
+> **EXECUTED 2026-12-03 (Phase A only): see `docs/supabase/records/PHASE_A_VERIFICATION_20261203.md`.** The text below is the approved plan as written.
 
 # Phase 2B live-verification approval packet, revision 3 (Option B + clock-in fix; prepared 2026-12-03; **nothing in it has been executed remotely**)
 
 **Revision 3 (this file, after fix commit `b9a9ea3`).** The approved step-0 dry run of revision 2 found a product defect (a
-second session on one profile inherited the previous session's events; see `CLOCKIN_EVENTS_FIX.md`). It is fixed
+second session on one profile inherited the previous session's events; see `docs/supabase/records/CLOCKIN_EVENTS_FIX.md`). It is fixed
 locally with a regression test, and the dry run was repeated: hostname `synthetic-f`, one **rated** and one
 **insufficient** case, event ids disjoint, ratings agree with an independent recompute. **The earlier approval remains on
 hold; no migration, fixture or remote call has happened.** The Phase A plan below is unchanged except that F's two
@@ -31,7 +31,7 @@ but **17 itself was not run**; first apply on the project will be its first 17 e
 | Migration history (CONFIRMED REMOTELY) | `20261130115433 phase1_min_tables`, `20261130115448 phase1_rls`, `20261130115503 phase1_evidence`, `20261130115516 phase2_observations`, `20261130121006 revoke_client_truncate`, `20261202145926 analysis_windows_findings`. The last applied is `20261202145926`; the local `20261203000000_activity_windows.sql` is **not** applied. Local files `0001`-`0004` still carry their old names (known, unchanged, not repaired). |
 | Name collisions (CONFIRMED REMOTELY) | none: no relation named `activity_*`, `app_usage*`, `domain_usage*`; no policy on, no index named `activity_*`; no `activity*` function in `public`. |
 | Prerequisites (CONFIRMED REMOTELY) | `auth.uid()` exists; `work_sessions`, `tenants`, `workspaces`, `employees`, `devices` exist with RLS on; `work_sessions` has `id, tenant_id, workspace_id, employee_id, device_id, clock_in_at, clock_out_at, created_at`; roles `anon`, `authenticated`, `service_role` exist. |
-| Existing tables (CONFIRMED REMOTELY) | 12 public tables, all RLS on; rows: tenants 4, workspaces 4, employees 6, members 6, devices 4, sessions 5, events 16, telemetry 45, screenshots 8, observations 4, analysis_windows 2, analysis_findings 3; 8 Storage objects. This equals the totals in `FIXTURES.md`: nothing drifted. |
+| Existing tables (CONFIRMED REMOTELY) | 12 public tables, all RLS on; rows: tenants 4, workspaces 4, employees 6, members 6, devices 4, sessions 5, events 16, telemetry 45, screenshots 8, observations 4, analysis_windows 2, analysis_findings 3; 8 Storage objects. This equals the totals in `docs/supabase/records/FIXTURES.md`: nothing drifted. |
 | Same policy pattern already live (CONFIRMED REMOTELY) | `analysis_windows` and `analysis_findings` carry exactly the pattern the new tables reuse: three permissive own-row policies each plus restrictive session/window-binding insert and update policies. |
 | Effective client privileges of that pattern (CONFIRMED REMOTELY) | On `analysis_windows` and `analysis_findings`: `anon` none; `authenticated` INSERT, SELECT, UPDATE only; `service_role` MAINTAIN, REFERENCES, TRIGGER, TRUNCATE (project defaults, no table data privileges). |
 | Default ACL for new tables (CONFIRMED REMOTELY) | objects created by `postgres` in `public` default to `anon` and `authenticated` = REFERENCES, TRIGGER, MAINTAIN and `service_role` = TRUNCATE, REFERENCES, TRIGGER, MAINTAIN. The migration's `revoke all ... from anon, authenticated` is therefore required, and it worked this way for the analysis tables. |
@@ -41,10 +41,10 @@ but **17 itself was not run**; first apply on the project will be its first 17 e
 | Advisors (security, CONFIRMED REMOTELY) | one WARN: leaked-password protection disabled (dashboard setting; unrelated to this migration). Performance advisors were not re-run. |
 | Proposed fixture names (CONFIRMED REMOTELY) | no existing `auth.users`, tenants, workspaces (including codes `ACT-WS`, `ACT-WS-X`) or employees match the proposed ids/emails below. |
 
-Two documentation corrections were made while reviewing: `ACTIVITY_CONTRACT.md` now lists `browser_apps`, and
-`MIGRATION_PREFLIGHT_20261203.md` no longer says the columns *cannot* hold raw text (the database does not stop it).
+Two documentation corrections were made while reviewing: `docs/supabase/contracts/ACTIVITY_CONTRACT.md` now lists `browser_apps`, and
+`docs/supabase/records/MIGRATION_PREFLIGHT_20261203.md` no longer says the columns *cannot* hold raw text (the database does not stop it).
 
-## 2. Revised migration: what changed (diff in `MIGRATION_DIFF_option_b.diff`, 110 lines against `49325a4`)
+## 2. Revised migration: what changed (diff in `docs/supabase/records/MIGRATION_DIFF_option_b.diff`, 110 lines against `49325a4`)
 Only `supabase/migrations/20261203000000_activity_windows.sql` (unapplied) changed. Older tables, privileges and policies
 are untouched.
 1. **One rating per session per formula version:** `unique (session_id, formula_version)`. The agent's stable id is the
@@ -149,7 +149,7 @@ Denied attempts must write **0** rows; counts are taken before and after.
    `apply_migration` (not `db push`), then rename the local file to the server's version and run the read-only
    post-checks (advisors; grants on the new tables; policy list; a first run of the constraints on PostgreSQL 17.12).
 2. Create fixtures F, G, H (exact list above).
-3. Run Phase A as written; the step-0 dry run has been done (twice) and is recorded in `CLOCKIN_EVENTS_FIX.md`.
+3. Run Phase A as written; the step-0 dry run has been done (twice) and is recorded in `docs/supabase/records/CLOCKIN_EVENTS_FIX.md`.
 **Unchanged and open:** the privacy, consent, retention and local-law review is **unresolved** and must be completed before
 any rollout involving real employees; server-side screenshot retention is not enforced; older-table MAINTAIN/REFERENCES/
 TRIGGER cleanup, fixture cleanup (including A to E), policy changes and Phase 3 are outside this packet.
