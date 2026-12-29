@@ -72,9 +72,9 @@ Files are applied in name order. **Never edit a migration that has been applied;
 | `20261220000000_notifications` | notifications + triggers | applied 2026-12-23 |
 | `20261221000000_messages` | direct messages | applied 2026-12-23 |
 | `20261222000000_dashboard_overview` | `dash_overview`, `task_list_all`, `people_all`, `completed_at` | applied 2026-12-27 |
-| `20261229000000_task_management` | task numbers, `task_update`, `task_delete`, assignee add/remove, comments, drafts, creator in lists, status and due date on create, job title | see below |
+| `20261229000000_task_management` | task numbers, `task_update`, `task_delete`, assignee add/remove, comments, drafts, creator in lists, status and due date on create, job title | **prepared and tested locally, NOT applied** (the hosted apply needs an interactive confirmation; checked 2026-12-29: the hosted project has 0 tasks, so the numbering backfill is trivial) |
 
-**Verified 2026-12-29 (read-only `list_migrations` on the hosted project): all 26 repository migrations are applied; nothing is pending.** Hosted version stamps by repository file:
+**Verified 2026-12-29 (read-only `list_migrations` on the hosted project): the first 26 repository migrations are applied. `20261229000000_task_management` is the only one pending.** Hosted version stamps by repository file:
 
 | Repository file | Hosted version |
 |---|---|
