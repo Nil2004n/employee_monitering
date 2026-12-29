@@ -7,7 +7,7 @@ window as its clients, and automatic upload to Supabase.
 **Status:** Linux/X11 is the only **supported** platform: Phase 2 and the log-monitoring milestone are closed (`docs/history/status.md`), verified on Linux/X11 including live uploads and tenant isolation
 against the Supabase project. **Windows is experimental:** setup, the agent, the optional collectors (including Windows Event Log monitoring) and browser-host registration run green on
 GitHub Actions Windows runners (Windows Server 2022 and 2025), but **not yet on a real Windows desktop**, so no Windows collector is verified and Windows is not supported
-(`installation.md` section 7, `docs/platforms/cross_platform_implementation_status.md`). macOS is unverified. Sign-in with a real (non-test) account and Windows/macOS verification on real machines are pending (see `docs/history/status.md`).
+(`docs/agent/installation.md` section 7, `docs/platforms/cross_platform_implementation_status.md`). macOS is unverified. Sign-in with a real (non-test) account and Windows/macOS verification on real machines are pending (see `docs/history/status.md`).
 
 ## 1. Requirements
 
@@ -34,7 +34,7 @@ sh scripts/dist.sh             # Linux/macOS package with bundled runtime
 java scripts\Package.java      # the same on Windows (experimental: see below)
 ```
 
-**Windows (experimental, from PowerShell; details in `installation.md` section 7):**
+**Windows (experimental, from PowerShell; details in `docs/agent/installation.md` section 7):**
 ```powershell
 winget install --id Git.Git -e ; winget install --id ezwinports.make -e   # once; then open a new terminal
 make install-win      # JDK 21, Maven, Firefox if missing; changes nothing in your user environment
@@ -46,7 +46,7 @@ make browser          # registers the browser host (Chrome, Edge, Firefox); load
 **Without make: `setup.exe`.** Double-click `setup.exe` in the KeyRing folder: a window installs the tools, builds and sets KeyRing up, registers the browsers, starts the agent, then
 offers the optional features (each with its own **Allow** / **Cancel**; Cancel is the default and records nothing), signs you in (the password goes only to `keyring`, never saved or logged)
 and opens the KeyRing window. It runs the same `scripts\windows\keyring.ps1` steps as the Makefile, in the same order. Terminal options (`--dry-run`, `--only status`, `--skip-install`, ...) are in
-`installation.md` section 7. It is built from `installer/` (Go; `installer/build.sh`) and is **unsigned** (SmartScreen may warn). Evidence: Go and PowerShell self-tests, and CI builds and runs its steps
+`docs/agent/installation.md` section 7. It is built from `installer/` (Go; `installer/build.sh`) and is **unsigned** (SmartScreen may warn). Evidence: Go and PowerShell self-tests, and CI builds and runs its steps
 on two Windows Server runners; the window itself has **not** been seen or clicked on a real Windows desktop.
 
 The Windows collectors (foreground application, idle time, screenshots, browser domains, Event Log monitoring) are implemented but **unverified on a real desktop** and sit behind
@@ -93,12 +93,12 @@ keyring clock-out                   # local and immediate; upload follows automa
 keyring recover                     # acknowledge an interruption
 keyring monitor [on|off|status]     # log monitoring (see Collection)
 keyring activity [on|off|status]    # idle time and input recency (off until enabled; needs the xprintidle package, tested 0.3.0-1)
-keyring rating                       # latest activity-based rating with its breakdown (needs a policy; see supabase/RATING_CONTRACT.md)
+keyring rating                       # latest activity-based rating with its breakdown (needs a policy; see docs/supabase/contracts/RATING_CONTRACT.md)
 keyring live [on|off|status]         # send start/break/resume/finish while a session runs (off until you enable it; applies from your next clock-in)
 keyring live-evidence [on|off|status]  # send the evidence you enabled in one-minute batches while a session runs (off until you enable it)
 keyring live-screenshots [on|off|status]  # also send screenshots while a session runs (a further, separate choice)
-keyring screenshots [on|off|status]  # screen images of one display (off until enabled; the text you acknowledge says who can read the uploaded images; see supabase/SCREENSHOTS.md)
-keyring domains [on|off|status]     # browser domains via the Chromium extension (see extension/chromium/README.md)
+keyring screenshots [on|off|status]  # screen images of one display (off until enabled; the text you acknowledge says who can read the uploaded images; see docs/supabase/contracts/SCREENSHOTS.md)
+keyring domains [on|off|status]     # browser domains via the Chromium extension (see docs/extension/README.md)
 keyring browser install|uninstall   # register the native-messaging host for one explicit extension id
 keyring apps [on|off|status]        # foreground application usage (off until enabled; needs xprop and an EWMH window manager)
 keyring findings                    # latest explainable results
@@ -155,7 +155,7 @@ computer with fixed rules, and keeps only derived counts and findings. It reads
 nothing before you turn it on, during breaks, after clock-out, or for the gap
 after a restart. Raw log text is discarded; application names are kept only if
 you list them in `logs.approved-apps`. Results upload after clock-out, with the
-session. It makes no productivity assessment. Details: `supabase/ANALYSIS_CONTRACT.md`.
+session. It makes no productivity assessment. Details: `docs/supabase/contracts/ANALYSIS_CONTRACT.md`.
 
 **Synchronization.** Closed sessions upload automatically (open sessions wait for
 clock-out). Session times and events go first, then evidence. States:
@@ -240,12 +240,12 @@ resumes an unacknowledged session.
 ## 8. Not included
 
 - **Agent:** sign-up and account management live in the web portal (`#/signup`); the agent only signs in (`keyring login`) and clocks in/out. No signed installer, MSI, notarised macOS build or auto-update. Before production: Windows Authenticode signing, Apple Developer ID signing and notarization (also needed for stable macOS privacy permissions), Linux package signing.
-- **Portal:** not deployed (hosting target is an owner decision); no Git/project integrations, analytics, organisations/seats/billing (planned only, `pending.md` section G), attachments, comments, task editing/deletion (`pending.md` section A).
+- **Portal:** not deployed (hosting target is an owner decision); no Git/project integrations, analytics, organisations/seats/billing (planned only, `docs/pending.md` section G), attachments, comments, task editing/deletion (`docs/pending.md` section A).
 - **Policy:** data retention, disclosure and consent text are undecided; they block real-employee rollout (`docs/history/handover.md`).
 
 ## Roadmap
 
-`pending.md` is the current to-do list in build order. `docs/history/plan.md` is the original phase plan (Phases 1, 2, 2B and 3 are implemented locally and, for the database, applied to the hosted project); `docs/history/status.md` is the dated verification log.
+`docs/pending.md` is the current to-do list in build order. `docs/history/plan.md` is the original phase plan (Phases 1, 2, 2B and 3 are implemented locally and, for the database, applied to the hosted project); `docs/history/status.md` is the dated verification log.
 
 ## Times
 Every time in the web portal is shown in **IST (Asia/Kolkata, UTC+05:30)** and labelled; stored and API times are UTC. The workspace timezone only decides which day or week a timesheet total belongs to (both zones are named on the page when they differ).

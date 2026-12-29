@@ -1,6 +1,6 @@
 # KeyRing web portal
 
-> Orientation first: `../docs/ARCHITECTURE.md` (section 4 is the file map and routes), `../docs/DEVELOPMENT.md` (run, test, add a feature), `docs/api/api_doc.md` (every call this portal makes). This file holds the details and click-throughs.
+> Orientation first: `docs/ARCHITECTURE.md` (section 4 is the file map and routes), `docs/DEVELOPMENT.md` (run, test, add a feature), `docs/api/api_doc.md` (every call this portal makes). This file holds the details and click-throughs.
 
 A static web app: **sign in, workspace landing page, People, announcements, sessions and timesheets, charts and probes, screenshots, findings, activity and ratings, tasks with private reviews, a private profile and an opt-in portfolio**, with workspace-scoped roles.
 Plain ES modules, no build step, no dependencies. **Nothing here is deployed.** The local demo uses synthetic data only; the hosted dev server (`npm run dev`) talks to the real project, so use real accounts deliberately. Besides the pages listed here the portal has the Dashboard, Tasks, Activity Monitoring, Notifications, Messages, Search and Account screens (sections below).

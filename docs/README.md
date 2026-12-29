@@ -12,8 +12,8 @@ The only Markdown file outside `docs/` is the project `README.md`. Each part of 
 | **Tests** | `src/test`, `supabase/tests`, `web/test`, `extension/**/test` | `docs/tests/README.md` |
 | **Browser extension** | `extension/` | `docs/extension/README.md`, `docs/extension/installation.md` |
 | **Build, packaging, installers, scripts, config** | `Makefile`, `mk/`, `scripts/`, `installer/`, `config/`, `pom.xml` | `docs/build/README.md` |
-| **Windows and macOS** | - | `docs/platforms/` (`windows-installation.md`, plans and implementation status) |
+| **Windows and macOS** | - | `docs/platforms/` (Windows installation, plans, implementation status) |
 | **What to build next** | - | `docs/pending.md` |
-| **History and evidence** | - | `docs/history/` (`status.md` verification log, `handover.md` blockers and approvals, `plan.md`, CI `report.md` and `ci-logs/`) |
+| **History and evidence** | - | `docs/history/` (verification log, hand-over blockers and approvals, phase plan, CI report and logs) |
 
 Rules: when you change behaviour, update `docs/api/api_doc.md` and the matching contract in the same commit, and remove the finished item from `docs/pending.md`. Paths inside the docs are written from the repository root.
