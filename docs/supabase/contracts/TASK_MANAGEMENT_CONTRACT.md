@@ -1,6 +1,6 @@
 # Task management: edit, delete, numbers, comments, drafts, assignees, creator (contract)
 
-Migration `supabase/migrations/20261229000000_task_management.sql` (section A of `docs/pending.md`). Tests: `supabase/tests/task_management_isolation.sql` (193 checks) and `task_management_upgrade.sh` (8 checks, the upgrade of existing tasks). Applied to the hosted project: see `docs/supabase/DATABASE.md`.
+Migration `supabase/migrations/20261229000000_task_management.sql` (section A of `docs/pending.md`). Tests: `supabase/tests/task_management_isolation.sql` (193 checks) and `task_management_upgrade.sh` (8 checks, the upgrade of existing tasks). **Applied to the hosted project 2026-12-29** (`20261229163006_task_management`; the function and constraint definitions were hashed on both sides and match).
 Builds on `TASKS_CONTRACT.md`. Nothing here gives a client a table privilege: new tables have RLS on and no policy; every call is a `SECURITY DEFINER` function with an explicit caller check, and refuses a missing task exactly like a forbidden one (`42501`).
 
 ## What changed

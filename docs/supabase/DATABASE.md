@@ -72,9 +72,9 @@ Files are applied in name order. **Never edit a migration that has been applied;
 | `20261220000000_notifications` | notifications + triggers | applied 2026-12-23 |
 | `20261221000000_messages` | direct messages | applied 2026-12-23 |
 | `20261222000000_dashboard_overview` | `dash_overview`, `task_list_all`, `people_all`, `completed_at` | applied 2026-12-27 |
-| `20261229000000_task_management` | task numbers, `task_update`, `task_delete`, assignee add/remove, comments, drafts, creator in lists, status and due date on create, job title | **prepared and tested locally, NOT applied** (the hosted apply needs an interactive confirmation; checked 2026-12-29: the hosted project has 0 tasks, so the numbering backfill is trivial) |
+| `20261229000000_task_management` | task numbers, `task_update`, `task_delete`, assignee add/remove, comments, drafts, creator in lists, status and due date on create, job title | applied 2026-12-29 (hosted `20261229163006_task_management`; verified: all 23 function definitions and both check constraints hash identically to the local build) |
 
-**Verified 2026-12-29 (read-only `list_migrations` on the hosted project): the first 26 repository migrations are applied. `20261229000000_task_management` is the only one pending.** Hosted version stamps by repository file:
+**Verified 2026-12-29 (read-only `list_migrations` on the hosted project): all 27 repository migrations are applied (the 27th, `task_management`, on 2026-12-29).** Hosted version stamps by repository file:
 
 | Repository file | Hosted version |
 |---|---|
@@ -89,6 +89,7 @@ Files are applied in name order. **Never edit a migration that has been applied;
 | `20261215000000_task_time` | `20261219105348` |
 | `20261216`..`20261221` | `20261223192702`, `192851`, `192910`, `192912`, `192941`, `193004` |
 | `20261222000000_dashboard_overview` | `20261227060545` |
+| `20261229000000_task_management` | `20261229163006` |
 
 Re-check with the Supabase dashboard (Database -> Migrations) or `supabase migration list` before relying on this after later changes.
 
