@@ -1,5 +1,5 @@
 # Checks only: build, test, package smoke. No signing, no publishing, no secrets, no artifact upload, no hosted-project access.
-# A green job is a CI-runner result, NOT installed-platform verification (see cross_platform_agent_plan.md).
+# A green job is a CI-runner result, NOT installed-platform verification (see docs/platforms/cross_platform_agent_plan.md).
 # The Windows job is informational (continue-on-error) until it has had a green run; then remove that line to make it required.
 # Every check asserts an exit status and, for an expected refusal, the reason text: no blanket "exit 0", no masked pipeline.
 # If "make setup-win" fails it is the primary red step and every check that needs the package is SKIPPED, not reported as its own failure.

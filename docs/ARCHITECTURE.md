@@ -51,7 +51,7 @@ There is **no application server of our own.** The browser and the agent talk st
 2. **Missing and forbidden look the same** (`42501`), so ids cannot be probed.
 3. **Tenant isolation:** a membership counts only when employee tenant = workspace tenant. Cross-tenant rows grant nothing.
 4. **Monitoring is not administration.** Reading someone else's sessions, screenshots, telemetry, activity or rating requires `mon_can_read`: the person themself, or an Owner/Admin **who was granted monitoring access** (`ws_set_monitoring`, Owner only). Collaborators never read others.
-5. **Employee-reported data is not tamper-proof.** An employee can edit (not delete) their own evidence rows with their own token, because idempotent upload depends on UPDATE. Every screen labels such data as device-reported. If you add integrity guarantees (immutable accepted records, audit log) record the decision in `handover.md`.
+5. **Employee-reported data is not tamper-proof.** An employee can edit (not delete) their own evidence rows with their own token, because idempotent upload depends on UPDATE. Every screen labels such data as device-reported. If you add integrity guarantees (immutable accepted records, audit log) record the decision in `docs/history/handover.md`.
 6. **Privacy by omission.** Never collected: keystrokes, clipboard, passwords, packet contents, repository contents, window titles, process arguments. Notifications never carry feedback text, instructions, tokens or emails. Missing evidence is shown as "no records", never as zero or "no problems". Collectors are off until the person consents to each (text shown, type `yes`).
 7. **Web hardening:** strict Content-Security-Policy (`script-src 'self'`, no inline scripts or styles, `connect-src` = self + the one pinned project origin, `frame-ancestors 'none'` in the header). All user text is inserted as text nodes, **never `innerHTML`**. No secret or service-role key anywhere; the build refuses one.
 8. **Invitation tokens** are random, only their SHA-256 is stored, they are returned once and expire after 7 days. **Class codes** are random 12-hex strings that can be switched off or rotated at any time.
@@ -116,7 +116,7 @@ Key behaviours (details in `README.md` section 4):
 - **Offline authorisation:** cached membership permits clock-in for `auth.offline-max-days` (default 7). Revocation is only learned online.
 - **Local protection:** profile folder is owner-only; evidence is encrypted with a key held by the OS key store; without a key store the agent records times but no evidence.
 - **Tasks:** `TASK_START` / `TASK_STOP` are ordinary session events (reason = task id); one task at a time; break and clock-out stop a running task. There is no task-time table.
-- **Platforms:** Linux/X11 is the only *supported* platform. Windows is experimental (CI-runner evidence only); macOS is unrun (`installation.md` section 7, `cross_platform_implementation_status.md`).
+- **Platforms:** Linux/X11 is the only *supported* platform. Windows is experimental (CI-runner evidence only); macOS is unrun (`installation.md` section 7, `docs/platforms/cross_platform_implementation_status.md`).
 
 ## 6. The backend (`supabase/`)
 
@@ -129,7 +129,7 @@ See `docs/DATABASE.md` for tables, grants and the migration list. Principles: mi
 | Browser extension | `extension/chromium`, `extension/firefox`, `extension/test/journey.mjs` | Manifest V3. Sends only the registrable domain (public-suffix list built by `build-psl.mjs`) to the agent via a native-messaging host registered by `keyring browser install`. Popup is text only and makes no network request |
 | `setup.exe` | `installer/` (Go) | Windows launcher that runs the same `scripts/windows/keyring.ps1` steps as `make setup-win`. Unsigned. Built with `installer/build.sh` |
 | Packaging | `scripts/dist.sh`, `scripts/Package.java`, `package-*.{sh,ps1}`, `mk/*.mk`, `Makefile` | `jpackage` with a bundled Java runtime; output in `dist/` (unsigned development builds) |
-| CI | `.github/workflows/ci.yml`, `ci-logs/` | Linux build+test, Windows jobs (informational), Go tests for `setup.exe`. No secrets, no hosted access |
+| CI | `.github/workflows/ci.yml`, `docs/history/ci-logs/` | Linux build+test, Windows jobs (informational), Go tests for `setup.exe`. No secrets, no hosted access |
 
 ## 8. Design rules worth knowing before you change anything
 

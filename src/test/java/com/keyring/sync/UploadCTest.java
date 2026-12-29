@@ -26,7 +26,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** MOCKED: proves client upload behavior, not server RLS. See status.md. */
+/** MOCKED: proves client upload behavior, not server RLS. See docs/history/status.md. */
 class UploadCTest {
     @TempDir
     Path dir;

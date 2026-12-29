@@ -1,15 +1,15 @@
-# plan.md — eight-phase plan and checklists
+# docs/history/plan.md — eight-phase plan and checklists
 
 > **Orientation (2026-12-29):** this is the original phase plan and checklists; most of it is built. The live to-do list is `pending.md`. Current architecture: `docs/ARCHITECTURE.md`.
 
 > Phase 1 text below is historical; its live checks were largely completed in
-> Phase 2 (see status.md).
+> Phase 2 (see docs/history/status.md).
 >
 > **PHASE 1 CLOSED 2026-11-30: IMPLEMENTATION COMPLETE — LIVE INTEGRATION
 > VERIFICATION PENDING.** All Milestone A–D work is implemented and locally
 > verified (`mvn test`: 76 run, 0 failures). No live Supabase writes were made;
 > no live success is claimed. Remaining Phase 1 items are human-gated live
-> acceptance checks (see status.md §C). No Phase 2 work begins here.
+> acceptance checks (see docs/history/status.md §C). No Phase 2 work begins here.
 
 > Note (discrepancy record): the repo contained no prior plan/status/architecture
 > docs, only `LICENSE`, `.mcp.json`, `.claude/`. This file starts the plan from the
@@ -20,7 +20,7 @@
 | # | Phase | State |
 |---|---|---|
 | 1 | First working Java employee app and Supabase uploads | closed 2026-11-30 |
-| 2 | Independent agent, automatic sync, recovery, protected storage, collectors; log monitoring and on-device analysis | closed (Linux; see `status.md`) |
+| 2 | Independent agent, automatic sync, recovery, protected storage, collectors; log monitoring and on-device analysis | closed (Linux; see `docs/history/status.md`) |
 | 2B | Remaining endpoint features: 2B-1 work-activity evidence (F1-F6) | recorded 2026-12-03; F1-F5 implemented locally and F6 for X11 (migration prepared, not applied; Wayland, macOS, multi-display, server retention and real policies pending) |
 | 3a | Workspace hub: web login, roles, join code, people, announcements | **built and verified locally on synthetic data (2026-12-03); migration prepared, not applied**; join code/invite deferred; see `supabase/HUB_CONTRACT.md` and `web/README.md` |
 | 3b | Monitoring views: employees, devices, sessions, timesheets, telemetry, screenshots, findings | **slice 1 (sessions, breaks, daily timesheets; workspace-scoped access) built and verified locally, migration prepared, not applied**; charts, screenshots, findings, app/domain/rating views pending; see `supabase/MONITORING_CONTRACT.md` |
@@ -60,7 +60,7 @@ exists only as the transparent, versioned, coverage-gated "activity-based rating
 - Pending evidence is encrypted by the existing storage; ids are stable and uploads retry-safe. No weakened
   RLS and no service-role credentials.
 - No claim for Windows, macOS or Wayland until run there.
-  (Update 2026-12-12: an experimental Windows implementation exists and passes CI on GitHub Actions Windows runners, but nothing is claimed for Windows until it runs on a real desktop; see `cross_platform_implementation_status.md`.)
+  (Update 2026-12-12: an experimental Windows implementation exists and passes CI on GitHub Actions Windows runners, but nothing is claimed for Windows until it runs on a real desktop; see `docs/platforms/cross_platform_implementation_status.md`.)
 - Ratings and findings are device-reported and owner-editable, not tamper-proof.
 
 | # | Feature | Why | Dependencies | Acceptance check | Blocks Phase 3? |
@@ -89,7 +89,7 @@ remote policy changes need separate approval; no `db push`.
 - *Time semantics:* time is "idle" only after the idle counter passes the threshold; earlier quiet time counts
   as active. This is a convention, not a measurement of effort.
 
-### Verification debt (not features; see `status.md` "Pending")
+### Verification debt (not features; see `docs/history/status.md` "Pending")
 Genuine non-`adm` account; live system-journal coverage; sign-in and a full session with the owner's real
 account; Windows and macOS runtime; live forged inserts into the older tables; Storage cross-access.
 Separate least-privilege follow-up, **not authorized**: MAINTAIN on the 10 older tables for `anon` and
@@ -211,15 +211,15 @@ isolation tests first; any remote migration, fixture or privilege change needs s
 
 ## Endpoint milestone — local log monitoring and on-device analysis (2026-12-02) — CLOSED
 Implementation complete; Linux local/mock tests and executed live upload, isolation and replay checks
-passed; remaining verification gaps are listed in `status.md`. Next: resolve Phase 2B input, then Phase 3 (not started).
+passed; remaining verification gaps are listed in `docs/history/status.md`. Next: resolve Phase 2B input, then Phase 3 (not started).
 - [x] A: Linux journal adapter, cursors, rotation, boot change, oversize/malformed, bounded queues, RUNNING-only gating.
 - [x] B: deterministic rules, windows (5 s refresh, 60 s final, partial at break/clock-out/stop), explainable findings, no score.
 - [x] C: encrypted local persistence, outbox upload (delayed until clock-out), migration and RLS tests (local, then live).
 - [x] D: `keyring monitor` / `keyring findings`, window controls, docs.
-- [x] Apply the migration remotely (`20261202145926`) and verify a live upload and isolation (partly: see `status.md` for what was not run).
+- [x] Apply the migration remotely (`20261202145926`) and verify a live upload and isolation (partly: see `docs/history/status.md` for what was not run).
 - [ ] Open-session upload (needs an uploader for open sessions).
 - [ ] Windows Event Log and macOS unified-log adapters.
-- [ ] Manager view of these results (Phase 3b; see `handover.md` for what the views must keep apart).
+- [ ] Manager view of these results (Phase 3b; see `docs/history/handover.md` for what the views must keep apart).
 - [ ] Open verification: genuine non-`adm` account; live system-journal coverage; Windows/macOS; live inserts into older tables by a peer.
 
 ## Phase 2 checklist — closed out 2026-11-30 with verification pending
@@ -324,10 +324,10 @@ super-admin, full telemetry, auto-update, K8s/Kafka/multi-service backends.
 
 ## Phase 1 close-out (2026-11-30)
 - Implementation: COMPLETE (Milestones A–D, 76/76 tests, dev package built).
-- Live integration verification: PENDING (human-gated; checklist in status.md §C).
+- Live integration verification: PENDING (human-gated; checklist in docs/history/status.md §C).
 - Pending live acceptance checks (Phase 1, not Phase 2): real login;
   session/event upload; telemetry upload; screenshot upload + authorized
   retrieval; retry without duplication; cross-user access rejection.
 - Phase 2 owns: background daemon/service, auto-reconnect sync, crash-safe
   storage, keyring, remaining collectors/platforms, signing/updates,
-  the manager web portal (Phase 3; see handover.md). Phase 2 has not begun.
+  the manager web portal (Phase 3; see docs/history/handover.md). Phase 2 has not begun.

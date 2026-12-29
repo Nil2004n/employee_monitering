@@ -129,7 +129,7 @@ Stop rules: an unauthorized write that succeeds, an unexpected write, or a faile
 ## 5. Announcement retention (unresolved before any real rollout)
 Managers' deletes are **hard deletes**: nothing is archived and there is no deletion history. This is **accepted for synthetic announcements only**, so the verification can proceed on it. Before any real rollout it must be decided
 whether announcements are retained, archived (for example `archived_at` and `archived_by`, hidden from the feed, purged after a stated period), expire, keep edit history, and who may recover a deleted one, as part of the privacy, consent, retention and local-law review. A change away from hard delete is a later migration
-(a column, policies and a purge rule). Recorded in `HUB_CONTRACT.md` and `status.md`.
+(a column, policies and a purge rule). Recorded in `HUB_CONTRACT.md` and `docs/history/status.md`.
 
 ## 6. Status, blockers, and what is NOT being approved
 Proposed migration: `supabase/migrations/20261204000000_workspace_hub.sql` (sha256 `b6acafe469e7e7c8095a46f44082915e9397fdbd2b47f76ab3dd67f9d88667ee`, unchanged).

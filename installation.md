@@ -1,6 +1,6 @@
 # KeyRing installation
 
-Linux (X11) is the only supported platform for the agent. Windows and macOS are not supported (section 7 describes an **experimental** Windows setup for testing: it runs green on GitHub Actions Windows runners but has not been run on a real Windows desktop). Nothing here is verified against the hosted project unless it says so; see `status.md` and `supabase/HOSTED_RELEASE_PACKET_LIVE_EVIDENCE.md`.
+Linux (X11) is the only supported platform for the agent. Windows and macOS are not supported (section 7 describes an **experimental** Windows setup for testing: it runs green on GitHub Actions Windows runners but has not been run on a real Windows desktop). Nothing here is verified against the hosted project unless it says so; see `docs/history/status.md` and `supabase/HOSTED_RELEASE_PACKET_LIVE_EVIDENCE.md`.
 
 Every collector is **off until you consent to it**, one by one, with a text you read. Nothing in this guide turns a collector on for you. Do not enable anything for another person.
 
@@ -114,7 +114,7 @@ Tests use synthetic accounts and data on a separate port (8795), never your prof
 * **Stop everything:** `make stop` (does not clock you out), `keyring <name> off` for any collector.
 
 ## 7. Windows (experimental, not supported)
-**Status:** this flow ran green on a GitHub Actions Windows runner (setup, replace safety, agent start and stop, browser-host registration), but it has **not** been run on a real Windows 11 desktop. The optional collectors (applications, idle time, screenshots, browser domains) have never captured real data on Windows. Use it for testing only. Not supported: Windows 10, Windows ARM, 32-bit Windows, macOS. Details and evidence: `cross_platform_implementation_status.md` section 10.
+**Status:** this flow ran green on a GitHub Actions Windows runner (setup, replace safety, agent start and stop, browser-host registration), but it has **not** been run on a real Windows 11 desktop. The optional collectors (applications, idle time, screenshots, browser domains) have never captured real data on Windows. Use it for testing only. Not supported: Windows 10, Windows ARM, 32-bit Windows, macOS. Details and evidence: `docs/platforms/cross_platform_implementation_status.md` section 10.
 
 Use **PowerShell** for every command below (not Git Bash), with a normal (non-admin) account on Windows 11 x64.
 

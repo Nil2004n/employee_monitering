@@ -1,12 +1,12 @@
 # KeyRing cross-platform desktop agent plan (Linux, Windows, macOS)
 
-> **Update 2026-12-12:** the body below is the plan as written. Implementation status is in `cross_platform_implementation_status.md`. Decision D3 (system logs on Windows) was taken on request: an **experimental** Windows Event Log reader (Application and System logs through `wevtutil.exe`, no message text, Security log never read) now exists behind the experimental switch; macOS logs remain unsupported. Windows and macOS are still **not supported**; nothing is verified on a real Windows 11 or Mac machine.
+> **Update 2026-12-12:** the body below is the plan as written. Implementation status is in `docs/platforms/cross_platform_implementation_status.md`. Decision D3 (system logs on Windows) was taken on request: an **experimental** Windows Event Log reader (Application and System logs through `wevtutil.exe`, no message text, Security log never read) now exists behind the experimental switch; macOS logs remain unsupported. Windows and macOS are still **not supported**; nothing is verified on a real Windows 11 or Mac machine.
 
 **Status: PLAN ONLY.** Nothing in this document is implemented. The current agent and the hosted pilot are **Linux/X11 only**. Windows and macOS are *targets*, not supported platforms, and nothing here may be copied into user-facing docs (`installation.md`, README) until the evidence in section 11.4 exists.
 
-It generalises `windows_port_plan.md` (commit `709f5d9`, preserved unchanged) to three operating systems; that plan's Windows findings and open decisions are carried over in sections 6 and 12.
+It generalises `docs/platforms/windows_port_plan.md` (commit `709f5d9`, preserved unchanged) to three operating systems; that plan's Windows findings and open decisions are carried over in sections 6 and 12.
 
-Sources read: `windows_port_plan.md`, `installation.md`, `status.md`, `handover.md`, `Makefile`, `pom.xml`, `scripts/Package.java`, and under `src/main/java/com/keyring/`: `secure/{OsKeyVault,DataProtector}`, `platform/Autostart`, `daemon/{AgentLauncher,AgentSocket,AgentDaemon}`, `util/{Durable,ProcessLock}`, `agent/SessionStore`, `activity/{AppSources,IdleSources,IdleSource,BrowserInstaller,ActivityWorker}`, `analysis/{LogSources,JournalSource,SourceHealth}`, `collect/{CollectorEngine,RobotScreenshots,ScreenshotProvider,DisplayTarget}`, `collect/probe/{Platform,NetworkProbe}`, `collect/JdkSensor`, `sync/Uploader`; the test tree; `supabase/migrations/20261205000000_monitoring_sessions.sql` (session segments and totals); `web/{time,telemetry,evidence}.js`.
+Sources read: `docs/platforms/windows_port_plan.md`, `installation.md`, `docs/history/status.md`, `docs/history/handover.md`, `Makefile`, `pom.xml`, `scripts/Package.java`, and under `src/main/java/com/keyring/`: `secure/{OsKeyVault,DataProtector}`, `platform/Autostart`, `daemon/{AgentLauncher,AgentSocket,AgentDaemon}`, `util/{Durable,ProcessLock}`, `agent/SessionStore`, `activity/{AppSources,IdleSources,IdleSource,BrowserInstaller,ActivityWorker}`, `analysis/{LogSources,JournalSource,SourceHealth}`, `collect/{CollectorEngine,RobotScreenshots,ScreenshotProvider,DisplayTarget}`, `collect/probe/{Platform,NetworkProbe}`, `collect/JdkSensor`, `sync/Uploader`; the test tree; `supabase/migrations/20261205000000_monitoring_sessions.sql` (session segments and totals); `web/{time,telemetry,evidence}.js`.
 
 ## 0. Labels used
 
@@ -312,7 +312,7 @@ The existing Linux regression suite must be green on the same commit before any 
 * **Production readiness** is a different decision from "OS supported" and from "pilot verified". Existing rollout gates apply to **any** real-employee rollout: corrected notice and consent text, approved retention and deletion rules, verified hosted access boundaries (Owner/Admin monitoring access, storage policies), and the platform support declared in section 7.
 
 ## 12. Windows findings carried over, checked against the repository
-| Finding in `windows_port_plan.md` | Check | Label |
+| Finding in `docs/platforms/windows_port_plan.md` | Check | Label |
 |---|---|---|
 | `OsKeyVault` has a DPAPI branch via PowerShell, blob in `keys/*.dpapi` | Confirmed; `OsKeyVaultTest` only writes a blob via a fake runner | EXISTING-UNTESTED |
 | `Autostart` Windows branch writes a `.cmd` in Startup, unsupervised | Confirmed (`startupScript()`); the code notes no restart on crash | EXISTING-UNTESTED |

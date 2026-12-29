@@ -262,7 +262,7 @@ Order inside one upload: session row and events first, then evidence; local evid
 
 Managers read this data only through the `mon_*` functions above; they cannot `select` another person's `work_sessions`, `session_events`, `telemetry_samples` or `devices`. Screenshot object reads by managers are allowed by the `evidence_workspace_read` storage policy under the same monitoring rule.
 
-Employee-editability caveat (inherited by every viewer): with their own token an employee can update (not delete) their own evidence rows, so present all of it as **self-reported** (`handover.md`, "Employee editability").
+Employee-editability caveat (inherited by every viewer): with their own token an employee can update (not delete) their own evidence rows, so present all of it as **self-reported** (`docs/history/handover.md`, "Employee editability").
 
 ## 12. Not built yet
 

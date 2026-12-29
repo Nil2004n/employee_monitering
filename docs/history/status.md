@@ -1,6 +1,6 @@
-# status.md — Phase 2 closed out 2026-11-30
+# docs/history/status.md — Phase 2 closed out 2026-11-30
 
-> **Orientation (2026-12-29):** `status.md` is an append-style **verification log** (newest first, with historical sections kept as written; later sections supersede earlier ones where they conflict). It is evidence, not a how-to. Start at `README.md` (documentation map), `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md`, `docs/DATABASE.md` (current migration and hosted status) and `api_doc.md`.
+> **Orientation (2026-12-29):** `docs/history/status.md` is an append-style **verification log** (newest first, with historical sections kept as written; later sections supersede earlier ones where they conflict). It is evidence, not a how-to. Start at `README.md` (documentation map), `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md`, `docs/DATABASE.md` (current migration and hosted status) and `api_doc.md`.
 
 **PHASE 2: IMPLEMENTATION COMPLETE; LINUX AND LIVE UPLOAD PATH VERIFIED;
 REAL-ACCOUNT SIGN-IN, SAME-WORKSPACE LIVE ISOLATION AND WINDOWS/macOS PENDING.**
@@ -30,7 +30,7 @@ The window's "My tasks" list shows the tasks assigned to the signed-in person; c
 Evidence: 15 SQL checks on a throwaway PostgreSQL 18 (four weakenings caught; the 96 task checks still pass), 29 new Java tests (434 in all, 0 failures), and a real click-through of the agent and window under a virtual display against a local stand-in server (list, detail, Start clocking in, second task disabled while one is on, Stop, break and clock-out each stopping it, upload carrying the events). Hosted: the tasks, sessions and hub migrations were already on project `peicgddznzeumuftieok`; the `task_time` migration (one function, grants only) was applied on 2026-12-19 at the owner's request and checked read-only (exists, security definer, empty search_path, anonymous cannot run it, signed-in users can). Not verified: real tasks on the hosted project, Windows, per-task time in the portal. Details: `supabase/TASKS_CONTRACT.md`.
 
 ## Cross-platform agent: CI evidence (refreshed 2026-12-12; Windows/macOS still UNSUPPORTED)
-**Linux/X11 remains the only supported platform.** The agent has per-OS task files (`mk/linux.mk`, `mk/windows.mk`), a shared Windows setup (`scripts/windows/`), an experimental Windows core and collector set (all off by default, behind `make windows-collectors-on` and per-collector consent) including **Windows Event Log monitoring** (Application/System logs via `wevtutil.exe`, no message text, Security log never read), and a **browser extension 0.2.0 with a toolbar status popup**. Latest run `48048070059` (commit `507a6e9`): Linux job green (392 unit tests, package smoke, consent script 26/26) and both Windows jobs green on `windows-latest` (Server 2025) and `windows-2022` (Server 2022, the closest hosted stand-in for Windows 10, **not** Windows 10): 392 unit tests including real DPAPI/ACL/registry/PowerShell-probe/real-`wevtutil` tests, setup-script self-test 61/61 under PowerShell 7.6 and native Windows PowerShell 5.1, `make setup-win` through GNU make with bash and cmd.exe, safe replacement (including a held old-package folder), PATH idempotence, agent start/stop, collectors refused by default, browser-host registration. **This is runner evidence only**: not a Windows desktop, no MSI, no signing, no real collector capture, no extension loaded in a real Windows browser, macOS not run. First contact with a real Windows machine (stale-terminal PATH and collector-switch problems, a held-folder setup failure) is recorded with its status in `cross_platform_implementation_status.md` section 11; one report (Chrome/Edge cannot read the extension manifest) is still open. The window's **Clock in starts the agent and Clock out stops it** (after a bounded upload wait; nothing is deleted); Linux click-through verified, not yet run on Windows. Detail, run IDs, what CI found and what is still needed: `cross_platform_implementation_status.md` sections 10-15.
+**Linux/X11 remains the only supported platform.** The agent has per-OS task files (`mk/linux.mk`, `mk/windows.mk`), a shared Windows setup (`scripts/windows/`), an experimental Windows core and collector set (all off by default, behind `make windows-collectors-on` and per-collector consent) including **Windows Event Log monitoring** (Application/System logs via `wevtutil.exe`, no message text, Security log never read), and a **browser extension 0.2.0 with a toolbar status popup**. Latest run `48048070059` (commit `507a6e9`): Linux job green (392 unit tests, package smoke, consent script 26/26) and both Windows jobs green on `windows-latest` (Server 2025) and `windows-2022` (Server 2022, the closest hosted stand-in for Windows 10, **not** Windows 10): 392 unit tests including real DPAPI/ACL/registry/PowerShell-probe/real-`wevtutil` tests, setup-script self-test 61/61 under PowerShell 7.6 and native Windows PowerShell 5.1, `make setup-win` through GNU make with bash and cmd.exe, safe replacement (including a held old-package folder), PATH idempotence, agent start/stop, collectors refused by default, browser-host registration. **This is runner evidence only**: not a Windows desktop, no MSI, no signing, no real collector capture, no extension loaded in a real Windows browser, macOS not run. First contact with a real Windows machine (stale-terminal PATH and collector-switch problems, a held-folder setup failure) is recorded with its status in `docs/platforms/cross_platform_implementation_status.md` section 11; one report (Chrome/Edge cannot read the extension manifest) is still open. The window's **Clock in starts the agent and Clock out stops it** (after a bounded upload wait; nothing is deleted); Linux click-through verified, not yet run on Windows. Detail, run IDs, what CI found and what is still needed: `docs/platforms/cross_platform_implementation_status.md` sections 10-15.
 
 ## Release candidate: IST, private screenshot viewing, one-minute batches (2026-12-05; local only, hosted verification pending)
 **Release candidate tested locally; hosted verification pending. Not production-ready.** UPDATE: `20261214000000_live_evidence.sql` has since been APPLIED to the hosted project (owner-approved; schema verified read-only, 0 rows, no behavioural hosted test yet; see the release packet). Before that, nothing had been applied to the hosted project, no agent was restarted, no real collector setting was changed, no one was opted in.
@@ -105,14 +105,14 @@ database fixtures remain (inventory in `supabase/FIXTURES.md`); this analysis ve
 Storage objects.
 
 **Next:** resolve Phase 2B input and the open decisions, then Phase 3 (work-management portal, stages 3a-3d in
-`plan.md`). See `handover.md` and `supabase/ANALYSIS_CONTRACT.md`. Phase 3 has not been started.
+`docs/history/plan.md`). See `docs/history/handover.md` and `supabase/ANALYSIS_CONTRACT.md`. Phase 3 has not been started.
 
 ## Planning update 2026-12-03 (documentation only; no code, tests, remote or fixture changes)
-Phase 2 stays closed. The Phase 3 plan was rewritten (`plan.md`) as a work-management portal: workspace hub
+Phase 2 stays closed. The Phase 3 plan was rewritten (`docs/history/plan.md`) as a work-management portal: workspace hub
 (3a), monitoring views (3b), tasks and review (3c), portfolio (3d). Nothing in it is implemented.
 
 ### Phase 2B: remaining endpoint features
-Recorded 2026-12-03 in `plan.md` ("Phase 2B-1: work-activity evidence"): F1 active application usage, F2 browser
+Recorded 2026-12-03 in `docs/history/plan.md` ("Phase 2B-1: work-activity evidence"): F1 active application usage, F2 browser
 domain usage, F3 idle time, F4 input activity levels, F5 transparent productivity rating, F6 screenshot
 completion. The "no productivity score" decision is **reversed for this set only** (F5). Progress is recorded
 below as increments land; nothing is verified on Windows, macOS or Wayland. Verification debt stays in
@@ -343,7 +343,7 @@ consent, retention and local-law review remains unresolved.
 - Privacy, consent, retention and local-law review before monitoring real people: **unresolved, not done**.
 - Primary customer: companies, cohorts, or both via a workspace-type setting. Recommendation: companies first,
   with a `workspace_type` field reserved. **Pending owner confirmation.**
-- Web project location, framework and hosting: proposed in `handover.md`, not decided.
+- Web project location, framework and hosting: proposed in `docs/history/handover.md`, not decided.
 - Join credential design (expiring and revocable, separate from `workspaces.code`): to be decided in 3a.
 - Housekeeping: `key.txt` in the repository root is gitignored and was deliberately not opened.
 
@@ -846,7 +846,7 @@ about the deployed project. systemd unit passes `systemd-analyze verify`.
 
 ---
 
-# status.md — Phase 1 CLOSED 2026-11-30: IMPLEMENTATION COMPLETE — LIVE INTEGRATION VERIFICATION PENDING
+# docs/history/status.md — Phase 1 CLOSED 2026-11-30: IMPLEMENTATION COMPLETE — LIVE INTEGRATION VERIFICATION PENDING
 
 No live Supabase writes were made; no live success is claimed. Mocked tests
 are not proof of deployed RLS or Storage policies.

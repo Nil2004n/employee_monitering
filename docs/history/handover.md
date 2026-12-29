@@ -1,4 +1,4 @@
-# handover.md — Phase 2 closeout → Phase 2B / Phase 3
+# docs/history/handover.md — Phase 2 closeout → Phase 2B / Phase 3
 
 > **Orientation (2026-12-29):** this file is a dated hand-over from the end of Phase 2 and is kept for its **blockers and approval gates**. Its test counts and some state lines are older than the code. For the current picture start at `README.md` (documentation map), `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md` and `api_doc.md`; the to-do list is `pending.md`.
 
@@ -6,8 +6,8 @@ State: IMPLEMENTATION COMPLETE; LINUX AND LIVE UPLOAD PATH VERIFIED; REAL-ACCOUN
 SIGN-IN, WINDOWS/macOS AND THE LISTED LIVE GAPS PENDING. The **log-monitoring and
 on-device analysis milestone is closed** (2026-12-02): Linux local/mock tests and
 executed live upload, isolation and replay checks passed, with the remaining gaps in
-`status.md`. Branch `main`, pushed to `origin/main` (GitHub Actions CI runs Linux and Windows; see `status.md`). `.mcp.json` is
-intentionally untracked. **Windows is experimental** (runner evidence only, not a real desktop): `installation.md` section 7 and `cross_platform_implementation_status.md`. **Phase 2B (remaining endpoint features) is in progress (work-activity evidence, `plan.md`); Phase 3 has not been started.**
+`docs/history/status.md`. Branch `main`, pushed to `origin/main` (GitHub Actions CI runs Linux and Windows; see `docs/history/status.md`). `.mcp.json` is
+intentionally untracked. **Windows is experimental** (runner evidence only, not a real desktop): `installation.md` section 7 and `docs/platforms/cross_platform_implementation_status.md`. **Phase 2B (remaining endpoint features) is in progress (work-activity evidence, `docs/history/plan.md`); Phase 3 has not been started.**
 
 ## Blockers
 Before real employees use it:
@@ -21,7 +21,7 @@ Before real employees use it:
    README §7). Open sign-up is intentionally left for the Phase 3 employee
    sign-up page; this tool has sign-in and clock-in only.
 
-Before Phase 3 manager features (see also `plan.md`, stages 3a-3b):
+Before Phase 3 manager features (see also `docs/history/plan.md`, stages 3a-3b):
 5. No manager role or read policies exist.
 6. Employees can edit their own records, including their analysis windows and findings (see below).
 7. A screenshot row may point at a colleague's object: validate that
@@ -29,7 +29,7 @@ Before Phase 3 manager features (see also `plan.md`, stages 3a-3b):
    before any viewer trusts it.
 
 Before using the Supabase CLI against the project:
-8. Rename migration files `0001`–`0004` to the remote versions (`status.md`);
+8. Rename migration files `0001`–`0004` to the remote versions (`docs/history/status.md`);
    no `db push` until `migration list` matches.
 
 ## Day-to-day (see README)
@@ -65,7 +65,7 @@ differing ones are rejected); database triggers doing the same; or an
 append-only audit of every change plus server receive times.
 
 ## Log monitoring (2026-12-02; milestone closed)
-Closed with the status recorded in `status.md` ("Milestone closed"). **Phase 3 reads these results:
+Closed with the status recorded in `docs/history/status.md` ("Milestone closed"). **Phase 3 reads these results:
 start with `supabase/ANALYSIS_CONTRACT.md`.** The Phase 3 screens (manager web platform; employee
 read-only area; session and time views, telemetry, screenshots, analysis findings) must keep three things
 visibly apart:
@@ -82,7 +82,7 @@ Entry points: `analysis/AnalysisWorker`
 (gating, windows, persistence), `analysis/JournalSource` (adapter),
 `analysis/Rules`, `AppContext.onSessionClosed` (finalizes before the outbox
 snapshot, so upload cannot race it), `Uploader.uploadAnalysis`. Migration
-`20261202145926` is **applied** (2026-12-02) and the live checks are in `status.md`. Rules to keep for log analysis: no score or ranking (the F5 activity-based rating is a separate, owner-approved feature), no inference
+`20261202145926` is **applied** (2026-12-02) and the live checks are in `docs/history/status.md`. Rules to keep for log analysis: no score or ranking (the F5 activity-based rating is a separate, owner-approved feature), no inference
 from low CPU or missing logs, raw text never leaves `JournalSource`/the parser,
 new approved identifiers only by the employee's config.
 
@@ -132,20 +132,20 @@ Screenshot consent is now `screenshots/3` (states who can read the images; old o
 `npm run dev` = frontend only, browser direct to the hosted project; config in `web/supabase.public.js` (holds the real publishable key, supplied by the owner). Open items for the owner: hosted Auth has open sign-up (any confirmed account can create an organisation and workspace), the Auth Site URL / redirect list should include the origin you use (http://127.0.0.1:8787), and no hosted workspace has an Owner yet.
 
 ## Local development (2026-12-05)
-Local-database demo: `npm ci`, then once `npm run db:start && npm run db:setup && npm run db:seed`, then `npm run dev:local` (root README; plain `npm run dev` is the hosted frontend). Migration `20261211_workspace_admin` (Owner/Admin/Collaborator, invitations, sign-up, monitoring separation) IS applied hosted (2026-12-05, see `status.md`); no hosted workspace has an Owner yet (backfill needs a per-workspace decision, `supabase/WORKSPACE_ADMIN.md`). New web JS files must be added to both renderers (`render.py`, `render.mjs`; parity-tested), `serve_static.py` and `gateway.py` (legacy rehearsal only).
+Local-database demo: `npm ci`, then once `npm run db:start && npm run db:setup && npm run db:seed`, then `npm run dev:local` (root README; plain `npm run dev` is the hosted frontend). Migration `20261211_workspace_admin` (Owner/Admin/Collaborator, invitations, sign-up, monitoring separation) IS applied hosted (2026-12-05, see `docs/history/status.md`); no hosted workspace has an Owner yet (backfill needs a per-workspace decision, `supabase/WORKSPACE_ADMIN.md`). New web JS files must be added to both renderers (`render.py`, `render.mjs`; parity-tested), `serve_static.py` and `gateway.py` (legacy rehearsal only).
 
 ## Hosted state (2026-12-05)
-All seven Phase 3 migrations (hub through classroom roles) are APPLIED to the hosted project; see `status.md`. Pending: assign the first Owner teacher per workspace (all 9 memberships are students), workspace timezones (default UTC), and a hosted verification run. The hosted-test build config is built with `npm run build:hosted-test` (needs `HUB_PUBLISHABLE_KEY`); the demo still runs on the local database.
+All seven Phase 3 migrations (hub through classroom roles) are APPLIED to the hosted project; see `docs/history/status.md`. Pending: assign the first Owner teacher per workspace (all 9 memberships are students), workspace timezones (default UTC), and a hosted verification run. The hosted-test build config is built with `npm run build:hosted-test` (needs `HUB_PUBLISHABLE_KEY`); the demo still runs on the local database.
 
 ## Phase 3 local state (2026-12-03)
-3a to 3d exist locally in `web/` and `supabase/` (see `status.md` "Phase 3 local completion"); five migrations are prepared and **unapplied**. Launch: `sh web/dev/up.sh`; stop: `web/dev/down.sh`; all checks: `web/dev/run_checks.sh`, `supabase/tests/run_local.sh`, `supabase/tests/run_pg17.sh`.
+3a to 3d exist locally in `web/` and `supabase/` (see `docs/history/status.md` "Phase 3 local completion"); five migrations are prepared and **unapplied**. Launch: `sh web/dev/up.sh`; stop: `web/dev/down.sh`; all checks: `web/dev/run_checks.sh`, `supabase/tests/run_local.sh`, `supabase/tests/run_pg17.sh`.
 Next, in order, each needing approval: Phase 3a packet 2a (A to E), then the drafted 3b, 3c, 3d scopes. Do not start Phase 4. Keep `.mcp.json` untracked and `key.txt` unopened. New web JS files must be added to `dev/render.py`, `dev/serve_static.py` and the gateway allow-list.
 
 ## Phase 2B and Phase 3: instructions for the next implementer
-Read `plan.md` first (phase table, Phase 2B, constraints, stages 3a-3d). Phase 3a exists locally in `web/` (see `web/README.md`, `supabase/HUB_CONTRACT.md`; migration prepared, not applied); Phase 3b slice 1 (sessions and timesheets) is also local (`supabase/MONITORING_CONTRACT.md`, migration prepared, not applied).
-1. **Phase 2B-1** (F1-F6, work-activity evidence) is recorded in `plan.md` with its privacy constraints and the
+Read `docs/history/plan.md` first (phase table, Phase 2B, constraints, stages 3a-3d). Phase 3a exists locally in `web/` (see `web/README.md`, `supabase/HUB_CONTRACT.md`; migration prepared, not applied); Phase 3b slice 1 (sessions and timesheets) is also local (`supabase/MONITORING_CONTRACT.md`, migration prepared, not applied).
+1. **Phase 2B-1** (F1-F6, work-activity evidence) is recorded in `docs/history/plan.md` with its privacy constraints and the
    reversal of the "no productivity score" decision for F5 only. The first slice (apps, idle, input recency) is implemented locally, see `supabase/ACTIVITY_CONTRACT.md` (migration prepared, not applied). Next in the owner's order: F2 domains (optional), F5 rating on synthetic
-   policies, F6 screenshots. Verification debt (`status.md`, "Pending") is separate.
+   policies, F6 screenshots. Verification debt (`docs/history/status.md`, "Pending") is separate.
 2. **Resolve before building:** the owner's confirmation of "companies first, `workspace_type` reserved";
    web project hosting and framework; and the privacy, consent, retention and local-law review, which is an
    **unresolved prerequisite** to monitoring real people.

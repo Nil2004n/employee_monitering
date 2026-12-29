@@ -69,9 +69,9 @@ Files are applied in name order. **Never edit a migration that has been applied;
 | `20261221000000_messages` | direct messages | applied 2026-12-23 |
 | `20261222000000_dashboard_overview` | `dash_overview`, `task_list_all`, `people_all`, `completed_at` | applied 2026-12-27 |
 
-"Applied" is taken from `status.md`, `handover.md` and the commit history (last check 2026-12-29). **Re-verify before relying on it** (Supabase dashboard -> Database -> Migrations, or `supabase migration list`).
+"Applied" is taken from `docs/history/status.md`, `docs/history/handover.md` and the commit history (last check 2026-12-29). **Re-verify before relying on it** (Supabase dashboard -> Database -> Migrations, or `supabase migration list`).
 
-**Known inconsistency - do not run `supabase db push`.** Repository files `0001`-`0004` have versions `0001`-`0004`, but the hosted project recorded them as timestamps (`20261130115433`, `...115448`, `...115503`, `...115516`). A rename was proposed in `status.md` ("Migration history") and is awaiting approval. Hosted versions of later migrations are the *application time*, not the file prefix (e.g. `20261222...` is `20261227060545_dashboard_overview` there).
+**Known inconsistency - do not run `supabase db push`.** Repository files `0001`-`0004` have versions `0001`-`0004`, but the hosted project recorded them as timestamps (`20261130115433`, `...115448`, `...115503`, `...115516`). A rename was proposed in `docs/history/status.md` ("Migration history") and is awaiting approval. Hosted versions of later migrations are the *application time*, not the file prefix (e.g. `20261222...` is `20261227060545_dashboard_overview` there).
 
 **Rules for a new migration**
 1. File name `YYYYMMDDHHMMSS_short_name.sql`, later than the last file.
@@ -98,4 +98,4 @@ Needs PostgreSQL server tools (`PGBIN`, default `/usr/lib/postgresql/18/bin`). N
 
 ## 6. Open product decisions that affect the schema
 
-Listed with the work they block in `pending.md` (sections A to G): creator on tasks, drafts, comments, attachments, categories for apps/sites, flagged-time exclusion, screenshot delete, cross-workspace messages, organisations/seats/billing (G; shared database kept, per-tenant databases rejected), data retention and consent text (undecided; blocks real-employee rollout, `handover.md` "Blockers").
+Listed with the work they block in `pending.md` (sections A to G): creator on tasks, drafts, comments, attachments, categories for apps/sites, flagged-time exclusion, screenshot delete, cross-workspace messages, organisations/seats/billing (G; shared database kept, per-tenant databases rejected), data retention and consent text (undecided; blocks real-employee rollout, `docs/history/handover.md` "Blockers").

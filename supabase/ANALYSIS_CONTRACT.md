@@ -1,7 +1,7 @@
 # Log analysis: result schema and data contract
 
 Version `log-rules/1`. Migration `20261202145926_analysis_windows_findings.sql`
-(**applied 2026-12-02 to project `peicgddznzeumuftieok`; verified locally and live as recorded in `status.md`**).
+(**applied 2026-12-02 to project `peicgddznzeumuftieok`; verified locally and live as recorded in `docs/history/status.md`**).
 
 ## What this is
 While a work session is **RUNNING** and the employee has turned log monitoring

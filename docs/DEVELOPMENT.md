@@ -64,7 +64,7 @@ Static build for a host: `npm run build:hosted-test` writes the files, `build.js
 
 Conventions in tests: each check prints `PASS`/`FAIL name <- detail`; failing exits non-zero; a test that touches shared demo data says so. Tests never call the hosted project unless run with the explicit `--hosted` harness (needs a mode-0600 credentials file and a publishable key in the environment).
 
-**CI** (`.github/workflows/ci.yml`): Linux build + tests + `setup.exe` Go tests; Windows jobs (informational until they have had a green run). CI has no secrets and no hosted access. A green Windows job is runner evidence, not real-desktop verification. Past logs: `ci-logs/`.
+**CI** (`.github/workflows/ci.yml`): Linux build + tests + `setup.exe` Go tests; Windows jobs (informational until they have had a green run). CI has no secrets and no hosted access. A green Windows job is runner evidence, not real-desktop verification. Past logs: `docs/history/ci-logs/`.
 
 ## 5. How to add a feature (the checklist that every change so far followed)
 
@@ -90,7 +90,7 @@ Because of the CSP: no inline styles (use `el.style.prop = ...`), no inline even
 
 Current state: the portal is not deployed; the agent is built locally (unsigned development packages in `dist/`); the hosted Supabase project has all migrations through `20261222` applied (see `docs/DATABASE.md`). There is no signed installer, MSI, notarised macOS build, or auto-update.
 
-Approval gates (the owner decides each separately): applying a migration; deleting synthetic hosted data (`supabase/FIXTURES.md`); revoking leftover table privileges on the 10 older tables; renaming `0001`-`0004`; turning on portfolio publishing; deploying the portal; rolling the agent out to real employees (needs disclosure/consent/retention decisions; `handover.md` "Blockers").
+Approval gates (the owner decides each separately): applying a migration; deleting synthetic hosted data (`supabase/FIXTURES.md`); revoking leftover table privileges on the 10 older tables; renaming `0001`-`0004`; turning on portfolio publishing; deploying the portal; rolling the agent out to real employees (needs disclosure/consent/retention decisions; `docs/history/handover.md` "Blockers").
 
 Packaging: `sh scripts/dist.sh` (Linux/macOS), `java scripts/Package.java` (Windows) -> `dist/keyring-agent-<version>-<os>-<arch>/`. Build on the OS you target.
 
@@ -109,4 +109,4 @@ Packaging: `sh scripts/dist.sh` (Linux/macOS), `java scripts/Package.java` (Wind
 
 ## 9. Reading order for new developers
 
-1. `README.md` (what it is, how the agent is used) -> 2. `docs/ARCHITECTURE.md` -> 3. this file -> 4. `api_doc.md` and `docs/DATABASE.md` -> 5. `supabase/README.md` (contract index) -> 6. `web/README.md` (portal details and click-throughs) -> 7. `pending.md` (what to build next) -> 8. `handover.md`/`status.md` only for history and verification evidence.
+1. `README.md` (what it is, how the agent is used) -> 2. `docs/ARCHITECTURE.md` -> 3. this file -> 4. `api_doc.md` and `docs/DATABASE.md` -> 5. `supabase/README.md` (contract index) -> 6. `web/README.md` (portal details and click-throughs) -> 7. `pending.md` (what to build next) -> 8. `docs/history/handover.md`/`docs/history/status.md` only for history and verification evidence.

@@ -78,7 +78,7 @@ else try {
 // ---------------------------------------------------------------- Firefox
 // Launched directly (not through geckodriver) so that HOME, and with it ~/.mozilla/native-messaging-hosts, is exactly the throwaway directory. The unsigned test build is auto-installed from the
 // THROWAWAY profile's extensions folder with xpinstall.signatures.required=false: that preference exists ONLY in this test profile (Firefox ESR honours it) and is not an installation requirement.
-// A user installs the unsigned build as a temporary add-on (about:debugging) or uses a signed build; the geckodriver temporary-install path was verified separately (see status.md).
+// A user installs the unsigned build as a temporary add-on (about:debugging) or uses a signed build; the geckodriver temporary-install path was verified separately (see docs/history/status.md).
 const ffBin = have("firefox-esr") ? "firefox-esr" : have("firefox") ? "firefox" : null;
 if (process.env.ONLY && process.env.ONLY !== "firefox") rec("firefox", "journey", "UNVERIFIED", "skipped by ONLY");
 else if (!ffBin) rec("firefox", "journey", "UNVERIFIED", "firefox is not installed");

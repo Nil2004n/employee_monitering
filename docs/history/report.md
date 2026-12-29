@@ -84,7 +84,7 @@ Green does not prove:
 
 # Detailed evidence
 
-This section was added after the first version. It comes from the saved logs in `ci-logs/`.
+This section was added after the first version. It comes from the saved logs in `docs/history/ci-logs/`.
 
 ## Saved logs
 
@@ -92,11 +92,11 @@ GitHub Actions logs, with colour codes removed and split by job. Each line is `[
 
 | File | Run | Job |
 |---|---|---|
-| `ci-logs/48947282457-linux-x64.log` | latest, passed | Linux x64 |
-| `ci-logs/48947282457-windows-latest.log` | latest, passed | Windows Server 2025 |
-| `ci-logs/48947282457-windows-2022.log` | latest, passed | Windows Server 2022 |
-| `ci-logs/48006779693-linux-x64.log` | `49dcef7`, failed | Linux x64 |
-| `ci-logs/48006779693-windows-latest.log` | `49dcef7`, failed | Windows (first Windows runner) |
+| `docs/history/ci-logs/48947282457-linux-x64.log` | latest, passed | Linux x64 |
+| `docs/history/ci-logs/48947282457-windows-latest.log` | latest, passed | Windows Server 2025 |
+| `docs/history/ci-logs/48947282457-windows-2022.log` | latest, passed | Windows Server 2022 |
+| `docs/history/ci-logs/48006779693-linux-x64.log` | `49dcef7`, failed | Linux x64 |
+| `docs/history/ci-logs/48006779693-windows-latest.log` | `49dcef7`, failed | Windows (first Windows runner) |
 
 GitHub no longer serves the logs of runs `47993002710` and `47996446410` ("log not found"). Their causes below come from commit titles and what I saw when they happened, not from saved logs. The `windows-2022` log has no step names (GitHub labels every line "UNKNOWN STEP"), so its steps can't be told apart there. It is the same workflow as `windows-latest`.
 

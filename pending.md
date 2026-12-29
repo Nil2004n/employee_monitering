@@ -141,7 +141,7 @@ Source: the reviewed plan. **Development rule: build everything, enforce nothing
 
 **Update 2026-12-24:** items 1 (notifications), 2 (messages, per workspace only), 5 (global search) and 6 (display name; no avatar picture) are now BUILT locally, with migrations `20261216`..`20261221` APPLIED to the hosted project on 2026-12-23. See `supabase/NOTIFICATIONS_CONTRACT.md`, `MESSAGES_CONTRACT.md`, `ACCOUNT_SEARCH_CONTRACT.md`. The sections below keep the original wording for history; what remains of them: cross-workspace messages (undecided), email notifications, an invitation link target in notifications, avatar uploads, search over comments or attachments (do not exist yet). Items 3, 4, 7, 8 and 9 are unchanged.
 
-The portal now follows the dashboard mockup (`ui.jpg`): sidebar frame, Dashboard, and cross-workspace Task, Member and Activity Monitoring pages.
+The portal now follows the dashboard mockup (`ui/dashboard-original.jpg`): sidebar frame, Dashboard, and cross-workspace Task, Member and Activity Monitoring pages.
 Everything below is something the mockup shows that the **database does not support yet**. The portal shows these as "Coming soon" pages or approximates them
 in the browser. Nothing here has a migration yet. When one is built, follow the rule used so far: prepare the migration, add tests, do not apply it without approval.
 

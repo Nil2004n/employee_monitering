@@ -19,9 +19,9 @@ Linux/X11 is the supported agent platform; Windows is experimental; macOS is unr
 | work on the portal | `web/README.md` (files, click-throughs, CSP, hosted-mode harness) |
 | use or install the agent | the rest of this file (sections 1 to 9), `installation.md` |
 | work on the browser extension | `extension/chromium/README.md` |
-| Windows and macOS status | `installation.md` section 7, `cross_platform_implementation_status.md`, `windows_port_plan.md`, `cross_platform_agent_plan.md` |
+| Windows and macOS status | `installation.md` section 7, `docs/platforms/cross_platform_implementation_status.md`, `docs/platforms/windows_port_plan.md`, `docs/platforms/cross_platform_agent_plan.md` |
 | see what is left to build | `pending.md` (sections A to G, in build order) |
-| see history, evidence and open blockers | `handover.md` (blockers, approvals), `status.md` (dated verification log), `plan.md` (phases), `report.md` (CI history) |
+| see history, evidence and open blockers | `docs/history/handover.md` (blockers, approvals), `docs/history/status.md` (dated verification log), `docs/history/plan.md` (phases), `docs/history/report.md` (CI history) |
 
 Documentation rule for this repository: **when you change behaviour, update `api_doc.md` and the matching contract in the same commit**, and move finished items out of `pending.md`.
 
@@ -37,8 +37,8 @@ supabase/*.md                feature contracts and verification records
 extension/                   browser extension for domain reporting (Chromium MV3, Firefox) and its tests
 installer/                   Go source of the unsigned Windows setup.exe; scripts/ and mk/ and Makefile: build, package, platform tasks
 config/                      keyring.sample.properties (agent settings template; never commit real secrets)
-ui/, ui.jpg                  design mockups the portal screens were built from
-docs/                        ARCHITECTURE.md, DEVELOPMENT.md, DATABASE.md
+ui/                          design mockups the portal screens were built from (dashboard-original.jpg is the first one)
+docs/                        ARCHITECTURE.md, DEVELOPMENT.md, DATABASE.md; history/ (status, handover, plan, CI report and logs); platforms/ (Windows and macOS plans)
 api_doc.md                   API reference
 pending.md                   to-do list for the next developer
 ```
@@ -66,10 +66,10 @@ A Java employee application: a background agent that records work sessions and
 evidence inside the employee's own desktop session, with a CLI and a JavaFX
 window as its clients, and automatic upload to Supabase.
 
-**Status:** Linux/X11 is the only **supported** platform: Phase 2 and the log-monitoring milestone are closed (`status.md`), verified on Linux/X11 including live uploads and tenant isolation
+**Status:** Linux/X11 is the only **supported** platform: Phase 2 and the log-monitoring milestone are closed (`docs/history/status.md`), verified on Linux/X11 including live uploads and tenant isolation
 against the Supabase project. **Windows is experimental:** setup, the agent, the optional collectors (including Windows Event Log monitoring) and browser-host registration run green on
 GitHub Actions Windows runners (Windows Server 2022 and 2025), but **not yet on a real Windows desktop**, so no Windows collector is verified and Windows is not supported
-(`installation.md` section 7, `cross_platform_implementation_status.md`). macOS is unverified. Sign-in with a real (non-test) account and Windows/macOS verification on real machines are pending (see `status.md`).
+(`installation.md` section 7, `docs/platforms/cross_platform_implementation_status.md`). macOS is unverified. Sign-in with a real (non-test) account and Windows/macOS verification on real machines are pending (see `docs/history/status.md`).
 
 ## 1. Requirements
 
@@ -285,7 +285,7 @@ State: every migration through `20261222` is **applied** to the hosted project (
 synthetic test data kept (`supabase/FIXTURES.md`). Sign-in is **email and
 password only**; there is no browser or OAuth sign-in. Do not run
 `supabase db push`: repository filenames do not yet match the recorded
-migration versions (`status.md`).
+migration versions (`docs/history/status.md`).
 
 ### Create an employee (human actions)
 1. Dashboard → Authentication → Users → **Add user** → *Create new user*: enter
@@ -401,11 +401,11 @@ CSP: the HTML `<meta>` and the HTTP header carry the same policy; `connect-src` 
 
 - **Agent:** sign-up and account management live in the web portal (`#/signup`); the agent only signs in (`keyring login`) and clocks in/out. No signed installer, MSI, notarised macOS build or auto-update. Before production: Windows Authenticode signing, Apple Developer ID signing and notarization (also needed for stable macOS privacy permissions), Linux package signing.
 - **Portal:** not deployed (hosting target is an owner decision); no Git/project integrations, analytics, organisations/seats/billing (planned only, `pending.md` section G), attachments, comments, task editing/deletion (`pending.md` section A).
-- **Policy:** data retention, disclosure and consent text are undecided; they block real-employee rollout (`handover.md`).
+- **Policy:** data retention, disclosure and consent text are undecided; they block real-employee rollout (`docs/history/handover.md`).
 
 ## Roadmap
 
-`pending.md` is the current to-do list in build order. `plan.md` is the original phase plan (Phases 1, 2, 2B and 3 are implemented locally and, for the database, applied to the hosted project); `status.md` is the dated verification log.
+`pending.md` is the current to-do list in build order. `docs/history/plan.md` is the original phase plan (Phases 1, 2, 2B and 3 are implemented locally and, for the database, applied to the hosted project); `docs/history/status.md` is the dated verification log.
 
 ## Times
 Every time in the web portal is shown in **IST (Asia/Kolkata, UTC+05:30)** and labelled; stored and API times are UTC. The workspace timezone only decides which day or week a timesheet total belongs to (both zones are named on the page when they differ).
