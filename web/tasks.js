@@ -2,6 +2,8 @@
 import { hub, mon, tasks } from "./api.js";
 import { h, UUID, explain, problem, note, loading, fmtTime, fmtDateTimeFull, fmtDur, localToInstant, safeLink, PRIORITY, priorityBadge, estimateText, STATUS, STATUS_ORDER, statusBadge, assigneeText, personLabel } from "./ui.js";
 import { ApiError } from "./api.js";
+import { commentsPanel } from "./taskforms.js";
+import { taskRef } from "./taskdata.js";
 
 const STATE = { assigned: ["Assigned", ""], submitted: ["Submitted: awaiting review", "info"], changes_requested: ["Changes requested", "warn"], accepted: ["Accepted", "ok"] };
 const stateBadge = (s) => h("span", { class: "badge " + (STATE[s] ? STATE[s][1] : ""), "data-testid": "task-state", text: STATE[s] ? STATE[s][0] : s });
@@ -95,7 +97,7 @@ export async function taskPage(ws, id, into) {
     r.session_id ? h("p", { class: "small" }, "Related work session (optional): ", h("a", { href: `#/w/${ws}/s/${r.session_id}`, text: "open the session" })) : null,
     r.review ? h("div", { class: "review", "data-testid": "review" }, h("span", { class: "badge " + (r.review.decision === "accepted" ? "ok" : "warn"), "data-testid": "decision", text: r.review.decision === "accepted" ? "Accepted by a manager" : "Changes requested by a manager" }),
       h("p", { class: "msg", "data-testid": "feedback", text: r.review.feedback || "(no written feedback)" }), h("p", { class: "small", text: `Private feedback from ${r.review.reviewer_email}, ${fmtDateTimeFull(r.review.reviewed_at, tz)}. Visible to the assignee and this workspace's managers only.` })) : (r.revision === t.revision_count && t.state === "submitted" ? h("p", { class: "badge info", text: "Awaiting review" }) : null)));
-  const parts = [h("p", { class: "crumbs" }, h("a", { href: `#/w/${ws}/tasks`, text: "Tasks" }), " › ", t.title), h("h1", { "data-testid": "task-title", text: t.title }),
+  const parts = [h("p", { class: "crumbs" }, h("a", { href: `#/w/${ws}/tasks`, text: "Tasks" }), " › ", t.title), h("h1", { "data-testid": "task-title", text: t.title }), h("p", { class: "small" }, h("span", { class: "refchip", "data-testid": "task-ref", text: taskRef(t.task_number) }), t.comment_count != null ? ` · ${t.comment_count} comment${t.comment_count === 1 ? "" : "s"}` : ""),
     h("p", {}, statusBadge(t.status), " ", h("span", { class: "small", text: "Status. Delivery:" }), " ", stateBadge(t.state), " ", overdue(t) ? h("span", { class: "badge warn", "data-testid": "overdue", text: "Overdue" }) : null, h("span", { class: "small", "data-testid": "task-deadline", text: " " + deadlineText(t.deadline, tz) })),
     h("p", {}, priorityBadge(t.priority), " ", h("span", { class: "small", "data-testid": "task-estimate", text: estimateText(t.estimated_hours) })),
     h("p", { class: "small", "data-testid": "task-assignees", text: `Assigned to ${assigneeText(t)} by ${t.author_email}. Published ${fmtDateTimeFull(t.created_at, tz)}.` }),
@@ -109,6 +111,7 @@ export async function taskPage(ws, id, into) {
   if (t.can_review) parts.push(reviewForm(t, rev[rev.length - 1], status, rerender));
   if (!t.can_submit && !t.can_review && t.state === "accepted") parts.push(note("This task is accepted; no further submissions or reviews are possible.", "closed-note"));
   parts.push(await activityCard(t, tz));
+  parts.push(h("section", { class: "card" }, commentsPanel(t.task_id, { readOnly: !!t.workspace_archived })));
   parts.push(status, note("A task is judged on what was delivered, as reviewed by a manager. Session recordings and device data are optional context and are never required."));
   into.replaceChildren(...parts);
 }

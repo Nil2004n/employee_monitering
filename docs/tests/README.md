@@ -62,6 +62,7 @@ Shared driver: `cdp.mjs` (a minimal DevTools-protocol helper; no dependencies). 
 | `e2e_time.mjs`, `e2e_b.mjs`, `e2e_c.mjs`, `e2e_live.mjs` | sessions and timesheets; charts and probes; screenshots, findings, activity, rating; live board |
 | `e2e_tasks.mjs`, `e2e_fields.mjs`, `e2e_board.mjs` | publish/submit/review loop; priority, search, sort, task time; statuses, board, assignees, archive/delete |
 | `e2e_dashboard.mjs`, `e2e_crosslists.mjs` | application frame, Dashboard, Tasks, Activity Monitoring, cross-workspace lists |
+| `e2e_taskmgmt.mjs` | create with status and due date, task numbers, Created by column and filter, inline priority, Edit drawer (fields, assignees, comments), drafts, delete, job title, the Collaborator's view |
 | `e2e_notifications.mjs`, `e2e_messages.mjs`, `e2e_search.mjs`, `e2e_account.mjs` | the same-named features |
 | `e2e_portfolio.mjs` | draft, preview, publish, anonymous view, unpublish |
 | `e2e_session.mjs` | sign-in persistence and token renewal (access tokens shortened to 8 s) |

@@ -512,3 +512,18 @@ main { max-width: none; padding: 20px 48px 48px; }
 .legendrow { margin: 6px 0 4px; }
 /* the demo notice (local demo only) in the portal's neutral palette instead of yellow */
 .banner { background: #f7f6f3; color: #55554f; border-bottom: 1px solid var(--line); font-size: 12.5px; padding: 6px 48px; }
+
+/* ---- task management: Created by, task reference, inline priority, comments, drafts, edit drawer additions ---- */
+.tt td.tcreator { white-space: nowrap; } .tt td.tcreator .avatar { vertical-align: middle; margin-right: 8px; } .tt td.tcreator .cname { font-size: 13px; color: #1a1a1a; vertical-align: middle; }
+.tref { margin-left: 8px; font-size: 12px; color: #8a8a85; font-weight: 500; letter-spacing: .02em; }
+.prioselect { padding: 0 6px 0 10px; } .prioselect select { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 500; font-size: 13px; padding: 0 2px; height: 24px; width: auto; cursor: pointer; }
+.refchip { display: inline-block; padding: 1px 8px; border-radius: 6px; background: #f1f0ec; color: #55554f; font-size: 12px; font-weight: 600; letter-spacing: .02em; margin-right: 6px; }
+.duerow { display: flex; align-items: center; gap: 12px; } .duerow .datefield { flex: 1; }
+.addrow { display: flex; gap: 8px; margin: 6px 0 12px; } .addrow select { flex: 1; min-width: 0; }
+.jt { color: #8a8a85; font-weight: 400; }
+button.primary.danger { background: #dc2626; border-color: #dc2626; } button.primary.danger:hover:not(:disabled) { background: #b91c1c; border-color: #b91c1c; }
+.ghostbtn.danger { color: #b91c1c; border-color: #f3c6c6; } .ghostbtn.danger:hover:not(:disabled) { background: #fef2f2; }
+.comments { margin: 18px 0 8px; } .cmform { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 12px; } .cmform textarea { width: 100%; resize: vertical; } .cmform .primary { align-self: flex-end; }
+.cmlist { display: flex; flex-direction: column; gap: 12px; } .cmrow { display: flex; gap: 10px; align-items: flex-start; } .cmmain { min-width: 0; flex: 1; }
+.cmhead { display: flex; gap: 8px; align-items: baseline; font-size: 13px; } .cmbody { margin: 2px 0 0; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.draftact { white-space: nowrap; } .draftact .ghostbtn { margin-left: 6px; } .tt.drafts td { vertical-align: middle; }

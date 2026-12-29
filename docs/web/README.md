@@ -40,13 +40,14 @@ Signed-in pages sit in one frame that follows the dashboard mockup (`ui/dashboar
 
 ## Mockup screens (`ui/`): Dashboard, Tasks, Activity Monitoring
 
-Built in the browser from existing functions only; what the database cannot do yet is shown disabled with the reason (`docs/pending.md`, update of 2026-12-28).
+Built on the database functions that exist; what the database cannot do yet is shown disabled with the reason (`docs/pending.md`). Task management (edit, delete, numbers, comments, drafts, assignees, creator, job title) is wired since 2026-12-29.
 - `kit.js` avatars, tooltips, drawers, dialogs, menus, the date-range pill, pager. `taskdata.js` loads `task_list_all` and the filter model. `filters.js` the Filter drawer. `tasktable.js` the table. `taskforms.js` Create task (with Create workspace and Invite member dialogs) and the Edit task drawer.
 - `dashpage.js` `#/` six figures, Working hours (per-day bars from `mon_timesheet`), Tasks, Workspace pulse. `taskspage.js` `#/tasks` (search runs in the database: titles and instructions). `activitypage.js` `#/activity` (team) and `#/activity/m/<email>` (Overview, Activity, Screenshots, Websites & Apps, System Usage).
 - Owners and Admins can only be assigned tasks by others, never themselves (a database rule), so the member picker omits you. Monitoring pages show only what `mon_*` functions allow: a person you may not monitor does not appear.
 - Typeface: the mockups use Inter, so the Latin variable font is served from the portal's own origin (`inter-latin.woff2`, licence in `INTER-LICENSE.txt`). This adds `font-src 'self'` to the Content-Security-Policy (both renderers and `test/csp_unit_test.py` were updated); no external font host is used.
 - Fidelity pass against `ui/`: sizes, weights and spacing were measured from the 1440 px frames (sidebar 248 px, 14 px base, 20 px stat values, 60 px table rows, 600 px dialog, 560 px edit drawer, 400 px filter drawer). Differences that remain are data the database does not hold (creator names, idle/flagged splits, job titles, attachments); see `docs/pending.md`.
-- Browser checks: `test/e2e_dashboard.mjs` (40) and `test/e2e_crosslists.mjs` (28).
+- Task management: `tasktable.js` shows `TSK-0001` and Created by, with inline Status and Priority; `taskforms.js` has Create task (starting status, due date, Save as draft, editing a draft), the Edit task drawer (name, description, status, priority, due date, assignees add/remove, invitations, comments, Delete), the delete confirmation and `commentsPanel` (also on the task page `tasks.js`); `taskspage.js` has the Draft tab; `filters.js` has Created by; `account.js` and `dashboard.js` show the job title. Calls: `task_update`, `task_delete`, `task_assignee_add/remove`, `task_comment_add/list`, `task_draft_*`, `profile_set_job_title`.
+- Browser checks: `test/e2e_dashboard.mjs` (40), `test/e2e_crosslists.mjs` (28) and `test/e2e_taskmgmt.mjs` (29).
 
 ## Click-through: sessions and timesheets (Phase 3b slice 1; synthetic data)
 ```sh

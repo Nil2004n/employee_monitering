@@ -11,14 +11,12 @@ Still "Coming soon" pages: Invitations, Download Tracker, Help & feedback.
 
 Convention: each item says what is missing in the database (**DB**) and in the portal (**UI**). As before, prepare the migration, add tests, and do not apply it to the hosted project without approval.
 
+**Update 2026-12-29: Section A is built end to end** (database `20261229000000_task_management`, applied to the hosted project, and the portal screens). The rows of the table below that depended on it are gone.
+
 **Update 2026-12-28 (second pass): the screens in `ui/` are now built in the portal as far as the existing backend allows** (see `docs/web/README.md`, "Mockup screens"). Dashboard, Tasks (table, Create task, Edit task drawer, filter drawer), Activity Monitoring (team page, member page with five tabs) and the shared pieces (avatars, tooltips, drawers, dialogs, date-range pill) exist and are tested. What remains is only what each screen **shows but cannot do yet**, because the database has no function for it. Each of these is visible in the portal as a disabled control or a "not available yet" note, never as fake data:
 
 | On screen | Why it is inert | Section |
 |---|---|---|
-| "Created by" column (shows "—"), the "Created by" filter | the database now returns the creator (`created_by_*`); the column and filter are not wired yet | A |
-| Priority dropdown, due date and title edits, "Edit task" fields other than status, "Remove" assignee, "Delete task" | the database now has `task_update`, `task_delete`, `task_assignee_add/remove`; the controls are not wired yet | A |
-| Draft tab and "Save as draft" | the database now has drafts (`task_draft_*`); the tab and button are not wired yet | A |
-| Task number (a short `TSK-xxxx` reference taken from the task id is shown instead) | the database now numbers tasks per workspace (`task_number`); the portal still shows the short id | A |
 | Invite from a task: the invitation is created and its one-time link is shown, but the person is not attached to the task | invitations are not linked to tasks | B |
 | Rich-text buttons (bold, italic, link, @mention), attachments, upload image | plain text only; no storage/attachments table | F |
 | Idle, Active and Flagged splits (legend entries are dimmed; "–" in the totals) | not aggregated per day or per task | D, E |
@@ -26,12 +24,10 @@ Convention: each item says what is missing in the database (**DB**) and in the p
 | "Now: N on now" on workspace pulse cards for Collaborators | live board is Owner/Admin only (privacy decision, see E) | E |
 | Facet counts in the filter drawers are computed in the browser over at most 500 tasks | no facet RPC | C |
 
-## A. Tasks: edit, delete, comments, numbers, drafts (database BUILT 2026-12-29; the portal screens are next)
-**Database: done** in `supabase/migrations/20261229000000_task_management.sql` (contract: `docs/supabase/contracts/TASK_MANAGEMENT_CONTRACT.md`; functions: `docs/api/api_doc.md` section 6). Built: `task_update` (title, instructions, deadline or due date, priority, estimate), `task_delete` (only a task nobody has worked on), per-workspace task numbers (`TSK-0001`), drafts (`task_draft_*`, a separate table), comments (`task_comment_add/list`), `task_assignee_add/remove`, creator and number in `task_list` / `task_list_all` / `task_detail`, `task_create` with a starting status and a due date, job title (`profile_set_job_title`, returned by `profile_get` and `profile_names`).
-Decisions taken: numbers are per workspace; title and instructions are fixed once work has been handed in; delete is refused when there is a submission or tracked time; an accepted task is final; comments are visible to everyone who sees the task.
-Hosted status of this migration: see `docs/supabase/DATABASE.md`.
-- **UI, still to do (wrappers already exist in `web/api.js`: `tasks.update`, `remove`, `addAssignee`, `removeAssignee`, `comments`, `comment`, `draftSave`, `drafts`, `draftDelete`, `draftPublish`, `account.setJobTitle`).** Wire the Edit task drawer (all fields, Remove assignee, Delete with confirmation), the row menu (Edit / Delete), the Tasks / Draft tabs and "Save as draft", the "Created by" column and filter (`created_by_*` is now returned), `TSK-0024` numbers in tables and the drawer, a comments panel on the task page, priority dropdown in tables, job title under each member, and the create-task status and date fields. Then remove the matching rows from the "second pass" table at the top of this file.
-- **Not built (decide first):** editing or deleting a comment, comment search, @mentions (notifications for them), attachments (section F).
+## A. Tasks: edit, delete, comments, numbers, drafts (BUILT 2026-12-29: database applied to the hosted project, portal wired)
+Database: `supabase/migrations/20261229000000_task_management.sql` (contract `docs/supabase/contracts/TASK_MANAGEMENT_CONTRACT.md`; functions `docs/api/api_doc.md` section 6). Portal: Create task (status, due date, Save as draft), Tasks / Draft tabs, Created by column and filter, `TSK-0001` numbers, inline priority, Edit task drawer (name, description, priority, due date, assignees add/remove, comments, Delete), row menu Delete with confirmation, comments on the task page, job title (Account, Members, member pickers). Browser check: `web/test/e2e_taskmgmt.mjs` (29).
+Decisions taken: numbers are per workspace; title and description are fixed once work has been handed in; delete is refused when there is a submission or tracked time; an accepted task is final; comments are visible to everyone who sees the task.
+- **Still open from A:** editing or deleting a comment, comment search, @mentions (and notifications for them), attachments (section F), bulk select and bulk actions, a job title in the Activity Monitoring team table, an estimate field in the Edit task drawer (the database has it; the mockup does not).
 
 ## B. Invitations tied to tasks, and the Invitations page
 - **DB, task-linked invites.** The mockup invites a person from inside a task ("Invite member", workspace locked "from your task") and shows them as a pending assignee until they accept ("Task access will be granted after the invitation is accepted"). Add a `pending_task_assignments` link (invitation, task) that is turned into a real `task_assignees` row when the invitation is accepted, and removed when it is revoked.
@@ -62,7 +58,7 @@ Hosted status of this migration: see `docs/supabase/DATABASE.md`.
 - **Date range** driving the whole page (the first build uses fixed 30/90-day selects).
 - **Six cards:** Workspaces, Task created, Assigned to others, Assigned to me, Completed, Tracked Hours. `dash_overview` needs "created by me" and "assigned to others" counts and a custom range.
 - **Working hours chart:** one stacked bar per day (Active, Flagged, Idle, Break), with today marked live. Depends on the per-day split in D.
-- **Task table:** Created by, avatar stacks with a members tooltip, inline Priority and Status, row menu, complete circle. Depends on A and C.
+- **Task table:** now built (Created by, avatar stacks, inline Priority and Status, row menu). Remaining: the "complete" circle for Collaborators and bulk select. Depends on C for server-side facet counts.
 - **Workspace pulse cards:** your hours, workspace tasks done, "Next due" (with overdue in red) and "Now: N on now, M tracking". The last needs per-workspace live counts. `mon_live_board` is Admin-only today, so showing "on now" to Collaborators is a privacy decision to make first (it could be counts only, never names).
 
 ## F. Cross-cutting items

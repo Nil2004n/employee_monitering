@@ -41,6 +41,9 @@ node "$HERE/../test/e2e_board.mjs" ${1:+"$1"} | tail -2
 echo "== application frame, dashboard, cross-workspace pages and coming-soon pages in real Chromium (fresh demo data)"
 "$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
 node "$HERE/../test/e2e_dashboard.mjs" ${1:+"$1"} | tail -2
+echo "== task management: create with status and due date, numbers, Created by, priority, edit, assignees, comments, drafts, delete, job title in real Chromium (fresh demo data)"
+"$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
+node "$HERE/../test/e2e_taskmgmt.mjs" ${1:+"$1"} | tail -2
 echo "== account page and chosen display name in real Chromium (fresh demo data)"
 "$HERE/down.sh" >/dev/null 2>&1; "$HERE/up.sh" "${TEST_PORT:-8795}" >/dev/null
 node "$HERE/../test/e2e_account.mjs" ${1:+"$1"} | tail -2

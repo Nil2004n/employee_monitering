@@ -8,7 +8,7 @@ import { fill, dateRange, ymd, addDay, eachDay, dayLabel, dowShort, hm, toggle, 
 import { loadTaskWorld, defaultFilters, applyFilters, filtersActive, isOverdue, dueLabel } from "./taskdata.js";
 import { taskTable } from "./tasktable.js";
 import { openFilterDrawer } from "./filters.js";
-import { editTaskDrawer, createTaskModal } from "./taskforms.js";
+import { editTaskDrawer, createTaskModal, confirmDeleteTask } from "./taskforms.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -98,7 +98,7 @@ export async function dashboardPage(into, list) {
     const err = h("div");
     fill(taskCard, h("div", { class: "panelhead stackhead" }, h("div", {}, h("h2", { text: "Tasks" }), h("p", { class: "psub", "data-testid": "tasks-sub", text: sub })), h("a", { class: "viewall2", href: "#/tasks", "data-testid": "view-all-tasks", text: "View all tasks" })),
       h("div", { class: "toolbar" }, search, sw, fbtn), err,
-      shown.length ? taskTable({ world, rows: shown.slice(0, 5), columns: "dashboard", now, onStatus: () => { paintStats(); paintTasks(); }, onError: (m) => fill(err, problem(m)), onEdit: (t) => editTaskDrawer(world, t, () => paintTasks()) }) : h("p", { class: "hint pad", "data-testid": "no-tasks", text: world.rows.length ? "No task matches these filters." : "No tasks are assigned to you." }));
+      shown.length ? taskTable({ world, rows: shown.slice(0, 5), columns: "dashboard", now, onStatus: () => { paintStats(); paintTasks(); }, onError: (m) => fill(err, problem(m)), onEdit: (t) => editTaskDrawer(world, t, () => reloadTasks()), onDelete: (t) => confirmDeleteTask(t, () => reloadTasks()) }) : h("p", { class: "hint pad", "data-testid": "no-tasks", text: world.rows.length ? "No task matches these filters." : "No tasks are assigned to you." }));
   };
   const paintPulse = async () => {
     const cards = await Promise.all(world.workspaces.map(async (w) => {
@@ -119,6 +119,7 @@ export async function dashboardPage(into, list) {
     }));
     fill(pulse, cards.length ? cards : h("p", { class: "hint", text: "You are not in a workspace yet." }));
   };
+  const reloadTasks = async () => { try { world = Object.assign(world, await loadTaskWorld()); } catch (e) { fill(err, problem(explain(e))); } paintStats(); paintTasks(); };
   const paintAll = async () => { fill(chartCard, loading("your hours")); await loadSheet(); paintStats(); paintChart(); paintPulse(); };
   paintTasks(); await paintAll();
 }

@@ -43,6 +43,10 @@ Builds on `TASKS_CONTRACT.md`. Nothing here gives a client a table privilege: ne
 
 `task_management_isolation.sql`: 193 checks on a throwaway PostgreSQL 18 (every role: Owner, Admin, assignee, other Collaborator, same-tenant outsider, other organisation, anonymous, the table owner). Twelve deliberate weakenings were tried and all were caught (a thirteenth, "anonymous may execute", is a second layer behind each function's own check and is covered by an explicit privilege check). `task_management_upgrade.sh` proves existing tasks are numbered in creation order per workspace, nothing else about them changes, and old tasks edit and delete correctly. The older suites run unchanged with the migration applied (`supabase/tests/run_local.sh`).
 
+## Portal
+
+Wired in `web/` (2026-12-29): see `docs/web/README.md`, "Mockup screens". Browser check: `web/test/e2e_taskmgmt.mjs` (29 checks).
+
 ## Not built
 
-Task-linked invitations (`docs/pending.md` section B), editing or deleting comments, comment search, mentions, attachments, bulk actions, and the portal screens that call these functions (the wrappers exist in `web/api.js`; the Edit task drawer and the row menu still show these controls disabled).
+Task-linked invitations (`docs/pending.md` section B), editing or deleting comments, comment search, mentions, attachments, bulk actions, an estimate field in the Edit task drawer, and a job title in the Activity Monitoring team table.

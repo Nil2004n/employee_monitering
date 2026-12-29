@@ -11,6 +11,8 @@ export const PRIO_NAME = Object.fromEntries(PRIORITIES.map(([k, n]) => [k, n])),
 export const DUE = [["any", "Any time"], ["overdue", "Overdue"], ["week", "Due this week"], ["30", "Next 30 days"], ["none", "No due date"]];
 export const ROLE = { owner: "Owner", manager: "Admin", employee: "Collaborator" };
 
+/** The short reference shown for a task: TSK-0024 (the number is per workspace). */
+export const taskRef = (n) => "TSK-" + String(n == null ? 0 : n).padStart(4, "0");
 const nameFromEmail = (email) => { const w = String(email || "").split("@")[0].replace(/\+.*$/, "").split(/[._\-\d]+/).filter(Boolean); return w.map((x) => x[0].toUpperCase() + x.slice(1).toLowerCase()).join(" ") || String(email || ""); };
 
 /** The signed-in person's view of everything: workspaces (with the caller's role), all task rows they may see, and a name for every person who appears on them. */
@@ -19,18 +21,21 @@ export async function loadTaskWorld(search = "") {
   const wsById = new Map(workspaces.map((w) => [w.workspace_id, w]));
   const names = new Map(); // email -> display name
   try { for (let off = 0; off < 400; off += 100) { const page = await peopleAll.list({ limit: 100, offset: off }); for (const p of page) if (p.display_name) names.set(p.email, p.display_name); if (page.length < 100) break; } } catch (e) { /* names are optional */ }
+  const titles = new Map(); await Promise.all(workspaces.map(async (w) => { for (const [id, t] of await hub.jobTitles(w.workspace_id)) titles.set(id, t); }));
   const me = session.email;
   const personName = (email) => (email === me ? "You" : names.get(email) || nameFromEmail(email));
   const fullName = (email) => names.get(email) || nameFromEmail(email);
   for (const t of rows) {
     t.ws = wsById.get(t.workspace_id) || { workspace_id: t.workspace_id, name: t.workspace_name, role: t.workspace_role, color: null };
-    t.people = (t.assignees && t.assignees.length ? t.assignees : [{ id: t.assignee_id, email: t.assignee_email }]).map((a) => ({ id: a.id, email: a.email, name: fullName(a.email), key: a.email }));
+    t.people = (t.assignees && t.assignees.length ? t.assignees : [{ id: t.assignee_id, email: t.assignee_email }]).map((a) => ({ id: a.id, email: a.email, name: fullName(a.email), key: a.email, title: titles.get(a.id) || null }));
+    t.ref = taskRef(t.task_number);
+    t.creator = { id: t.created_by_id, email: t.created_by_email, name: t.created_by_email === me ? "You" : (t.created_by_name || fullName(t.created_by_email)), fullName: t.created_by_name || fullName(t.created_by_email), key: t.created_by_email, title: titles.get(t.created_by_id) || null };
     t.mine = t.people.some((p) => p.email === me);
     t.mgr = t.workspace_role === "owner" || t.workspace_role === "manager";
     t.open = t.status !== "completed";
     t.locked = !!t.workspace_archived || t.state === "accepted";
   }
-  return { workspaces, rows, me, personName, fullName, names };
+  return { workspaces, rows, me, personName, fullName, names, jobTitle: (id) => titles.get(id) || null };
 }
 async function loadAllRows(search) {
   const out = [];
@@ -45,11 +50,11 @@ export async function loadTracked(workspaceIds) {
 }
 
 // ---- filters
-export function defaultFilters(me) { return { q: "", workspaces: null, statuses: new Set(["todo", "in_progress", "in_review", "on_hold"]), priorities: new Set(), due: "any", assignees: new Set([me]), createdBy: null }; }
-export const cloneFilters = (f) => ({ ...f, workspaces: f.workspaces ? new Set(f.workspaces) : null, statuses: new Set(f.statuses), priorities: new Set(f.priorities), assignees: new Set(f.assignees) });
+export function defaultFilters(me) { return { q: "", workspaces: null, statuses: new Set(["todo", "in_progress", "in_review", "on_hold"]), priorities: new Set(), due: "any", assignees: new Set([me]), createdBy: new Set() }; }
+export const cloneFilters = (f) => ({ ...f, workspaces: f.workspaces ? new Set(f.workspaces) : null, statuses: new Set(f.statuses), priorities: new Set(f.priorities), assignees: new Set(f.assignees), createdBy: new Set(f.createdBy || []) });
 export function filtersActive(f, me) {
   const d = defaultFilters(me);
-  return !!f.q || f.workspaces !== null || f.priorities.size > 0 || f.due !== "any" || f.statuses.size !== d.statuses.size || [...d.statuses].some((s) => !f.statuses.has(s)) || !(f.assignees.size === 1 && f.assignees.has(me));
+  return !!f.q || (f.createdBy && f.createdBy.size > 0) || f.workspaces !== null || f.priorities.size > 0 || f.due !== "any" || f.statuses.size !== d.statuses.size || [...d.statuses].some((s) => !f.statuses.has(s)) || !(f.assignees.size === 1 && f.assignees.has(me));
 }
 const dueBucket = (t, now) => {
   if (!t.deadline) return "none"; const d = new Date(t.deadline);
@@ -64,6 +69,7 @@ const matches = (t, f, now, skip) => {
   if (skip !== "prio" && f.priorities.size && !f.priorities.has(t.priority)) return false;
   if (skip !== "due" && f.due !== "any") { const b = dueBucket(t, now); if (f.due === "none" ? b !== "none" : !b.split(" ").includes(f.due)) return false; }
   if (skip !== "who" && f.assignees.size && !t.people.some((p) => f.assignees.has(p.email))) return false;
+  if (skip !== "by" && f.createdBy && f.createdBy.size && !f.createdBy.has(t.creator.email)) return false;
   return true;
 };
 export const applyFilters = (rows, f, now = new Date()) => rows.filter((t) => matches(t, f, now));
@@ -75,7 +81,7 @@ export function facetCounts(rows, f, now = new Date()) {
   return {
     ws: count(base("ws"), (t) => t.workspace_id), status: count(base("status"), (t) => t.status), prio: count(base("prio"), (t) => t.priority),
     due: new Map([["any", dueList.length], ...["overdue", "week", "30", "none"].map((k) => [k, dueList.filter((t) => dueBucket(t, now).split(" ").includes(k)).length])]),
-    who: count(base("who"), (t) => t.people.map((p) => p.email)),
+    who: count(base("who"), (t) => t.people.map((p) => p.email)), by: count(base("by"), (t) => t.creator.email),
   };
 }
 export const isOverdue = (t, now = new Date()) => !!t.deadline && t.open && new Date(t.deadline) < now;

@@ -72,7 +72,7 @@ try {
 
   // ---- Members
   await go(p, "#/members");
-  check("X21 a Collaborator's Members page lists the Owner, the Admins and herself, with workspace links", await p.waitFor(`${qa("member-row")}.length>=2`) && await p.eval(`${qa("member-row")}.every((r) => r.cells[1].querySelector('a'))`));
+  check("X21 a Collaborator's Members page lists the Owner, the Admins and herself, with workspace links", await p.waitFor(`${qa("member-row")}.length>=2`) && await p.eval(`${qa("member-row")}.every((r) => r.cells[2].querySelector('a'))`));
   await type(p, "members-search", "maya");
   check("X22 searching by email narrows the list", await p.waitFor(`${qa("member-row")}.length>=1 && ${qa("member-row")}.every((r) => r.cells[0].textContent.includes('maya'))`));
   await type(p, "members-search", "zzzz");
@@ -82,7 +82,7 @@ try {
   check("X24 clearing the search brings the list back", await p.waitFor(`${qa("member-row")}.length>=2`));
   await go(m, "#/members");
   check("X25 the Owner sees more people than the Collaborator (everyone in her workspaces)", await m.waitFor(`${qa("member-row")}.length>=4`));
-  check("X26 the Owner gets Manage links for her workspaces", await m.eval(`${qa("member-row")}.some((r) => [...r.cells[1].querySelectorAll('a')].some((a) => a.textContent==='Manage'))`));
+  check("X26 the Owner gets Manage links for her workspaces", await m.eval(`${qa("member-row")}.some((r) => [...r.cells[2].querySelectorAll('a')].some((a) => a.textContent==='Manage'))`));
   check("X27 no placeholder text leaks into the lists", await m.eval(`!/\\bnull\\b|undefined|NaN/.test(document.getElementById('app').innerText)`));
 } finally { await chrome.close(); }
 console.log(`${total - failed}/${total} passed`); process.exit(failed ? 1 : 0);

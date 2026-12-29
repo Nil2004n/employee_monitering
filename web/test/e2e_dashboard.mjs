@@ -71,7 +71,7 @@ try {
   check("D26 an Owner sees the tasks of her workspace with status dropdowns and row menus", await p.waitFor(`${qa("task-row")}.length>=3 && ${qa("task-status-control")}.length>=1 && ${qa("row-menu")}.length>=1`) && await p.eval(`!${q("create-task")}.disabled`));
   await p.shot(SHOTS, "d4-owner-tasks");
   await p.eval(`${q("create-task")}.click()`);
-  check("D27 Create task opens the dialog with Workspace, Task name, Description, Assign members, Status, Priority, Due date and Attachments", await p.waitFor(`!!${q("ct-title")}`) && await p.eval(`!!${q("ct-workspace")} && !!${q("ct-desc")} && !!${q("ct-add-members")} && !!${q("ct-status")} && !!${q("ct-priority")} && !!${q("ct-due")} && !!${q("ct-attach")} && ${q("ct-draft")}.disabled`));
+  check("D27 Create task opens the dialog with Workspace, Task name, Description, Assign members, Status, Priority, Due date and Attachments", await p.waitFor(`!!${q("ct-title")}`) && await p.eval(`!!${q("ct-workspace")} && !!${q("ct-desc")} && !!${q("ct-add-members")} && !!${q("ct-status")} && !!${q("ct-priority")} && !!${q("ct-due")} && !!${q("ct-attach")} && !${q("ct-draft")}.disabled`));
   await p.eval(`${q("ct-workspace")}.click()`);
   check("D27b the workspace list has its own search, marks the chosen one, and greys out workspaces where you cannot create tasks", await p.waitFor(`!!${q("ct-ws-search")}`) && await p.eval(`${qa("ct-ws-option")}.length===2 && ${qa("ct-ws-option")}.some((o) => o.disabled && o.innerText.includes("Can't create tasks")) && ${qa("ct-ws-option")}.some((o) => !o.disabled && !!o.querySelector('.okmark'))`));
   await p.eval(`${q("ct-workspace")}.click()`);
@@ -91,9 +91,9 @@ try {
   await p.eval(`(() => { const i = document.querySelector('[data-testid="tasks-search"]'); i.value = 'Dashboard polish'; i.dispatchEvent(new Event('input', {bubbles: true})); })()`);
   await p.waitFor(`${qa("task-row")}.length===1`);
   await p.eval(`${q("row-menu")}.click()`);
-  check("D33 the row menu offers View details, Edit task and Delete task (Delete is disabled: not available yet)", await p.eval(`document.querySelectorAll('.menu:not([hidden]) [role=menuitem]').length===3 && [...document.querySelectorAll('.menu:not([hidden]) .mi')].some((b) => b.textContent.includes('Delete') && b.disabled)`));
+  check("D33 the row menu offers View details, Edit task and Delete task (all three work)", await p.eval(`document.querySelectorAll('.menu:not([hidden]) [role=menuitem]').length===3 && [...document.querySelectorAll('.menu:not([hidden]) .mi')].some((b) => b.textContent.includes('Delete') && !b.disabled)`));
   await p.eval(`[...document.querySelectorAll('.menu:not([hidden]) .mi')].find((b) => b.textContent.includes('Edit')).click()`);
-  check("D34 Edit task opens the drawer: workspace locked, status editable, other fields as saved", await p.waitFor(`!!${q("et-status")}`) && await p.eval(`document.querySelector('.drawer').innerText.includes('Only the status can be changed')`));
+  check("D34 Edit task opens the drawer: workspace locked, name, description, status, priority and due date editable, the task number shown", await p.waitFor(`!!${q("et-status")} && !!${q("et-title")}`) && await p.eval(`!${q("et-title").disabled} && !${q("et-priority").disabled} && !${q("et-due").disabled} && /^TSK-\\d{4}$/.test(${q("et-ref")}.textContent.trim()) && !!${q("comments-panel")}`));
   await p.eval(`(() => { const s = ${q("et-status")}; s.value = 'in_review'; s.dispatchEvent(new Event('change', {bubbles: true})); ${q("et-save")}.click(); })()`);
   check("D35 saving the drawer changes the status in the table", await p.waitFor(`!${q("et-status")} && ${q("task-status-control")}.querySelector('select').value==='in_review'`));
   await go(p, "#/new");

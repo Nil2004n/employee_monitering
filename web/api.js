@@ -150,11 +150,13 @@ export const hub = {
   people: async (workspaceId) => {
     const rows = await rpc("hub_people", { p_workspace: workspaceId });
     try {
-      const names = new Map((await rpc("profile_names", { p_workspace: workspaceId })).map((n) => [n.employee_id, n.display_name]));
-      for (const r of rows) r.display_name = names.get(r.employee_id) || null;
+      const names = new Map((await rpc("profile_names", { p_workspace: workspaceId })).map((n) => [n.employee_id, n]));
+      for (const r of rows) { const n = names.get(r.employee_id); r.display_name = (n && n.display_name) || null; r.job_title = (n && n.job_title) || null; }
     } catch (e) { /* names are optional: without them the email is shown */ }
     return rows;
   },
+  /** employee id -> job title for the people the caller may see in one workspace (empty if none is set, or without the task-management migration). */
+  jobTitles: async (workspaceId) => { try { return new Map((await rpc("profile_names", { p_workspace: workspaceId })).filter((n) => n.job_title).map((n) => [n.employee_id, n.job_title])); } catch (e) { return new Map(); } },
   join: (code) => rpc("hub_join", { p_code: code }),
   joinInfo: (workspaceId) => rpc("hub_join_info", { p_workspace: workspaceId }),
   joinSet: (workspaceId, enabled, rotate = false) => rpc("hub_join_set", { p_workspace: workspaceId, p_enabled: enabled, p_rotate: rotate }),
@@ -202,8 +204,8 @@ export const tasks = {
   list: (workspaceId, o = {}) => rpc("task_list", { p_workspace: workspaceId, p_assignee: o.assignee || null, p_state: o.state || null, p_limit: o.limit || 25, p_before: o.before || null,
     p_search: o.search || null, p_sort: o.sort || "newest", p_offset: o.offset || 0, p_status: o.status || null }),
   detail: (taskId) => rpc("task_detail", { p_task: taskId }),
-  create: (workspaceId, assigneeId, title, instructions, deadlineIso, priority, estimatedHours, moreAssignees) => rpc("task_create", { p_workspace: workspaceId, p_assignee: assigneeId, p_title: title, p_instructions: instructions, p_deadline: deadlineIso || null,
-    p_priority: priority || "medium", p_estimated_hours: estimatedHours === "" || estimatedHours == null ? null : Number(estimatedHours), p_more_assignees: moreAssignees || [] }),
+  create: (workspaceId, assigneeId, title, instructions, deadlineIso, priority, estimatedHours, moreAssignees, status, dueDate) => rpc("task_create", { p_workspace: workspaceId, p_assignee: assigneeId, p_title: title, p_instructions: instructions, p_deadline: deadlineIso || null,
+    p_priority: priority || "medium", p_estimated_hours: estimatedHours === "" || estimatedHours == null ? null : Number(estimatedHours), p_more_assignees: moreAssignees || [], p_status: status || "todo", p_due_date: dueDate || null }),
   /** Edit (Owner/Admin). Every field is optional: leave it out to keep it. Returns {changed: [field names]}. Title and instructions are fixed once work has been handed in; an accepted task is final. */
   update: (taskId, f = {}) => rpc("task_update", { p_task: taskId, p_title: f.title ?? null, p_instructions: f.instructions ?? null, p_deadline: f.deadline ?? null, p_due_date: f.dueDate ?? null,
     p_clear_deadline: !!f.clearDeadline, p_priority: f.priority ?? null, p_estimated_hours: f.estimatedHours ?? null, p_clear_estimate: !!f.clearEstimate }),

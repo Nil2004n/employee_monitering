@@ -24,8 +24,10 @@ export async function membersOverviewPage(into) {
     if (mine !== ticket) return;
     if (!rows.length && f.page > 0) { f.page = 0; return load(); }
     const total = rows.length ? Number(rows[0].total_count) : 0;
-    fill(body, rows.length ? h("div", { class: "scroll" }, h("table", { "data-testid": "members-table" }, h("thead", {}, h("tr", {}, ["Person", "Workspace", "Role", "Joined"].map((x) => h("th", { text: x })))),
-      h("tbody", {}, rows.map((r) => h("tr", { "data-testid": "member-row" }, h("td", { text: personLabel(r) }),
+    const titles = new Map(); await Promise.all([...new Set(rows.map((r) => r.workspace_id))].map(async (w) => { titles.set(w, await hub.jobTitles(w)); }));
+    if (mine !== ticket) return;
+    fill(body, rows.length ? h("div", { class: "scroll" }, h("table", { "data-testid": "members-table" }, h("thead", {}, h("tr", {}, ["Person", "Job title", "Workspace", "Role", "Joined"].map((x) => h("th", { text: x })))),
+      h("tbody", {}, rows.map((r) => h("tr", { "data-testid": "member-row" }, h("td", { text: personLabel(r) }), h("td", { class: "small", "data-testid": "member-title", text: (titles.get(r.workspace_id) || new Map()).get(r.employee_id) || "—" }),
         h("td", {}, h("a", { href: `#/w/${r.workspace_id}/people`, text: r.workspace_name }), r.can_manage ? [" ", h("a", { class: "small", href: `#/w/${r.workspace_id}/settings/members`, text: "Manage" })] : null),
         h("td", {}, h("span", { class: "badge " + r.role, text: roleLabel(r.role) })), h("td", { class: "small", text: fmtTime(r.joined_at) })))))) :
       h("p", { class: "hint", "data-testid": "no-members", text: f.q || f.ws ? "Nobody matches these filters." : "No members to show." }));
