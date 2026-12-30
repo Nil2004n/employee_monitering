@@ -20,9 +20,9 @@ export async function tasksPage(into) {
   const now = new Date(); let timer = null, ticket = 0; let tracked = new Map(), drafts = []; let tab = "tasks", page = 0, size = 10; const sort = { key: "due", dir: 1 };
   const filters = defaultFilters(world.me); filters.statuses = new Set(STATUSES.map(([k]) => k)); const fs = { q: "" };
   const canCreate = world.workspaces.some((w) => (w.role === "owner" || w.role === "manager") && !w.archived_at);
-  const statsBox = h("div", { class: "stats four", "data-testid": "stats" }), tabsBox = h("div", { class: "tabs2", role: "tablist" }), toolbar = h("div", { class: "toolbar" }), body = h("div"), msg = h("div");
+  const statsBox = h("div", { class: "stats four", "data-testid": "stats" }), tabsBox = h("div", { class: "tabs2", role: "tablist" }), toolbar = h("div", { class: "toolbar tasks-toolbar" }), body = h("div"), msg = h("div");
   const create = h("button", { type: "button", class: "primary withicon", "data-testid": "create-task", disabled: !canCreate || null, title: canCreate ? null : "Only an Owner or Admin can create tasks", onclick: () => createTaskModal(world, () => reload()) }, icon("plus"), "Create task");
-  fill(into, h("div", { class: "pagehead" }, h("h1", { text: "Tasks" }), create), statsBox, tabsBox, toolbar, msg, body);
+  fill(into, h("div", { class: "pagehead taskshead" }, h("h1", { text: "Tasks" }), create), statsBox, tabsBox, toolbar, msg, body);
 
   const baseRows = () => world.rows.filter((t) => (filters.assignees.size === 0 || t.people.some((p) => filters.assignees.has(p.email))) && (!filters.workspaces || filters.workspaces.has(t.workspace_id)));
   const paintStats = () => {

@@ -22,7 +22,7 @@ All documentation except this file lives in **`docs/`**; start at **`docs/README
 | work on the database | `docs/supabase/README.md`, `docs/supabase/DATABASE.md` |
 | run or write tests | `docs/tests/README.md` |
 | build, package, installers | `docs/build/README.md` |
-| see what is left to build | `docs/pending.md` |
+| see what is left to build | `docs/pending.md` (features/backend), `pending_ui.md` (frontend-only beautification) |
 
 ## Repository map
 
@@ -34,6 +34,7 @@ extension/            browser extension for domain reporting (Chromium MV3, Fire
 installer/ scripts/ mk/ Makefile config/ pom.xml setup.exe     build, packaging, platform tasks
 ui/                   design mockups the portal screens were built from
 docs/                 all documentation (index: docs/README.md)
+pending_ui.md         frontend-only beautification checklist (sections 1–5 done, 6–9 pending)
 ```
 Each code folder has a short `README.md` pointing to its documentation.
 

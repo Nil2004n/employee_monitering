@@ -8,7 +8,7 @@ import { STATUSES, PRIORITIES, STATUS_CLASS, ROLE } from "./taskdata.js";
 
 const NEW_STATUSES = ["todo", "in_progress", "on_hold"];   // a new task cannot start In Review or Completed: those follow work
 
-const COLORS = [["#1a1a1a", "Black"], ["#22c55e", "Green"], ["#f59e0b", "Amber"], ["#3b82f6", "Blue"], ["#8b5cf6", "Purple"], ["#ec4899", "Pink"], ["#ef4444", "Red"], ["#9ca3af", "Grey"]];
+const COLORS = [["#1a1a1a", "Black"], ["#23c55e", "Green"], ["#f69d0b", "Amber"], ["#3b82f6", "Blue"], ["#7d3aec", "Purple"], ["#eb4899", "Pink"], ["#f04444", "Red"], ["#9ca2ae", "Grey"]];
 const slugify = (s) => String(s).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 34);
 const field = (label, input, opts = {}) => h("div", { class: "fld" }, h("label", { class: "flabel" }, label, opts.required ? h("span", { class: "req", text: " *" }) : null, opts.optional ? h("span", { class: "opt", text: "  Optional" }) : null), input, opts.hint ? h("p", { class: "fhint", text: opts.hint }) : null);
 /** The toast shown after an invitation is created. Nothing is emailed, so it carries the one-time link. */

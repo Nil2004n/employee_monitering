@@ -72,10 +72,10 @@ export async function telemetrySection(sid, tz, bandsFrom) {
       const memTotal = Math.max(...d.points.map((p) => Number(p.mem_total) || 0), 1);
       const common = { points: d.points, from: d.from, to: d.to, bucketMs: Number(d.bucket_ms), bands: d.breaks };
       body.push(h("h3", { text: "CPU (%)" }), timeSeriesChart({ ...common, testid: "cpu-chart", title: "CPU over the session", label: "CPU percent over the session; gaps are periods with no samples", yMax: 100, yTicks: [0, 25, 50, 75, 100], fmtY: (v) => v + " %",
-        series: [{ label: "average", color: "#1a5fd0", value: (p) => p.cpu_avg == null ? null : Number(p.cpu_avg) }, { label: "maximum", color: "#8aa9e0", width: 1, value: (p) => p.cpu_max == null ? null : Number(p.cpu_max) }] }),
+        series: [{ label: "average", color: "#3b82f6", value: (p) => p.cpu_avg == null ? null : Number(p.cpu_avg) }, { label: "maximum", color: "#93c5fd", width: 1, value: (p) => p.cpu_max == null ? null : Number(p.cpu_max) }] }),
         legend([{ name: "cpu", label: "average" }, { name: "cpumax", label: "maximum in bucket" }]));
       body.push(h("h3", { text: "Memory in use" }), timeSeriesChart({ ...common, testid: "mem-chart", title: "Memory in use over the session", label: "Memory in use over the session; gaps are periods with no samples", yMax: memTotal, yTicks: [0, memTotal / 2, memTotal], fmtY: (v) => (v / GIB).toFixed(1) + " GiB",
-        series: [{ label: "average", color: "#1f7a4d", value: (p) => p.mem_used_avg == null ? null : Number(p.mem_used_avg) }] }));
+        series: [{ label: "average", color: "#23c55e", value: (p) => p.mem_used_avg == null ? null : Number(p.mem_used_avg) }] }));
       const rows = d.points.map((p) => h("tr", { "data-testid": "tel-row" }, h("th", { scope: "row", text: fmtClock(p.t) }), h("td", { text: String(p.n) }), h("td", { text: p.cpu_avg == null ? "unavailable" : `${Number(p.cpu_avg).toFixed(1)} (max ${Number(p.cpu_max).toFixed(1)})` }), h("td", { text: p.mem_used_avg == null ? "unavailable" : bytes(Number(p.mem_used_avg)) })));
       body.push(h("details", {}, h("summary", { text: "Show the plotted values as a table" }), h("div", { class: "scroll" }, h("table", { "data-testid": "tel-table" }, h("thead", {}, h("tr", {}, ["Bucket start", "Samples", "CPU % average", "Memory average"].map((x) => h("th", { scope: "col", text: x })))), h("tbody", {}, rows)))));
       body.push(note(`Observed ${fmtTime(d.first_sample_at)} to ${fmtTime(d.last_sample_at)}; ${receiptText(d)} Device-reported; the page shows what was reported, not a live feed.`));

@@ -43,7 +43,7 @@ There is **no application server of our own.** The browser and the agent talk st
 | **Class code** vs **clock-in code** | Class code joins a workspace (`hub_join`). Clock-in code (`workspaces.code`) tells the agent which workspace to record in; it grants nothing |
 | **Task number** | `TSK-0024`: the per-workspace number of a task (integer in `tasks.task_number`, never reused) |
 | **Draft** | an Owner/Admin's unsent task, in its own table (`task_drafts`): not a task, so it has no number and sends nothing |
-| **Contract** | A `supabase/*_CONTRACT.md` file: the rules of one feature and how they are tested |
+| **Contract** | A `docs/supabase/contracts/*_CONTRACT.md` file: the rules of one feature and how they are tested |
 | **Hosted project** | The real Supabase project. Applying a migration there needs the owner's explicit approval |
 | **Demo / local gateway** | A throwaway local PostgreSQL + a Python gateway (`web/dev/`) that imitates the parts of Supabase the portal uses, with synthetic data |
 

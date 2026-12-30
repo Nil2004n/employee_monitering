@@ -1,6 +1,6 @@
-# Live evidence: one-minute batches, IST display, receipt times (release candidate, local only)
+# Live evidence: one-minute batches, IST display, receipt times (release candidate)
 
-Status: implemented and tested LOCALLY. Not applied to any hosted project. See `docs/supabase/records/HOSTED_RELEASE_PACKET_LIVE_EVIDENCE.md` for the gated rollout.
+Status: implemented and tested locally; the migration was applied to the hosted project on 2026-12-05 with owner approval (see `docs/supabase/DATABASE.md`). Hosted behavioural verification, the portal deploy, agent rollout and synthetic pilot remain gated; see `docs/supabase/records/HOSTED_RELEASE_PACKET_LIVE_EVIDENCE.md`.
 
 ## 1. Data contract (this is not an HTTP header)
 "Specific header timestamp" is interpreted as a **batch timestamp plus each record's own observation timestamp**. The repository equivalents:

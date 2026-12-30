@@ -1,7 +1,7 @@
-# Workspace hub contract (Phase 3a; **prepared locally, not applied**)
+# Workspace hub contract (Phase 3a; **applied to the hosted project 2026-12-05**; roles superseded by WORKSPACE_ADMIN)
 
-Migration `migrations/20261204000000_workspace_hub.sql` (unapplied). Web app: `web/`. Independent of Phase 2B: no activity,
-rating, telemetry, screenshot or finding data is read or shown, and the agent is unchanged. Synthetic data and local verification only.
+Migration `migrations/20261204000000_workspace_hub.sql` (hosted version `20261205050613`). Web app: `web/`. Independent of Phase 2B: no activity,
+rating, telemetry, screenshot or finding data is read or shown, and the agent is unchanged. Synthetic data and local verification; hosted application recorded in `docs/supabase/DATABASE.md`.
 
 ## Roles (minimal, workspace-scoped)
 A role is a property of a **membership** (`workspace_members.role`, `manager` | `employee`, default `employee`), so one person

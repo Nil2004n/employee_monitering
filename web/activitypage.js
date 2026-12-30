@@ -8,7 +8,7 @@ import { modal, fill, dateRange, ymd, addDay, eachDay, dayLabel, dowShort, dowLo
 import { telemetrySection } from "./telemetry.js";
 
 const NS = "http://www.w3.org/2000/svg";
-const COL = { active: "#22c55e", flagged: "#ef4444", idle: "#f59e0b", brk: "#d6d3cd" };
+const COL = { active: "#23c55e", flagged: "#f04444", idle: "#f69d0b", brk: "#d9dad5" };
 const nameOf = (p) => p.display_name || String(p.email).split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 const legend4 = (full) => { const items = [["Active", COL.active, true], ["Flagged (counted)", COL.flagged, false], ["Idle", COL.idle, false], ["Break (not counted)", COL.brk, true]]; const box = h("div", { class: "legend3" }, items.map(([n, , has]) => h("span", { class: has ? "" : "nodata", title: has ? null : "Not recorded separately yet" }, h("i", { class: "sq" }), n))); box.querySelectorAll(".sq").forEach((el, i) => { el.style.background = items[i][1]; }); if (full) box.append(h("span", {}, h("i", { class: "sq hollow" }), "Not tracking (clocked out)"), h("span", {}, h("i", { class: "tick" }), "Clock in"), h("span", {}, h("i", { class: "tick" }), "Clock out")); return box; };
 const rangeText = (a, b) => `${dayLabel(a)} – ${a.slice(0, 7) === b.slice(0, 7) ? Number(b.slice(8)) : dayLabel(b)}`;
@@ -38,13 +38,13 @@ async function loadTeam(range) {
 function teamBars(rows, maxMs) {
   const W = 760, rowH = 34, L = 150, T = 6, B = 26, H = T + rows.length * rowH + B, pw = W - L - 150;
   const s = (tag, attrs = {}, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v)); for (const c of kids) if (c != null) e.append(c); return e; };
-  const t = (x, y, a, str, size = 12, fillc = "#55554f", wt = "400") => s("text", { x, y, "text-anchor": a, "font-size": size, fill: fillc, "font-weight": wt }, document.createTextNode(str));
+  const t = (x, y, a, str, size = 12, fillc = "#6b6b6b", wt = "400") => s("text", { x, y, "text-anchor": a, "font-size": size, fill: fillc, "font-weight": wt }, document.createTextNode(str));
   const top = Math.max(8, Math.ceil(maxMs / 3600000 / 8) * 8), x = (ms) => L + (ms / 3600000 / top) * pw;
   const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", class: "chart", role: "img", "data-testid": "team-chart", "aria-label": "Tracked time per member" });
-  for (let v = 0; v <= top; v += top / 4) svg.append(s("line", { x1: L + (v / top) * pw, y1: T, x2: L + (v / top) * pw, y2: H - B, stroke: "#eeece7" }), t(L + (v / top) * pw, H - 8, "middle", v + "h", 11, "#8a8a85"));
+  for (let v = 0; v <= top; v += top / 4) svg.append(s("line", { x1: L + (v / top) * pw, y1: T, x2: L + (v / top) * pw, y2: H - B, stroke: "#e8e9e4" }), t(L + (v / top) * pw, H - 8, "middle", v + "h", 11, "#9a9a95"));
   rows.forEach((r, i) => {
     const y = T + i * rowH + 6;
-    if (r.locked) { svg.append(t(L - 12, y + 14, "end", r.name.length > 18 ? r.name.slice(0, 17) + "…" : r.name, 12, "#55554f"), s("rect", { x: L, y, width: W - 150 - L, height: 18, rx: 4, fill: "#f6f8f1", stroke: "#cfd6c4", "stroke-dasharray": "3 3" }), t(L + 12, y + 13, "start", "Only visible to Owners and Admins", 11, "#8b8b86"), t(W - 8, y + 14, "end", "—", 12, "#8b8b86")); return; }
+    if (r.locked) { svg.append(t(L - 12, y + 14, "end", r.name.length > 18 ? r.name.slice(0, 17) + "…" : r.name, 12, "#6b6b6b"), s("rect", { x: L, y, width: W - 150 - L, height: 18, rx: 4, fill: "#f7f6f3", stroke: "#d6d3cd", "stroke-dasharray": "3 3" }), t(L + 12, y + 13, "start", "Only visible to Owners and Admins", 11, "#9a9a95"), t(W - 8, y + 14, "end", "—", 12, "#9a9a95")); return; }
     svg.append(t(L - 12, y + 14, "end", r.name.length > 18 ? r.name.slice(0, 17) + "…" : r.name, 12, "#1a1a1a"), s("rect", { x: L, y, width: Math.max(0, x(r.work) - L), height: 18, rx: 3, fill: COL.active }, s("title", {}, document.createTextNode(`${r.name}: ${hm(r.work)} tracked`))));
     if (r.brk > 0) svg.append(s("rect", { x: x(r.work), y, width: Math.max(0, x(r.brk) - L), height: 18, rx: 3, fill: COL.brk }, s("title", {}, document.createTextNode(`${r.name}: ${hm(r.brk)} break (not counted)`))));
     svg.append(t(W - 8, y + 14, "end", hmShort(r.work), 12, "#1a1a1a", "500"));
@@ -120,7 +120,7 @@ function timelineRow(day, tz, sessions, lo, hi) {
   const s = (tag, attrs = {}, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v)); for (const c of kids) if (c != null) e.append(c); return e; };
   const x = (iso) => (pctOf(day, tz, lo, hi, iso) / 100) * W;
   const svg = s("svg", { viewBox: `0 0 ${W} ${T * 2 + bar}`, width: "100%", preserveAspectRatio: "none", class: "chart tline", role: "img", "aria-label": `Activity on ${day}`, "data-testid": "timeline-row" });
-  svg.append(s("rect", { x: 0, y: T, width: W, height: bar, rx: 4, fill: "#f4f2ee" }));
+  svg.append(s("rect", { x: 0, y: T, width: W, height: bar, rx: 4, fill: "#f2f3ee" }));
   let prevEnd = null;
   for (const se of sessions) {
     for (const g of se.segments) { if (g.kind !== "work" && g.kind !== "break") continue; const a = x(g.start), b = x(g.end); if (b <= a) continue; svg.append(s("rect", { x: a, y: T, width: Math.max(1, b - a), height: bar, fill: SEG_COL[g.kind] }, s("title", {}, document.createTextNode(`${g.kind === "work" ? "Tracked" : "Break (not counted)"} ${fmtClock(g.start, tz)}–${fmtClock(g.end, tz)}`)))); }

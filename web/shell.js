@@ -73,7 +73,7 @@ export function comingSoon(key) {
     h("div", { class: "card soon-card" }, h("p", { class: "soon-what", text: what }), h("p", { class: "hint", text: why })));
 }
 
-const TILES = ["#1a1a1a", "#22c55e", "#f59e0b", "#3b82f6", "#a855f7", "#14b8a6", "#ef4444"];
+const TILES = ["#1a1a1a", "#23c55e", "#f69d0b", "#3b82f6", "#7d3aec", "#eb4899", "#f04444", "#9ca2ae"];
 /** The coloured initial tile used for a workspace in the sidebar and the dashboard cards. */
 export function tile(w, cls = "tile") {
   let n = 0; for (const c of String(w.workspace_id || w.name || "")) n = (n * 31 + c.charCodeAt(0)) >>> 0;

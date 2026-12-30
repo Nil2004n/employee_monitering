@@ -1,8 +1,8 @@
 # Pending work
 
-This is the to-do list for the next developer. Before starting an item read `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md` (section 5, the feature checklist) and `docs/api/api_doc.md` (what already exists); when an item is done, delete it here and document it in `docs/api/api_doc.md` and the matching `supabase/*_CONTRACT.md`.
+This is the to-do list for the next developer. Before starting an item read `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md` (section 5, the feature checklist) and `docs/api/api_doc.md` (what already exists); when an item is done, delete it here and document it in `docs/api/api_doc.md` and the matching `supabase/*_CONTRACT.md`. Purely visual frontend beautification work that does not touch the backend is tracked separately in `pending_ui.md`.
 
-**Update 2026-12-28: gap analysis against the new mockups in `ui/`** (12 images: Dashboard, Task Management, Create Task x5, Edit Task, and `Time track.png`, an overview board of the Owner/Admin flows).
+**Update 2026-12-28: gap analysis against the new mockups in `ui/`** (13 image files: Dashboard main/filter/original, Task Management list/filter, Create Task x5, Edit Task, `Task Management · List View-1.jpg` (a Create Task export), and `Time track.png`, an overview board of the Owner/Admin flows).
 Sections A to F below are the current to-do list, in suggested build order. The older numbered sections 1 to 9 further down are kept for history; their status is in the update notes just under this block.
 `ui/` has no desktop-tool designs, so section F lists only what the web screens imply for the agent. Screens that were legible only as thumbnails in `Time track.png` (the Collaborator view of Activity Monitoring, the delete-screenshot modal) are marked "verify".
 
@@ -66,7 +66,7 @@ Decisions taken: numbers are per workspace; title and description are fixed once
 - **Workspace colour palette.** The mockup has 8 colours and the hint "Black, Green and Amber are used by your other workspaces"; the portal has 7 and no hint. The nested "Create workspace" modal returns to the task being created.
 - **Rich-text description** (bold, italic, lists, link, @mention). The database stores plain text of at most 5000 characters. Choose a safe stored format (a small Markdown subset, rendered as text nodes, is consistent with the CSP and the no-innerHTML rule). @mentions should create notifications.
 - **Attachments.** Table `task_attachments` (task, uploader, name, size, content type, storage path), bucket, RLS, 25 MB limit, download and delete, and an allowed-type policy. Also decide scanning. Search over attachment names is optional.
-- **Job title** on the profile, shown in member lists, task assignees and the team table.
+- **Job title** on the profile, shown in member lists, task assignees and the team table. Profile/Members/pickers are built (Section A); the Activity Monitoring team table still shows email and is pending.
 - **Download Tracker, Help & feedback.** Unchanged from sections 4 and 9 below: signed installer or release links with version and checksum, and a feedback table.
 - **Tool (desktop agent), implied by the web screens.** (1) Screenshot cadence: 4 min in the mockup versus 30 min now. (2) Flagged intervals tied to a site and a task, and an "uncategorized site" signal. (3) Idle and active time attributed to the running task: task start/stop events are not joined to `activity_windows`. (4) A live "today" feed for the person's own chart. No desktop-window mockup exists in `ui/`; ask for one before changing the Java window.
 

@@ -1,6 +1,6 @@
-# Private profile and opt-in portfolio (Phase 3d; **prepared locally, not applied**)
+# Private profile and opt-in portfolio (Phase 3d; **applied to the hosted project 2026-12-05**; publishing remains off by default)
 
-Migration `migrations/20261209000000_portfolio.sql` (unapplied; depends on the hub, monitoring-sessions (`mon_can_read`) and tasks migrations). Web: `web/profile.js`. Synthetic data and local verification only.
+Migration `migrations/20261209000000_portfolio.sql` (hosted version `20261205051052`; depends on the hub, monitoring-sessions (`mon_can_read`) and tasks migrations). Web: `web/profile.js`. Synthetic data and local verification; hosted application recorded in `docs/supabase/DATABASE.md`.
 **Public publishing is switched off in the database by default** and stays disabled in any hosted environment until the owner approves publication and takedown rules.
 
 ## Private profile

@@ -14,7 +14,7 @@ const NS = "http://www.w3.org/2000/svg";
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const FULL_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const ordinal = (n) => n + (n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th");
-const COL = { active: "#22c55e", flagged: "#ef4444", idle: "#f59e0b", brk: "#d6d3cd" };
+const COL = { active: "#23c55e", flagged: "#f04444", idle: "#f69d0b", brk: "#d9dad5" };
 
 function statCard(label, value, testid, sub) { return h("div", { class: "stat flat", "data-testid": testid }, h("span", { class: "statlabel", text: label }), h("strong", { class: "statvalue", "data-testid": testid + "-value", text: value }), sub ? h("span", { class: "statsub", text: sub }) : null); }
 
@@ -22,19 +22,19 @@ function statCard(label, value, testid, sub) { return h("div", { class: "stat fl
 export function workingHoursChart(days, today) {
   const W = 1000, H = 222, L = 38, R = 8, T = 22, B = 36, pw = W - L - R, ph = H - T - B;
   const s = (tag, attrs = {}, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v)); for (const c of kids) if (c != null) e.append(c); return e; };
-  const txt = (x, y, anchor, str, size = 11, fill = "#8a8a85", weight = "400") => s("text", { x, y, "text-anchor": anchor, "font-size": size, fill, "font-weight": weight }, document.createTextNode(str));
+  const txt = (x, y, anchor, str, size = 11, fill = "#9a9a95", weight = "400") => s("text", { x, y, "text-anchor": anchor, "font-size": size, fill, "font-weight": weight }, document.createTextNode(str));
   const maxH = Math.max(8, Math.ceil(Math.max(...days.map((d) => (d.work + d.brk) / 3600000), 0) / 2) * 2), y = (v) => T + ph - (v / maxH) * ph;
   const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", class: "chart whchart", role: "img", "data-testid": "hours-chart", "aria-label": "Your tracked hours per day. The same numbers are in the table below the chart." });
-  for (let v = 0; v <= maxH; v += 2) svg.append(s("line", { x1: L, y1: y(v), x2: W - R, y2: y(v), stroke: "#eeece7" }), txt(L - 8, y(v) + 4, "end", v + "h"));
+  for (let v = 0; v <= maxH; v += 2) svg.append(s("line", { x1: L, y1: y(v), x2: W - R, y2: y(v), stroke: "#e8e9e4" }), txt(L - 8, y(v) + 4, "end", v + "h", 11, "#9a9a95"));
   const slot = pw / days.length, bw = Math.min(72, slot * 0.5), every = Math.ceil(days.length / 14);
   days.forEach((d, i) => {
     const cx = L + slot * i + slot / 2, wh = d.work / 3600000, bh = d.brk / 3600000;
     if (d.work > 0) svg.append(s("rect", { x: cx - bw / 2, y: y(wh), width: bw, height: y(0) - y(wh), fill: COL.active }, s("title", {}, document.createTextNode(`${d.label}: ${hm(d.work)} tracked`))));
     if (d.brk > 0) svg.append(s("rect", { x: cx - bw / 2, y: y(wh + bh), width: bw, height: y(wh) - y(wh + bh), fill: COL.brk }, s("title", {}, document.createTextNode(`${d.label}: ${hm(d.brk)} break (not counted)`))));
     const top = y((d.work + d.brk) / 3600000);
-    if (d.work > 0) svg.append(txt(cx, top - 6, "middle", hm(d.work).replace(/ 0(\d)m/, " $1m").replace(" 00m", "").replace(/^0h /, ""), 12, "#1a1a1a", "500"));
-    if (i % every === 0 || i === days.length - 1) svg.append(txt(cx, H - 16, "middle", d.label, 12, "#55554f"));
-    if (d.day === today && (i % every === 0 || i === days.length - 1)) svg.append(txt(cx, H - 3, "middle", "today · live", 10, "#16a34a"));
+    if (d.work > 0) svg.append(txt(cx, top - 6, "middle", hm(d.work).replace(/ 0(\d)m/, " $1m").replace(" 00m", "").replace(/^0h /, ""), 12, "#1a1a1a", "600"));
+    if (i % every === 0 || i === days.length - 1) svg.append(txt(cx, H - 16, "middle", d.label, 12, "#6b6b6b"));
+    if (d.day === today && (i % every === 0 || i === days.length - 1)) svg.append(txt(cx, H - 3, "middle", "today · live", 10, "#23c55e", "500"));
   });
   return svg;
 }
@@ -82,9 +82,11 @@ export async function dashboardPage(into, list) {
     const span = `Your tracked time per day · ${dayLabel(range.from)} – ${dayLabel(range.to).replace(/^[A-Za-z]+ /, "")}`.replace(/(\w+ \d+) – (\d+)$/, "$1 – $2");
     const none = days.every((d) => d.work === 0 && d.brk === 0);
     const legend = [["Active", COL.active, true], ["Flagged", COL.flagged, false], ["Idle", COL.idle, false], ["Break (not counted)", COL.brk, true]];
+    const chart = workingHoursChart(days, today); if (none) chart.classList.add("is-empty");
     fill(chartCard, h("div", { class: "panelhead stackhead" }, h("div", {}, h("h2", { text: "Working hours" }), h("p", { class: "psub", text: span })),
       h("div", { class: "legend3" }, legend.map(([n, c, has]) => h("span", { class: has ? "" : "nodata", title: has ? null : "Idle and flagged time are not recorded separately yet" }, h("i", { class: "sq", style: null }), n)))),
-      none ? h("p", { class: "hint chartnote", "data-testid": "no-hours", text: "No tracked time in this period." }) : null, workingHoursChart(days, today),
+      none ? h("div", { class: "chart-empty", "data-testid": "no-hours" }, h("span", { class: "chart-empty-icon", "aria-hidden": "true" }, icon("calendar")), h("strong", { text: "No tracked time in this period" }), h("p", { class: "hint", text: "Hours recorded by the desktop agent will appear here." })) : null,
+      chart,
       h("table", { class: "visually-hidden", "data-testid": "chart-table" }, h("caption", { text: "Tracked hours per day" }), h("thead", {}, h("tr", {}, ["Day", "Tracked", "Break"].map((x) => h("th", { text: x })))), h("tbody", {}, days.map((d) => h("tr", {}, h("td", { text: d.day }), h("td", { text: hm(d.work) }), h("td", { text: hm(d.brk) }))))));
     chartCard.querySelectorAll(".legend3 .sq").forEach((el, i) => { el.style.background = legend[i][1]; });
   };
@@ -108,7 +110,7 @@ export async function dashboardPage(into, list) {
       const rows = world.rows.filter((t) => t.workspace_id === w.workspace_id); const done = rows.filter((t) => !t.open).length;
       const next = rows.filter((t) => t.open && t.mine && t.deadline).sort((a, b) => new Date(a.deadline) - new Date(b.deadline))[0];
       const mineHours = sumWs(w.workspace_id, "work"); const online = live ? live.filter((r) => r.is_open).length : null;
-      const pct = rows.length ? Math.round((done / rows.length) * 100) : 0; const bar = h("i", { class: "fill" }); bar.style.width = pct + "%"; bar.style.background = "#22c55e";
+      const pct = rows.length ? Math.round((done / rows.length) * 100) : 0; const bar = h("i", { class: "fill" }); bar.style.width = pct + "%"; bar.style.background = "#23c55e";
       const ppl = people.map((p) => ({ name: p.display_name || p.email.split("@")[0], key: p.email }));
       return h("div", { class: "card pulsecard", "data-testid": "workspace", "data-id": w.workspace_id },
         h("div", { class: "pulsehead" }, tile(w), h("div", { class: "pulsetitle" }, h("a", { class: "pulselink", href: "#/w/" + w.workspace_id, "data-testid": "ws-link", text: w.name }), h("span", { class: "rowsub", "data-testid": "role", "data-role": w.role, text: roleLabel(w.role) }), w.archived_at ? h("span", { class: "pill st-hold archived", "data-testid": "ws-archived", text: "Archived: read-only" }) : null), avatarStack(ppl, 3, "right")),

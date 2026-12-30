@@ -88,7 +88,7 @@ Because of the CSP: no inline styles (use `el.style.prop = ...`), no inline even
 
 ## 7. Releases and hosted changes
 
-Current state: the portal is not deployed; the agent is built locally (unsigned development packages in `dist/`); the hosted Supabase project has all 27 migrations applied (through `20261229000000_task_management`).md`). There is no signed installer, MSI, notarised macOS build, or auto-update.
+Current state: the portal is not deployed; the agent is built locally (unsigned development packages in `dist/`); the hosted Supabase project has all 27 migrations applied (through `20261229000000_task_management`). There is no signed installer, MSI, notarised macOS build, or auto-update.
 
 Approval gates (the owner decides each separately): applying a migration; deleting synthetic hosted data (`docs/supabase/records/FIXTURES.md`); revoking leftover table privileges on the 10 older tables; renaming `0001`-`0004`; turning on portfolio publishing; deploying the portal; rolling the agent out to real employees (needs disclosure/consent/retention decisions; `docs/history/handover.md` "Blockers").
 
